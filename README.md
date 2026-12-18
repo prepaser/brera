@@ -2,6 +2,9 @@
 
 Brera is an erabasic runtime distributed as a single self-contained HTML file. Open a local ERA project or enter an HTTP or WebDAV URL to play.
 
+- [Latest release](https://prepaser.github.io/brera/) — `index.html`
+- [Latest build](https://prepaser.github.io/brera/brera.html) — `brera.html`
+
 ## Highlights
 
 - `brera.html` embeds the Wasm runtime, JavaScript, CSS and a CJK monospace font.
@@ -12,7 +15,7 @@ Brera is an erabasic runtime distributed as a single self-contained HTML file. O
 
 ## Quick Start
 
-1. Open [`brera.html`](brera.html) in a current Chromium-based browser.
+1. Open either version in a current Chromium-based browser, or download [`brera.html`](brera.html) and open it locally.
 2. Under **Project**, select **Folder** and choose a game folder or a parent folder containing several games.
 3. Approve the browser permission request.
 4. If Brera finds multiple games, filter the list and select one.
@@ -58,7 +61,8 @@ docs/                   Brera user, compatibility, and developer documentation
 tests/                  unit, integration, and browser regression tests
 tools/                  build, registry, and font tools
 build/                  binaries, bundles, caches, and build control files
-brera.html              generated distribution
+brera.html              latest build
+index.html              release copy of brera.html served by GitHub Pages
 ```
 
 ## License

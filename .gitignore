@@ -25,7 +25,6 @@ __pycache__/
 # Rust and build output
 /target/
 /build/
-/brera.html
 /brera-player.html
 /brera-player.log
 /.tmp/
