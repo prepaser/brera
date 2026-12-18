@@ -1,0 +1,33 @@
+{
+  "builtin": "EXISTFILE",
+  "kind": "normal",
+  "source": "#DIM FLAG\n@SYSTEM_TITLE\nFLAG = EXISTFILE(\"present.dat\")\nFLAG += EXISTFILE(\"missing.dat\")\nFLAG *= EXISTFILE(\"present.dat\")\nIF EXISTFILE(\"missing.dat\")\nPRINTL wrong\nENDIF\nIF EXISTFILE(\"present.dat\")\nPRINTVL FLAG\nENDIF\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "fileExists",
+      "path": "present.dat",
+      "response": { "type": "integer", "value": 1 }
+    },
+    {
+      "kind": "fileExists",
+      "path": "missing.dat",
+      "response": { "type": "integer", "value": 0 }
+    },
+    {
+      "kind": "fileExists",
+      "path": "present.dat",
+      "response": { "type": "integer", "value": 1 }
+    },
+    {
+      "kind": "fileExists",
+      "path": "missing.dat",
+      "response": { "type": "integer", "value": 0 }
+    },
+    {
+      "kind": "fileExists",
+      "path": "present.dat",
+      "response": { "type": "integer", "value": 1 }
+    }
+  ],
+  "output": "1\n"
+}

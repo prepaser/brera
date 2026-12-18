@@ -1,0 +1,6 @@
+{
+  "builtin": "VARSETEX",
+  "kind": "error",
+  "source": "#DIM VALUES, 2\n@SYSTEM_TITLE\nPRINTVL VARSETEX(\"VALUES\", 1, 1, 0, 3)\nRETURN\n",
+  "fault": "E_VARSETEX_RANGE"
+}

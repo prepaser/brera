@@ -1,0 +1,20 @@
+{
+  "builtins": ["INPUTANY"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nINPUTANY\nPRINTVL RESULT\nINPUTANY\nPRINTFORML <{RESULTS}>\nRETURN\n",
+  "inputs": [
+    {
+      "value": " -9223372036854775808 ",
+      "expect": {
+        "kind": "anyValue"
+      }
+    },
+    {
+      "value": "",
+      "expect": {
+        "kind": "anyValue"
+      }
+    }
+  ],
+  "output": "-9223372036854775808\n<>\n"
+}

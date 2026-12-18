@@ -1,0 +1,6 @@
+{
+  "builtin": "GETBIT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETBIT(10, 1)\nPRINTVL GETBIT(10, 0)\nRETURN\n",
+  "output": "1\n0\n"
+}

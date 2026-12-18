@@ -1,0 +1,1 @@
+{"builtin":"CBGSETBMAPG","kind":"boundary","source":"@SYSTEM_TITLE\nCBGSETBMAPG 0\nRETURN\n","hosts":[{"kind":"graphics","command":"cbgSetButtonMap","arguments":[{"type":"int","value":0}],"response":{"type":"integer","value":0}}],"output":""}

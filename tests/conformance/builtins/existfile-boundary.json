@@ -1,0 +1,13 @@
+{
+  "builtin": "EXISTFILE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL EXISTFILE(\"\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "fileExists",
+      "path": "",
+      "response": { "type": "integer", "value": 0 }
+    }
+  ],
+  "output": "0\n"
+}

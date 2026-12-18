@@ -1,0 +1,19 @@
+{
+  "builtins": ["REDRAW", "CURRENTREDRAW"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTBUTTON \"kept\", 7\nREDRAW 2\nPRINTVL CURRENTREDRAW()\nREDRAW 3\nPRINTVL CURRENTREDRAW()\nBINPUT 0\nPRINTVL RESULT\nRETURN\n",
+  "inputs": [
+    {
+      "value": 7,
+      "expect": {
+        "kind": "integer",
+        "acceptButtons": true
+      }
+    }
+  ],
+  "controlOps": [
+    { "op": "redraw", "mode": 2 },
+    { "op": "redraw", "mode": 3 }
+  ],
+  "output": "0\n1\n7\n"
+}

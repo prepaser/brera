@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "threshold": 0.05,
+  "environment": { "platform": "linux", "arch": "x64", "cpu": "AMD Ryzen 5 5600X 6-Core Processor" },
+  "benchmarks": [
+    {
+      "name": "vm-2m",
+      "command": [
+        "cargo",
+        "run",
+        "--release",
+        "-q",
+        "-p",
+        "brera-cli",
+        "--",
+        "bench",
+        "2000000"
+      ],
+      "metric": "runMs",
+      "baselineMs": 447.417
+    }
+  ]
+}

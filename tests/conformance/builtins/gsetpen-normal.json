@@ -1,0 +1,30 @@
+{
+  "builtin": "GSETPEN",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GSETPEN(7, 0xFFFFFFFF, 2)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 7
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "setPen",
+    "arguments": [
+      { "type": "int", "value": 7 },
+      { "type": "int", "value": 4294967295 },
+      { "type": "int", "value": 2 }
+    ],
+    "response": { "type": "integer", "value": 1 }
+  }],
+  "output": "1\n"
+}

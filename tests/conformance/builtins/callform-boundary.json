@@ -1,0 +1,6 @@
+{
+  "builtin": "CALLFORM",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nCALLFORM EMPTY_{1}\nPRINTVL RESULT\nRETURN\n@EMPTY_1\n",
+  "output": "0\n"
+}

@@ -1,0 +1,15 @@
+[package]
+name = "brera-regex"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+brera-string.workspace = true
+fancy-regex.workspace = true
+smallvec.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

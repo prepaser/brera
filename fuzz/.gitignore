@@ -1,0 +1,13 @@
+/artifacts/
+/coverage/
+/target/
+/corpus/compiler/*
+!/corpus/compiler/system-title
+/corpus/project_loader/*
+!/corpus/project_loader/minimal-project
+/corpus/save_decoders/*
+!/corpus/save_decoders/truncated
+/corpus/worker_protocol/*
+!/corpus/worker_protocol/empty-map
+!/corpus/worker_protocol/*-input
+!/corpus/worker_protocol/*-timeout

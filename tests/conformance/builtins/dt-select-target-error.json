@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_SELECT",
+  "kind": "error",
+  "source": "#DIMS OUTPUT, 4\n@SYSTEM_TITLE\nPRINTVL DT_SELECT(\"db\",,, OUTPUT)\nRETURN\n",
+  "diagnostic": "E_DT_SELECT_TARGET"
+}

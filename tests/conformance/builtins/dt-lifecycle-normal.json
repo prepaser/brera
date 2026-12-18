@@ -1,0 +1,6 @@
+{
+  "builtins": ["DT_CREATE", "DT_EXIST", "DT_RELEASE", "DT_CLEAR", "DT_NOCASE", "DT_ROW_LENGTH", "DT_COLUMN_LENGTH"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL DT_CREATE(\"db\")\nPRINTVL DT_CREATE(\"db\")\nPRINTVL DT_EXIST(\"db\")\nPRINTVL DT_COLUMN_LENGTH(\"db\")\nPRINTVL DT_ROW_LENGTH(\"db\")\nPRINTVL DT_NOCASE(\"db\", 1)\nPRINTVL DT_CLEAR(\"db\")\nPRINTVL DT_COLUMN_LENGTH(\"db\")\nPRINTVL DT_RELEASE(\"db\")\nPRINTVL DT_EXIST(\"db\")\nPRINTVL DT_RELEASE(\"db\")\nDT_CREATE \"command\"\nPRINTVL RESULT\nDT_RELEASE \"command\"\nPRINTVL RESULT\nRETURN\n",
+  "output": "1\n0\n1\n1\n0\n1\n1\n1\n1\n0\n1\n1\n1\n"
+}

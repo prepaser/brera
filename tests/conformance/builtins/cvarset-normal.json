@@ -1,0 +1,16 @@
+{
+  "builtins": [
+    "CVARSET"
+  ],
+  "kind": "normal",
+  "indexNames": [
+    {
+      "variable": "CFLAG",
+      "dimension": 0,
+      "name": "MARK",
+      "index": 2
+    }
+  ],
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nADDVOIDCHARA\nADDVOIDCHARA\nCVARSET CFLAG, 0, 4\nCVARSET CFLAG, \"MARK\", 7\nCVARSET CFLAG, 0, 9, 1, 3\nCVARSET NAME, 999, \"resident\"\nPRINTFORML {CFLAG:0:0}/{CFLAG:1:0}/{CFLAG:2:0}\nPRINTFORML {CFLAG:0:2}/{CFLAG:1:2}/{CFLAG:2:2}\nPRINTFORML [%NAME:0%][%NAME:1%][%NAME:2%]\nRETURN\n",
+  "output": "4/9/9\n7/7/7\n[resident][resident][resident]\n"
+}

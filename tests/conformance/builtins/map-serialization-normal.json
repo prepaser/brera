@@ -1,0 +1,6 @@
+{
+  "builtins": ["MAP_TOXML", "MAP_FROMXML"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nRESULT = MAP_CREATE(\"map\")\nRESULT = MAP_SET(\"map\", \"a\", \"1\")\nRESULT = MAP_SET(\"map\", \"b\", \"2\")\nPRINTSL MAP_TOXML(\"map\")\nRESULT = MAP_CLEAR(\"map\")\nPRINTVL MAP_FROMXML(\"map\", \"<map><p><k>a&amp;<b>c</b>d</k><v>x<b q='1'>y&amp;z</b>q</v></p><p><k>b</k><v>2</v></p></map>\")\nPRINTSL MAP_GET(\"map\", \"a&cd\")\nPRINTSL MAP_GET(\"map\", \"b\")\nPRINTSL MAP_TOXML(\"map\")\nRETURN\n",
+  "output": "<map><p><k>a</k><v>1</v></p><p><k>b</k><v>2</v></p></map>\n1\nx<b q=\"1\">y&amp;z</b>q\n2\n<map><p><k>a&cd</k><v>x<b q=\"1\">y&amp;z</b>q</v></p><p><k>b</k><v>2</v></p></map>\n"
+}

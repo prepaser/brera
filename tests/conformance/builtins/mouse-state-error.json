@@ -1,0 +1,22 @@
+{
+  "builtins": [
+    "MOUSEX"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL MOUSEX()\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "mousePosition",
+      "dimension": "x",
+      "response": {
+        "type": "error",
+        "message": "pointer state unavailable"
+      }
+    }
+  ],
+  "fault": "E_HOST_REQUEST",
+  "relatedBuiltins": [
+    "MOUSEB",
+    "MOUSEY"
+  ]
+}

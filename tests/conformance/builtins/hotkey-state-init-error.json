@@ -1,0 +1,6 @@
+{
+  "builtin": "HOTKEY_STATE_INIT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL HOTKEY_STATE_INIT(-1)\nRETURN\n",
+  "fault": "E_HOTKEY_SIZE"
+}

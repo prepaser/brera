@@ -1,0 +1,32 @@
+{
+  "builtin": "GROTATE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nGROTATE 99, 0\nPRINTVL RESULT\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "graphics",
+      "command": "created",
+      "arguments": [
+        {
+          "type": "int",
+          "value": 99
+        }
+      ],
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    },
+    {
+      "kind": "graphics",
+      "command": "drawGraphicsRotated",
+      "arguments": [
+        { "type": "int", "value": 99 },
+        { "type": "int", "value": 99 },
+        { "type": "int", "value": 0 }
+      ],
+      "response": { "type": "integer", "value": 0 }
+    }
+  ],
+  "output": "0\n"
+}

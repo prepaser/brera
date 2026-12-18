@@ -1,0 +1,6 @@
+{
+  "builtin": "MAX",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL MAX(-7, 4, 12, 3)\nRETURN\n",
+  "output": "12\n"
+}

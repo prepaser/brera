@@ -1,0 +1,8 @@
+{
+  "builtins": [
+    "TRYJUMPFORM"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTRYJUMPFORM VALUE_{1}\nRETURN\n@VALUE_1\n#FUNCTION\nRETURNF 1\n",
+  "fault": "E_CALL_TARGET_KIND"
+}

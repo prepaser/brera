@@ -1,0 +1,6 @@
+{
+  "builtin": "REND",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nREND\nRETURN\n",
+  "diagnostic": "E_LOOP_END"
+}

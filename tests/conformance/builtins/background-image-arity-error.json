@@ -1,0 +1,6 @@
+{
+  "builtins": ["SETBGIMAGE", "REMOVEBGIMAGE", "CLEARBGIMAGE"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSETBGIMAGE\nREMOVEBGIMAGE\nCLEARBGIMAGE extra\nRETURN\n",
+  "diagnostic": "E_BACKGROUND_ARGS"
+}

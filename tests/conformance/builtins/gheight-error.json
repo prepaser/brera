@@ -1,0 +1,7 @@
+{
+  "builtin": "GHEIGHT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GHEIGHT(7)\nRETURN\n",
+  "hosts": [{ "kind": "graphics", "command": "getHeight", "response": { "type": "error", "message": "host failed" } }],
+  "fault": "E_HOST_REQUEST"
+}

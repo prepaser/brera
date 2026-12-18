@@ -1,0 +1,6 @@
+{
+  "builtin": "CALLFORM",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nCALLFORM TARGET_{1}, \"wrong\"\nRETURN\n@TARGET_1, ARG:0\nRETURN\n",
+  "fault": "E_CALL_ARG_TYPE"
+}

@@ -1,0 +1,7 @@
+[
+  ["^(?<open>\\()(?<-open>\\))$", "()", "${open}", ""],
+  ["^(?<open>\\()(?<close-open>\\))$", "()", "${open}|${close}", "|"],
+  ["^(?<open>o)+(?<-open>c)+(?(open)(?!))$", "oocc", "${open}|$&", "|oocc"],
+  ["^(?<open>o)+(?'close-open'c)+(?(open)(?!))$", "oocc", "${open}|${close}", "|oc"],
+  ["^(?'open'o)+(?'close-open'c)+(?(open)(?!))$", "oocc", "${open}|${close}", "|oc"]
+]

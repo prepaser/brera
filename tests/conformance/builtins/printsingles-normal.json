@@ -1,0 +1,6 @@
+{
+  "builtin": "PRINTSINGLES",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\n#DIMS TEXT = \"value\"\nPRINTSINGLES TEXT\nRETURN\n",
+  "output": "value\n"
+}

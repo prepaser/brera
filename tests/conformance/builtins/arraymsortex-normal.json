@@ -1,0 +1,7 @@
+{
+  "builtin": "ARRAYMSORTEX",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\n#DIM INDEX, 4\n#DIM A, 4\n#DIM B, 4\n#DIMS ARRAYS, 3\nINDEX:0 = 4\nINDEX:1 = 2\nINDEX:2 = 3\nINDEX:3 = 1\nA:0 = 1\nA:1 = 2\nA:2 = 3\nA:3 = 4\nB:0 = 5\nB:1 = 3\nB:2 = 1\nB:3 = 2\nARRAYS:0 = \"INDEX\"\nARRAYS:1 = \"A\"\nARRAYS:2 = \"B\"\nPRINTVL ARRAYMSORTEX(INDEX, ARRAYS)\nPRINTFORML {INDEX:0},{INDEX:1},{INDEX:2},{INDEX:3}\nPRINTFORML {A:0},{A:1},{A:2},{A:3}\nPRINTFORML {B:0},{B:1},{B:2},{B:3}\n#DIMS STRING_KEY, 4\n#DIMS LABELS, 4\n#DIMS STRING_ARRAYS, 2\nSTRING_KEY:0 = \"a\"\nSTRING_KEY:1 = \"d\"\nSTRING_KEY:2 = \"b\"\nSTRING_KEY:3 = \"c\"\nLABELS:0 = \"A\"\nLABELS:1 = \"D\"\nLABELS:2 = \"B\"\nLABELS:3 = \"C\"\nSTRING_ARRAYS:0 = \"STRING_KEY\"\nSTRING_ARRAYS:1 = \"LABELS\"\nPRINTVL ARRAYMSORTEX(\"STRING_KEY\", STRING_ARRAYS, 0, 4)\nPRINTFORML [{STRING_KEY:0}][{STRING_KEY:1}][{STRING_KEY:2}][{STRING_KEY:3}]\nPRINTFORML [{LABELS:0}][{LABELS:1}][{LABELS:2}][{LABELS:3}]\nRETURN\n",
+  "approximations": [{ "builtin": "ARRAYMSORTEX", "reason": "icu-root-collation", "count": 1 }],
+  "output": "1\n1,2,3,4\n4,2,3,1\n2,3,1,5\n1\n[d][c][b][a]\n[D][C][B][A]\n"
+}

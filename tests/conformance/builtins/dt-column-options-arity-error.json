@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_COLUMN_OPTIONS",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nDT_COLUMN_OPTIONS \"db\", \"age\", DEFAULT\nRETURN\n",
+  "diagnostic": "E_DT_OPTIONS_ARGS"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "STRJOIN",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL STRJOIN(1)\nRETURN\n",
+  "diagnostic": "E_STRJOIN_TARGET"
+}

@@ -1,0 +1,30 @@
+{
+  "builtin": "GGETCOLOR",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GGETCOLOR(7, 1, 2)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 7
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "getColor",
+    "arguments": [
+      { "type": "int", "value": 7 },
+      { "type": "int", "value": 1 },
+      { "type": "int", "value": 2 }
+    ],
+    "response": { "type": "integer", "value": 4279312947 }
+  }],
+  "output": "4279312947\n"
+}

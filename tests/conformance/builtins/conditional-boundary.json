@@ -1,0 +1,6 @@
+{
+  "builtins": ["ELSE", "ELSEIF", "ENDIF", "IF", "SIF"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nIF 0\nPRINT bad\nELSEIF 0\nPRINT bad\nELSE\nPRINT X\nENDIF\nIF -9223372036854775808\nIF 1\nPRINT Y\nENDIF\nENDIF\nSIF -1\nPRINT Z\nPRINTL\nRETURN\n",
+  "output": "XYZ\n"
+}

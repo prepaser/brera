@@ -1,0 +1,6 @@
+{
+  "builtin": "STRFINDU",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL STRFINDU(\"A😀한\", \"한\")\nPRINTVL STRFINDU(\"A😀한\", \"😀\", 1)\nRETURN\n",
+  "output": "3\n1\n"
+}

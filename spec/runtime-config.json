@@ -1,0 +1,1036 @@
+{
+  "version": 1,
+  "profile": "emuee",
+  "layers": [
+    {
+      "filename": "_default.config",
+      "path": "csv/_default.config",
+      "fallbackFilename": "default.config",
+      "fallbackPath": "csv/default.config",
+      "rank": 0,
+      "parser": "config"
+    },
+    {
+      "filename": "emuera.config",
+      "path": "emuera.config",
+      "rank": 1,
+      "parser": "config"
+    },
+    {
+      "filename": "_fixed.config",
+      "path": "csv/_fixed.config",
+      "fallbackFilename": "fixed.config",
+      "fallbackPath": "csv/fixed.config",
+      "rank": 2,
+      "parser": "config"
+    },
+    {
+      "filename": "debug.config",
+      "path": "debug/debug.config",
+      "rank": 3,
+      "parser": "debug"
+    }
+  ],
+  "settings": [
+    {
+      "code": "IgnoreCase",
+      "japanese": "大文字小文字の違いを無視する",
+      "english": "Ignore case",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "UseRenameFile",
+      "japanese": "_Rename.csvを利用する",
+      "english": "Use _Rename.csv file",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "UseReplaceFile",
+      "japanese": "_Replace.csvを利用する",
+      "english": "Use _Replace.csv file",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "UseMouse",
+      "japanese": "マウスを使用する",
+      "english": "Use mouse",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "UseMenu",
+      "japanese": "メニューを使用する",
+      "english": "Show menu",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "UseDebugCommand",
+      "japanese": "デバッグコマンドを使用する",
+      "english": "Allow debug commands",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "AllowMultipleInstances",
+      "japanese": "多重起動を許可する",
+      "english": "Allow multiple instances",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "AutoSave",
+      "japanese": "オートセーブを行なう",
+      "english": "Make autosaves",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "UseKeyMacro",
+      "japanese": "キーボードマクロを使用する",
+      "english": "Use keyboard macros",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "SizableWindow",
+      "japanese": "ウィンドウの高さを可変にする",
+      "english": "Changeable window height",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "TextDrawingMode",
+      "japanese": "描画インターフェース",
+      "english": "Drawing interface",
+      "kind": "enum",
+      "default": "TEXTRENDERER",
+      "source": "config"
+    },
+    {
+      "code": "WindowX",
+      "japanese": "ウィンドウ幅",
+      "english": "Window width",
+      "kind": "integer",
+      "default": 760,
+      "source": "config"
+    },
+    {
+      "code": "WindowY",
+      "japanese": "ウィンドウ高さ",
+      "english": "Window height",
+      "kind": "integer",
+      "default": 480,
+      "source": "config"
+    },
+    {
+      "code": "WindowPosX",
+      "japanese": "ウィンドウ位置X",
+      "english": "Window X position",
+      "kind": "integer",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "WindowPosY",
+      "japanese": "ウィンドウ位置Y",
+      "english": "Window Y position",
+      "kind": "integer",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "SetWindowPos",
+      "japanese": "起動時のウィンドウ位置を指定する",
+      "english": "Fixed window starting position",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "WindowMaximixed",
+      "japanese": "起動時にウィンドウを最大化する",
+      "english": "Maximize window on startup",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "MaxLog",
+      "japanese": "履歴ログの行数",
+      "english": "Max history log lines",
+      "kind": "integer",
+      "default": 5000,
+      "source": "config"
+    },
+    {
+      "code": "PrintCPerLine",
+      "japanese": "PRINTCを並べる数",
+      "english": "Items per line for PRINTC",
+      "kind": "integer",
+      "default": 3,
+      "source": "config"
+    },
+    {
+      "code": "PrintCLength",
+      "japanese": "PRINTCの文字数",
+      "english": "Number of Item characters for PRINTC",
+      "kind": "integer",
+      "default": 25,
+      "source": "config"
+    },
+    {
+      "code": "FontName",
+      "japanese": "フォント名",
+      "english": "Font name",
+      "kind": "string",
+      "default": "ＭＳ ゴシック",
+      "source": "config"
+    },
+    {
+      "code": "FontSize",
+      "japanese": "フォントサイズ",
+      "english": "Font size",
+      "kind": "integer",
+      "default": 18,
+      "source": "config"
+    },
+    {
+      "code": "LineHeight",
+      "japanese": "一行の高さ",
+      "english": "Line height",
+      "kind": "integer",
+      "default": 19,
+      "source": "config"
+    },
+    {
+      "code": "ForeColor",
+      "japanese": "文字色",
+      "english": "Text color",
+      "kind": "color",
+      "default": 12632256,
+      "source": "config"
+    },
+    {
+      "code": "BackColor",
+      "japanese": "背景色",
+      "english": "Background color",
+      "kind": "color",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "FocusColor",
+      "japanese": "選択中文字色",
+      "english": "Highlight color",
+      "kind": "color",
+      "default": 16776960,
+      "source": "config"
+    },
+    {
+      "code": "LogColor",
+      "japanese": "履歴文字色",
+      "english": "History log color",
+      "kind": "color",
+      "default": 12632256,
+      "source": "config"
+    },
+    {
+      "code": "FPS",
+      "japanese": "フレーム毎秒",
+      "english": "FPS",
+      "kind": "integer",
+      "default": 5,
+      "source": "config"
+    },
+    {
+      "code": "SkipFrame",
+      "japanese": "最大スキップフレーム数",
+      "english": "Skip frames",
+      "kind": "integer",
+      "default": 3,
+      "source": "config"
+    },
+    {
+      "code": "ScrollHeight",
+      "japanese": "スクロール行数",
+      "english": "Lines per scroll",
+      "kind": "integer",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "InfiniteLoopAlertTime",
+      "japanese": "無限ループ警告までのミリ秒数",
+      "english": "Milliseconds for infinite loop warning",
+      "kind": "integer",
+      "default": 5000,
+      "source": "config"
+    },
+    {
+      "code": "DisplayWarningLevel",
+      "japanese": "表示する最低警告レベル",
+      "english": "Minimum warning level",
+      "kind": "integer",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "DisplayReport",
+      "japanese": "ロード時にレポートを表示する",
+      "english": "Display loading report",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "ReduceArgumentOnLoad",
+      "japanese": "ロード時に引数を解析する",
+      "english": "Reduce argument on load",
+      "kind": "enum",
+      "default": "NO",
+      "source": "config"
+    },
+    {
+      "code": "IgnoreUncalledFunction",
+      "japanese": "呼び出されなかった関数を無視する",
+      "english": "Ignore uncalled functions",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "UseLazyLoading",
+      "japanese": "USELAZYLOADING",
+      "english": "Use lazy loading",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "FunctionNotFoundWarning",
+      "japanese": "関数が見つからない警告の扱い",
+      "english": "Function is not found warning",
+      "kind": "enum",
+      "default": "IGNORE",
+      "source": "config"
+    },
+    {
+      "code": "FunctionNotCalledWarning",
+      "japanese": "関数が呼び出されなかった警告の扱い",
+      "english": "Function not called warning",
+      "kind": "enum",
+      "default": "IGNORE",
+      "source": "config"
+    },
+    {
+      "code": "ChangeMasterNameIfDebug",
+      "japanese": "デバッグコマンドを使用した時にMASTERの名前を変更する",
+      "english": "Change MASTER mame in debug",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "ButtonWrap",
+      "japanese": "ボタンの途中で行を折りかえさない",
+      "english": "Button wrapping",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "SearchSubdirectory",
+      "japanese": "サブディレクトリを検索する",
+      "english": "Search subfolders",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "SortWithFilename",
+      "japanese": "読み込み順をファイル名順にソートする",
+      "english": "Sort filenames",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "LastKey",
+      "japanese": "最終更新コード",
+      "english": "Latest identify code",
+      "kind": "integer",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "SaveDataNos",
+      "japanese": "表示するセーブデータ数",
+      "english": "Save data count per page",
+      "kind": "integer",
+      "default": 20,
+      "source": "config"
+    },
+    {
+      "code": "WarnBackCompatibility",
+      "japanese": "eramaker互換性に関する警告を表示する",
+      "english": "Eramaker compatibility warning",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "AllowFunctionOverloading",
+      "japanese": "システム関数の上書きを許可する",
+      "english": "Allow overriding system functions",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "WarnFunctionOverloading",
+      "japanese": "システム関数が上書きされたとき警告を表示する",
+      "english": "System function override warning",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "TextEditor",
+      "japanese": "関連づけるテキストエディタ",
+      "english": "Text editor",
+      "kind": "string",
+      "default": "notepad",
+      "source": "config"
+    },
+    {
+      "code": "EditorType",
+      "japanese": "テキストエディタコマンドライン指定",
+      "english": "Text editor command line setting",
+      "kind": "enum",
+      "default": "USER_SETTING",
+      "source": "config"
+    },
+    {
+      "code": "EditorArgument",
+      "japanese": "エディタに渡す行指定引数",
+      "english": "Text editor command line arguments",
+      "kind": "string",
+      "default": "",
+      "source": "config"
+    },
+    {
+      "code": "WarnNormalFunctionOverloading",
+      "japanese": "同名の非イベント関数が複数定義されたとき警告する",
+      "english": "Duplicated functions warning",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "CompatiErrorLine",
+      "japanese": "解釈不可能な行があっても実行する",
+      "english": "Execute error lines",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "CompatiCALLNAME",
+      "japanese": "CALLNAMEが空文字列の時にNAMEを代入する",
+      "english": "Use NAME if CALLNAME is empty",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "UseSaveFolder",
+      "japanese": "セーブデータをsavフォルダ内に作成する",
+      "english": "Use sav folder",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "CompatiRAND",
+      "japanese": "擬似変数RANDの仕様をeramakerに合わせる",
+      "english": "Imitate behavior for RAND",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "CompatiDRAWLINE",
+      "japanese": "DRAWLINEを常に新しい行で行う",
+      "english": "Always start DRAWLINE in a new line",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "CompatiFunctionNoignoreCase",
+      "japanese": "関数・属性については大文字小文字を無視しない",
+      "english": "Do not ignore case for functions and attributes",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "SystemAllowFullSpace",
+      "japanese": "全角スペースをホワイトスペースに含める",
+      "english": "Whitespace includes full-width space",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "CompatiLinefeedAs1739",
+      "japanese": "ver1739以前の非ボタン折り返しを再現する",
+      "english": "Reproduce wrapping behavior like in pre ver1739",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "useLanguage",
+      "japanese": "内部で使用する東アジア言語",
+      "english": "Default ANSI encoding",
+      "kind": "enum",
+      "default": "JAPANESE",
+      "source": "config"
+    },
+    {
+      "code": "AllowLongInputByMouse",
+      "japanese": "ONEINPUT系命令でマウスによる2文字以上の入力を許可する",
+      "english": "Allow long input by mouse for ONEINPUT",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "CompatiCallEvent",
+      "japanese": "イベント関数のCALLを許可する",
+      "english": "Allow CALL on event functions",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "CompatiSPChara",
+      "japanese": "SPキャラを使用する",
+      "english": "Allow SP characters",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "SystemSaveInBinary",
+      "japanese": "セーブデータをバイナリ形式で保存する",
+      "english": "Use the binary format for saving data",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "CompatiFuncArgOptional",
+      "japanese": "ユーザー関数の全ての引数の省略を許可する",
+      "english": "Allow arguments omission for user functions",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "CompatiFuncArgAutoConvert",
+      "japanese": "ユーザー関数の引数に自動的にTOSTRを補完する",
+      "english": "Auto TOSTR conversion for user function arguments",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "SystemIgnoreTripleSymbol",
+      "japanese": "FORM中の三連記号を展開しない",
+      "english": "Do not process triple symbols inside FORM",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "TimesNotRigorousCalculation",
+      "japanese": "TIMESの計算をeramakerにあわせる",
+      "english": "Imitate behavior for TIMES",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "SystemNoTarget",
+      "japanese": "キャラクタ変数の引数を補完しない",
+      "english": "Do not auto-complete arguments for character variables",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "SystemIgnoreStringSet",
+      "japanese": "文字列変数の代入に文字列式を強制する",
+      "english": "String variable assignment on valid with string expression",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "ForbidUpdateCheck",
+      "japanese": "UPDATECHECKを許可しない",
+      "english": "Disallow UPDATECHECK",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "UseERD",
+      "japanese": "ERD機能を利用する",
+      "english": "Use ERD",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "VarsizeDimConfig",
+      "japanese": "VARSIZEの次元指定をERD機能に合わせる",
+      "english": "Imitate ERD to VARSIZE dimension specification",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "CheckDuplicateIdentifier",
+      "japanese": "ERDで定義した識別子とローカル変数の重複を確認する",
+      "english": "Check duplicate ERD identifier and private variablea",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "ReplaceContinuationBR",
+      "japanese": "行連結の改行コードの置換文字列",
+      "english": "String of replacing new line code inside continuation",
+      "kind": "string",
+      "default": "\" \"",
+      "source": "config"
+    },
+    {
+      "code": "PluginAvailableWarn",
+      "japanese": "外部プラグインが有効時に警告を表示する",
+      "english": "If available pllugins, Show warning",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "ValidExtension",
+      "japanese": "LOADTEXTとSAVETEXTで使える拡張子",
+      "english": "Valid extensions for LOADTEXT and SAVETEXT",
+      "kind": "stringList",
+      "default": "txt",
+      "source": "config"
+    },
+    {
+      "code": "ZipSaveData",
+      "japanese": "セーブデータを圧縮して保存する",
+      "english": "Compress save data",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "EnglishConfigOutput",
+      "japanese": "CONFIGファイルの内容を英語で保存する",
+      "english": "Output English items in the config file",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "EmueraLang",
+      "japanese": "Emueraの表示言語",
+      "english": "Emuera interface language",
+      "kind": "string",
+      "default": "",
+      "source": "config"
+    },
+    {
+      "code": "EmueraIcon",
+      "japanese": "Emueraのアイコンのパス",
+      "english": "Path to a custom window icon",
+      "kind": "string",
+      "default": "",
+      "source": "config"
+    },
+    {
+      "code": "CBUseClipboard",
+      "japanese": "表示したテキストをクリップボードにコピーする",
+      "english": "Clipboard- Copy text to Clipboard during Game",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "CBIgnoreTags",
+      "japanese": "テキスト中の<>タグを無視する",
+      "english": "Clipboard- ignore <> tags in text",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "CBReplaceTags",
+      "japanese": "<>を次の文で置き換える",
+      "english": "Clipboard- Replace <> with this",
+      "kind": "string",
+      "default": ".",
+      "source": "config"
+    },
+    {
+      "code": "CBNewLinesOnly",
+      "japanese": "新しい行のみコピーする",
+      "english": "Clipboard- Show new lines only",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "CBClearBuffer",
+      "japanese": "画面のリフレッシュ時にクリップボードとバッファを消去する",
+      "english": "Clipboard- Clear Buffer when game clears screen",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "CBTriggerLeftClick",
+      "japanese": "左クリックをトリガーにする",
+      "english": "Clipboard- LeftClick Trigger",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "CBTriggerMiddleClick",
+      "japanese": "ホイールクリックをトリガーにする",
+      "english": "Clipboard- MiddleClick Trigger",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "CBTriggerDoubleLeftClick",
+      "japanese": "ダブルクリックをトリガーにする",
+      "english": "Clipboard- Double Left Click Trigger",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "CBTriggerAnyKeyWait",
+      "japanese": "WAITをトリガーにする",
+      "english": "Clipboard- AnyKey Wait Trigger ",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "CBTriggerInputWait",
+      "japanese": "INPUTをトリガーにする",
+      "english": "Clipboard- Wait for Input Trigger",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "CBMaxCB",
+      "japanese": "クリップボードに貼り付ける行数",
+      "english": "Clipboard- Length of Clipboard",
+      "kind": "integer",
+      "default": 25,
+      "source": "config"
+    },
+    {
+      "code": "CBBufferSize",
+      "japanese": "総バッファサイズ",
+      "english": "Clipboard- Buffer Size",
+      "kind": "integer",
+      "default": 300,
+      "source": "config"
+    },
+    {
+      "code": "CBScrollCount",
+      "japanese": "スクロールの行数",
+      "english": "Clipboard- Scrolled Lines per Key",
+      "kind": "integer",
+      "default": 5,
+      "source": "config"
+    },
+    {
+      "code": "CBMinTimer",
+      "japanese": "クリップボードの更新間隔(ミリ秒)",
+      "english": "Clipboard- min time between pastes",
+      "kind": "integer",
+      "default": 800,
+      "source": "config"
+    },
+    {
+      "code": "RikaiEnabled",
+      "japanese": "Rikaichanを使用する",
+      "english": "Rikai- Enabled",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "RikaiFilename",
+      "japanese": "Rikaichanのファイルパス",
+      "english": "Rikai- Dictionary Filename",
+      "kind": "string",
+      "default": "Emuera-Rikai-edict.txt-eucjp",
+      "source": "config"
+    },
+    {
+      "code": "RikaiColorBack",
+      "japanese": "ポップアップの背景色",
+      "english": "Rikai- Back Color",
+      "kind": "color",
+      "default": 139,
+      "source": "config"
+    },
+    {
+      "code": "RikaiColorText",
+      "japanese": "ポップアップの文字色",
+      "english": "Rikai- Text Color",
+      "kind": "color",
+      "default": 16777215,
+      "source": "config"
+    },
+    {
+      "code": "RikaiUseSeparateBoxes",
+      "japanese": "翻訳中の語句を強調表示する",
+      "english": "Rikai- Use Separate Boxes",
+      "kind": "boolean",
+      "default": 1,
+      "source": "config"
+    },
+    {
+      "code": "Ctrl_Z_Enabled",
+      "japanese": "Ctrl-Zで元に戻す機能を有効にする",
+      "english": "Enable undo with ctrl-z",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    },
+    {
+      "code": "DebugShowWindow",
+      "japanese": "起動時にデバッグウインドウを表示する",
+      "english": "Show debug window on startup",
+      "kind": "boolean",
+      "default": 1,
+      "source": "debug"
+    },
+    {
+      "code": "DebugWindowTopMost",
+      "japanese": "デバッグウインドウを最前面に表示する",
+      "english": "Debug window always on top",
+      "kind": "boolean",
+      "default": 1,
+      "source": "debug"
+    },
+    {
+      "code": "DebugWindowWidth",
+      "japanese": "デバッグウィンドウ幅",
+      "english": "Debug window width",
+      "kind": "integer",
+      "default": 400,
+      "source": "debug"
+    },
+    {
+      "code": "DebugWindowHeight",
+      "japanese": "デバッグウィンドウ高さ",
+      "english": "Debug window height",
+      "kind": "integer",
+      "default": 300,
+      "source": "debug"
+    },
+    {
+      "code": "DebugSetWindowPos",
+      "japanese": "デバッグウィンドウ位置を指定する",
+      "english": "Fixed debug window starting position",
+      "kind": "boolean",
+      "default": 0,
+      "source": "debug"
+    },
+    {
+      "code": "DebugWindowPosX",
+      "japanese": "デバッグウィンドウ位置X",
+      "english": "Debug window X position",
+      "kind": "integer",
+      "default": 0,
+      "source": "debug"
+    },
+    {
+      "code": "DebugWindowPosY",
+      "japanese": "デバッグウィンドウ位置Y",
+      "english": "Debug window Y position",
+      "kind": "integer",
+      "default": 0,
+      "source": "debug"
+    },
+    {
+      "code": "MoneyLabel",
+      "japanese": "お金の単位",
+      "english": "Currency symbol",
+      "kind": "string",
+      "default": "$",
+      "source": "replace"
+    },
+    {
+      "code": "MoneyFirst",
+      "japanese": "単位の位置",
+      "english": "Currency symbol position",
+      "kind": "boolean",
+      "default": 1,
+      "source": "replace"
+    },
+    {
+      "code": "LoadLabel",
+      "japanese": "起動時簡略表示",
+      "english": "Loading message",
+      "kind": "string",
+      "default": "Now Loading...",
+      "source": "replace"
+    },
+    {
+      "code": "MaxShopItem",
+      "japanese": "販売アイテム数",
+      "english": "Max shop item storage",
+      "kind": "integer",
+      "default": 100,
+      "source": "replace"
+    },
+    {
+      "code": "DrawLineString",
+      "japanese": "DRAWLINE文字",
+      "english": "DRAWLINE character",
+      "kind": "string",
+      "default": "-",
+      "source": "replace"
+    },
+    {
+      "code": "BarChar1",
+      "japanese": "BAR文字1",
+      "english": "BAR character 1",
+      "kind": "string",
+      "default": "*",
+      "source": "replace"
+    },
+    {
+      "code": "BarChar2",
+      "japanese": "BAR文字2",
+      "english": "BAR character 2",
+      "kind": "string",
+      "default": ".",
+      "source": "replace"
+    },
+    {
+      "code": "TitleMenuString0",
+      "japanese": "システムメニュー0",
+      "english": "System menu 0",
+      "kind": "string",
+      "default": "最初からはじめる",
+      "source": "replace"
+    },
+    {
+      "code": "TitleMenuString1",
+      "japanese": "システムメニュー1",
+      "english": "System menu 1",
+      "kind": "string",
+      "default": "ロードしてはじめる",
+      "source": "replace"
+    },
+    {
+      "code": "ComAbleDefault",
+      "japanese": "COM_ABLE初期値",
+      "english": "Default COM_ABLE",
+      "kind": "integer",
+      "default": 1,
+      "source": "replace"
+    },
+    {
+      "code": "StainDefault",
+      "japanese": "汚れの初期値",
+      "english": "Default Stain",
+      "kind": "integerList",
+      "default": "0,0,2,1,8",
+      "source": "replace"
+    },
+    {
+      "code": "TimeupLabel",
+      "japanese": "時間切れ表示",
+      "english": "Time up message",
+      "kind": "string",
+      "default": "時間切れ",
+      "source": "replace"
+    },
+    {
+      "code": "ExpLvDef",
+      "japanese": "EXPLVの初期値",
+      "english": "Default EXPLV",
+      "kind": "integerList",
+      "default": "0,1,4,20,50,200",
+      "source": "replace"
+    },
+    {
+      "code": "PalamLvDef",
+      "japanese": "PALAMLVの初期値",
+      "english": "Default PALAMLV",
+      "kind": "integerList",
+      "default": "0,100,500,3000,10000,30000,60000,100000,150000,250000",
+      "source": "replace"
+    },
+    {
+      "code": "pbandDef",
+      "japanese": "PBANDの初期値",
+      "english": "Default PBAND",
+      "kind": "integer",
+      "default": 4,
+      "source": "replace"
+    },
+    {
+      "code": "RelationDef",
+      "japanese": "RELATIONの初期値",
+      "english": "Default RELATION",
+      "kind": "integer",
+      "default": 0,
+      "source": "replace"
+    },
+    {
+      "code": "SystemSaveInUTF8",
+      "japanese": "セーブデータをUTF-8で保存する",
+      "english": "Save data in UTF-8",
+      "kind": "boolean",
+      "default": 0,
+      "source": "config"
+    }
+  ]
+}

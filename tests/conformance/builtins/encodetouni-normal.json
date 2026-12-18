@@ -1,0 +1,6 @@
+{
+  "builtin": "ENCODETOUNI",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL ENCODETOUNI(\"😀\")\nENCODETOUNI A한\nPRINTVL RESULT:0\nPRINTVL RESULT:1\nPRINTVL RESULT:2\nRETURN\n",
+  "output": "128512\n2\n65\n54620\n"
+}

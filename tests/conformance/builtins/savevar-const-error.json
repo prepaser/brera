@@ -1,0 +1,6 @@
+{
+  "builtin": "SAVEVAR",
+  "kind": "error",
+  "source": "#DIM CONST LOCK = 1\n@SYSTEM_TITLE\nSAVEVAR \"preset\", \"memo\", LOCK\nRETURN\n",
+  "diagnostic": "E_SAVEVAR_CONST"
+}

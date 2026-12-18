@@ -1,0 +1,6 @@
+{
+  "builtins": ["DT_ROW_ADD", "DT_ROW_SET"],
+  "kind": "error",
+  "source": "#DIM COLUMNS, 2\n#DIMS VALUES, 2\n@SYSTEM_TITLE\nPRINTVL DT_ROW_ADD(\"db\", COLUMNS, VALUES, 2)\nRETURN\n",
+  "diagnostic": "E_DT_ROW_WRITE_TARGET"
+}

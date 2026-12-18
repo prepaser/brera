@@ -1,0 +1,14 @@
+{
+  "builtin": "GETLINESTR",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL GETLINESTR(\"-=\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "lineString",
+      "pattern": "-=",
+      "response": { "type": "text", "value": "-=-=-=-=-=" }
+    }
+  ],
+  "approximations": [{ "builtin": "GETLINESTR", "reason": "display-cell-line-metrics", "count": 1 }],
+  "output": "-=-=-=-=-=\n"
+}

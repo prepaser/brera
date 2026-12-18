@@ -1,0 +1,12 @@
+{
+  "builtin": "SPRITEDISPOSE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL SPRITEDISPOSE(\"runtime\")\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "spriteDispose",
+    "arguments": [{ "type": "string", "value": "runtime" }],
+    "response": { "type": "integer", "value": 1 }
+  }],
+  "output": "1\n"
+}

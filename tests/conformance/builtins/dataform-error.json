@@ -1,0 +1,6 @@
+{
+  "builtin": "DATAFORM",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nDATAFORM orphan {1}\nRETURN\n",
+  "fault": "E_BUILTIN_DISPATCH_MISSING"
+}

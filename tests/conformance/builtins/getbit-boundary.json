@@ -1,0 +1,6 @@
+{
+  "builtin": "GETBIT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETBIT(-1, 63)\nPRINTVL GETBIT(1, 0)\nRETURN\n",
+  "output": "1\n1\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "GDRAWTEXT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GDRAWTEXT(7, \"text\", 1)\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

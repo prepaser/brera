@@ -1,0 +1,315 @@
+import assert from "node:assert/strict";
+import { build } from "esbuild";
+import { launchChromium } from "./lib/browser.mjs";
+
+const bundle = await build({
+  stdin: {
+    contents: `
+      import { HttpFileProvider, WebDavFileProvider, LocalFileProvider, ScopedFileProvider } from ${JSON.stringify("./web/runtime/provider.ts")};
+      import { ProjectFileStore } from ${JSON.stringify("./web/runtime/project-file.ts")};
+      import { sourceTarget } from ${JSON.stringify("./web/runtime/source-persistence.ts")};
+      import { scanProviderBundle } from ${JSON.stringify("./web/runtime/project-scan.ts")};
+      export { HttpFileProvider, WebDavFileProvider, LocalFileProvider, ScopedFileProvider, ProjectFileStore, sourceTarget, scanProviderBundle };
+    `,
+    resolveDir: process.cwd(),
+    sourcefile: "provider-list-browser-entry.ts",
+  },
+  bundle: true,
+  format: "iife",
+  globalName: "BreraProviderListTest",
+  platform: "browser",
+  write: false,
+});
+
+const browser = await launchChromium();
+try {
+  const page = await browser.newPage();
+  await page.route("https://provider.test/**", (route) =>
+    route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>provider list test</title>" }));
+  await page.goto("https://provider.test/");
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  const result = await page.evaluate(async () => {
+    const calls = [];
+    let deleteHeaders = null;
+    globalThis.fetch = async (input, init = {}) => {
+      const url = new URL(String(input));
+      const method = init.method ?? "GET";
+      calls.push(`${method} ${url.pathname}`);
+      if (url.origin === "https://http.test" && method === "GET") {
+        return new Response(
+          '<a href="http://[">bad</a><a href="MAIN.ERB">upper</a><a href="main.erb">lower</a>',
+          { status: 200, headers: { "content-type": "text/html" } },
+        );
+      }
+      if (url.origin === "https://dav.test" && method === "PROPFIND") {
+        const body = url.pathname.endsWith("/game/")
+          ? `<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">
+              <d:response><d:href>http://[</d:href></d:response>
+              <d:response><d:href>/game/ERB/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat></d:response>
+              <d:response><d:href>/game/erb/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat></d:response>
+            </d:multistatus>`
+          : `<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">
+              <d:response><d:href>http://[</d:href></d:response>
+              <d:response><d:href>/game/ERB/MAIN.ERB</d:href><d:propstat><d:prop><d:getetag>"good"</d:getetag></d:prop></d:propstat></d:response>
+            </d:multistatus>`;
+        return new Response(body, { status: 207, headers: { "content-type": "application/xml" } });
+      }
+      if (url.origin === "https://dav.test" && method === "HEAD") {
+        return new Response(null, { status: 405 });
+      }
+      if (url.origin === "https://dav.test" && method === "GET") {
+        return new Response(new Uint8Array([1]), { status: 200 });
+      }
+      if (url.origin === "https://dav.test" && method === "DELETE") {
+        deleteHeaders = init.headers;
+        return new Response(null, { status: 204 });
+      }
+      throw new Error(`unexpected request: ${method} ${url.href}`);
+    };
+
+    const http = new BreraProviderListTest.HttpFileProvider("https://http.test/game/");
+    const dav = new BreraProviderListTest.WebDavFileProvider(
+      "https://dav.test/game/",
+      "webdav-list-test",
+    );
+    const httpEntries = await http.list("");
+    const davEntries = await dav.list("");
+    await dav.deleteFile("ERB/MAIN.ERB");
+    return { httpEntries, davEntries, deleteHeaders, calls };
+  });
+  assert.deepEqual(result.httpEntries.map((entry) => entry.path).sort(), ["MAIN.ERB", "main.erb"]);
+  assert.deepEqual(result.davEntries.map((entry) => entry.path).sort(), ["ERB", "erb"]);
+  assert.equal(result.deleteHeaders["If-Match"], '"good"');
+
+  const encodedNames = await page.evaluate(async () => {
+    globalThis.fetch = async (input, init = {}) => {
+      const url = new URL(String(input));
+      const invalid = url.hostname.startsWith("invalid-");
+      const scoped = url.hostname.startsWith("scoped-");
+      const hrefs = ["x%25FF.ERB", "x%255C.ERB", "malformed%QZ.ERB", "notes%FF.txt", "sub/hidden%FF.ERB", "sub%2Fhidden%FF.ERB", "https://outside.test/%FF", ...(invalid ? ["x%FF.ERB", "x%FE%2EERB"] : [])];
+      if (init.method === "PROPFIND") {
+        const responses = hrefs.map((href) => `<d:response><d:href>${scoped && !href.startsWith("https:") ? `/game/mod/${href}` : href}</d:href></d:response>`).join("");
+        return new Response(`<d:multistatus xmlns:d="DAV:">${responses}</d:multistatus>`, { status: 207 });
+      }
+      return new Response(hrefs.map((href) => `<a href="${href}">file</a>`).join(""), { status: 200 });
+    };
+    async function list(provider) {
+      try {
+        const entries = await provider.list("");
+        return { paths: entries.map((entry) => entry.path), invalid: entries.filter((entry) => entry.invalidUtf8).map((entry) => entry.path) };
+      } catch (error) {
+        return { error: String(error) };
+      }
+    }
+    return {
+      http: await list(new BreraProviderListTest.HttpFileProvider("https://valid-http.test/game/")),
+      dav: await list(new BreraProviderListTest.WebDavFileProvider("https://valid-dav.test/game/")),
+      scopedHttp: await list(new BreraProviderListTest.ScopedFileProvider(new BreraProviderListTest.HttpFileProvider("https://scoped-http.test/game/"), "mod")),
+      scopedDav: await list(new BreraProviderListTest.ScopedFileProvider(new BreraProviderListTest.WebDavFileProvider("https://scoped-dav.test/game/"), "mod")),
+      invalidHttp: await list(new BreraProviderListTest.HttpFileProvider("https://invalid-http.test/game/")),
+      invalidDav: await list(new BreraProviderListTest.WebDavFileProvider("https://invalid-dav.test/game/")),
+    };
+  });
+  assert.deepEqual(encodedNames.http.paths, ["x%5C.ERB", "x%FF.ERB"]);
+  assert.deepEqual(encodedNames.dav.paths, ["x%5C.ERB", "x%FF.ERB"]);
+  assert.deepEqual(encodedNames.scopedHttp.paths, ["x%5C.ERB", "x%FF.ERB"]);
+  assert.deepEqual(encodedNames.scopedDav.paths, ["x%5C.ERB", "x%FF.ERB"]);
+  assert.deepEqual(encodedNames.invalidHttp.invalid.sort(), ["x%FE.ERB", "x%FF.ERB"]);
+  assert.deepEqual(encodedNames.invalidDav.invalid.sort(), ["x%FE.ERB", "x%FF.ERB"]);
+
+  const unsupportedSources = await page.evaluate(async () => {
+    globalThis.fetch = async (input, init = {}) => {
+      const url = new URL(String(input));
+      const scoped = url.hostname.startsWith("scoped-");
+      const dav = url.hostname.includes("-dav");
+      const prefix = scoped ? "/game/mod/" : "/game/";
+      const hrefs = ["MAIN.ERB", "ERB%5CROOT.ERB", "unrelated%5Cname.txt"];
+      if (init.method === "PROPFIND") {
+        const responses = hrefs.map((href) => `<d:response><d:href>${prefix}${href}</d:href></d:response>`).join("");
+        return new Response(`<d:multistatus xmlns:d="DAV:">${responses}</d:multistatus>`, { status: 207 });
+      }
+      if (url.pathname.endsWith(".brera-project.msgpack") || url.pathname.endsWith(".brera-project.json")) {
+        return new Response(null, { status: 404 });
+      }
+      if (url.pathname.endsWith("/MAIN.ERB")) return new Response("@SYSTEM_TITLE\nRETURN\n");
+      if (url.pathname === prefix || (!scoped && url.pathname === "/game/")) {
+        return new Response(hrefs.map((href) => `<a href="${href}">file</a>`).join(""));
+      }
+      throw new Error(`unexpected request for ${dav ? "WebDAV" : "HTTP"}: ${url.href}`);
+    };
+    const test = async (dav, scoped) => {
+      const hostname = `${scoped ? "scoped" : "root"}-${dav ? "dav" : "http"}.test`;
+      let provider = dav
+        ? new BreraProviderListTest.WebDavFileProvider(`https://${hostname}/game/`)
+        : new BreraProviderListTest.HttpFileProvider(`https://${hostname}/game/`);
+      if (scoped) provider = new BreraProviderListTest.ScopedFileProvider(provider, "mod");
+      const entries = await provider.list("");
+      try {
+        await BreraProviderListTest.scanProviderBundle(provider);
+        return { paths: entries.map(({ path }) => path), error: null };
+      } catch (error) {
+        return { paths: entries.map(({ path }) => path), error: String(error) };
+      }
+    };
+    return Promise.all([test(false, false), test(true, false), test(false, true), test(true, true)]);
+  });
+  for (const result of unsupportedSources) {
+    assert.ok(result.paths.includes("ERB\\ROOT.ERB"));
+    assert.ok(!result.paths.some((path) => path.includes("unrelated")));
+    assert.match(result.error, /filename contains a backslash.*Rename/);
+  }
+
+  const unsupportedDirectories = await page.evaluate(async () => {
+    globalThis.fetch = async (input, init = {}) => {
+      const url = new URL(String(input));
+      const scoped = url.hostname.startsWith("scoped-");
+      const standard = url.hostname.includes("-standard-");
+      const recursive = !url.hostname.includes("-nonrecursive-");
+      const prefix = scoped ? "/game/mod/" : "/game/";
+      const withinErb = url.pathname === `${prefix}ERB/`;
+      const entries = withinErb
+        ? [{ name: "MAIN.ERB", directory: false }]
+        : [
+          { name: standard ? "ERB/" : "MAIN.ERB", directory: standard },
+          { name: "emuera.config", directory: false },
+          { name: "EXTRA%5CSTUFF/", directory: true },
+          { name: "unrelated%5Cname.txt", directory: false },
+        ];
+      if (init.method === "PROPFIND") {
+        const responses = entries.map(({ name, directory }) =>
+          `<d:response><d:href>${withinErb ? `${prefix}ERB/` : prefix}${name}</d:href>${directory ? "<d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat>" : ""}</d:response>`).join("");
+        return new Response(`<d:multistatus xmlns:d="DAV:">${responses}</d:multistatus>`, { status: 207 });
+      }
+      if (url.pathname.endsWith(".brera-project.msgpack") || url.pathname.endsWith(".brera-project.json")) {
+        return new Response(null, { status: 404 });
+      }
+      if (url.pathname.endsWith("/MAIN.ERB")) return new Response("@SYSTEM_TITLE\nRETURN\n");
+      if (url.pathname.endsWith("/emuera.config")) return new Response(`SearchSubdirectory:${recursive ? "YES" : "NO"}\n`);
+      if (url.pathname === prefix || withinErb) {
+        return new Response(entries.map(({ name }) => `<a href="${name}">file</a>`).join(""));
+      }
+      throw new Error(`unexpected request: ${url.href}`);
+    };
+    const test = async (dav, scoped, mode) => {
+      const hostname = `${scoped ? "scoped" : "root"}-${mode}-${dav ? "dav" : "http"}.test`;
+      let provider = dav
+        ? new BreraProviderListTest.WebDavFileProvider(`https://${hostname}/game/`)
+        : new BreraProviderListTest.HttpFileProvider(`https://${hostname}/game/`);
+      if (scoped) provider = new BreraProviderListTest.ScopedFileProvider(provider, "mod");
+      const entries = await provider.list("");
+      try {
+        const bundle = await BreraProviderListTest.scanProviderBundle(provider);
+        return { mode, paths: entries.map(({ path }) => path), sources: bundle.sources.map(({ path }) => path) };
+      } catch (error) {
+        return { mode, paths: entries.map(({ path }) => path), error: String(error) };
+      }
+    };
+    return Promise.all([false, true].flatMap((dav) =>
+      [false, true].flatMap((scoped) =>
+        ["recursive", "nonrecursive", "standard"].map((mode) => test(dav, scoped, mode)))));
+  });
+  for (const result of unsupportedDirectories) {
+    assert.ok(result.paths.includes("EXTRA\\STUFF"));
+    assert.ok(!result.paths.some((path) => path.includes("unrelated")));
+    if (result.mode === "recursive") {
+      assert.match(result.error, /directory name contains a backslash.*Rename/);
+    } else {
+      assert.deepEqual(result.sources, [result.mode === "standard" ? "ERB/MAIN.ERB" : "MAIN.ERB"]);
+    }
+  }
+
+  const local = await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const name = `provider-overlap-${crypto.randomUUID()}`;
+    const parent = await root.getDirectoryHandle(name, { create: true });
+    const child = await parent.getDirectoryHandle("child", { create: true });
+    const file = await child.getFileHandle("MAIN.ERB", { create: true });
+    const initial = await file.createWritable();
+    await initial.write("old");
+    await initial.close();
+    const scoped = new BreraProviderListTest.ScopedFileProvider(
+      new BreraProviderListTest.LocalFileProvider(parent), "child",
+    );
+    const direct = new BreraProviderListTest.LocalFileProvider(child);
+    const first = BreraProviderListTest.sourceTarget(scoped, { path: "MAIN.ERB", text: "old" }, "scoped");
+    const second = BreraProviderListTest.sourceTarget(direct, { path: "MAIN.ERB", text: "old" }, "direct");
+    const original = FileSystemFileHandle.prototype.createWritable;
+    let enter;
+    let release;
+    const entered = new Promise((resolve) => { enter = resolve; });
+    const released = new Promise((resolve) => { release = resolve; });
+    let closes = 0;
+    let firstWrite;
+    let secondWrite;
+    FileSystemFileHandle.prototype.createWritable = async function (...args) {
+      const writable = await original.apply(this, args);
+      const close = writable.close.bind(writable);
+      writable.close = async () => {
+        closes += 1;
+        if (closes === 1) { enter(); await released; }
+        await close();
+      };
+      return writable;
+    };
+    try {
+      firstWrite = first.write("one");
+      await entered;
+      secondWrite = second.write("two");
+      const deadline = performance.now() + 5000;
+      let contended = false;
+      while (performance.now() < deadline) {
+        const locks = await navigator.locks.query();
+        if (locks.pending.some((pending) => pending.name.startsWith("brera-local-write:") &&
+          locks.held.some((held) => held.name === pending.name))) { contended = true; break; }
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      if (!contended) throw new Error("overlapping roots did not contend for the same write lock");
+      release();
+      const writes = await Promise.allSettled([firstWrite, secondWrite]);
+      const text = await (await file.getFile()).text();
+      FileSystemFileHandle.prototype.createWritable = original;
+      const sigmaFile = await child.getFileHandle("Σ.txt", { create: true });
+      const sigmaInitial = await sigmaFile.createWritable();
+      await sigmaInitial.write("old sigma");
+      await sigmaInitial.close();
+      const store = new BreraProviderListTest.ProjectFileStore(direct, () => false);
+      const before = new TextDecoder().decode(await store.readFile("ς.txt"));
+      await store.writeFile("ς.txt", new TextEncoder().encode("new sigma"));
+      const alias = await (await sigmaFile.getFile()).text();
+      const distinct = await child.getFileHandle("ς.txt", { create: true });
+      const distinctWriter = await distinct.createWritable();
+      await distinctWriter.write("distinct");
+      await distinctWriter.close();
+      await store.writeFile("Σ.txt", new TextEncoder().encode("exact"));
+      let ambiguous = false;
+      try { await store.readFile("σ.txt"); } catch (error) { ambiguous = /ambiguous case-insensitive matches/.test(String(error)); }
+      return {
+        writes: writes.map((result) => result.status),
+        text,
+        closes,
+        before,
+        alias,
+        distinct: await (await distinct.getFile()).text(),
+        ambiguous,
+      };
+    } finally {
+      release();
+      await Promise.allSettled([firstWrite, secondWrite].filter(Boolean));
+      FileSystemFileHandle.prototype.createWritable = original;
+      await root.removeEntry(name, { recursive: true });
+    }
+  });
+  assert.deepEqual(local, {
+    writes: ["fulfilled", "rejected"],
+    text: "one",
+    closes: 1,
+    before: "old sigma",
+    alias: "new sigma",
+    distinct: "distinct",
+    ambiguous: true,
+  });
+} finally {
+  await browser.close();
+}
+
+console.log("provider list browser ok");

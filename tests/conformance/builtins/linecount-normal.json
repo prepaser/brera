@@ -1,0 +1,6 @@
+{
+  "builtin": "LINECOUNT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTL first\nPRINTVL LINECOUNT()\nRETURN\n",
+  "output": "first\n1\n"
+}

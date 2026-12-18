@@ -1,0 +1,6 @@
+{
+  "builtin": "HTML_GETPRINTEDSTR",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL HTML_GETPRINTEDSTR(-1)\nRETURN\n",
+  "fault": "E_HTML_PRINTED_LINE"
+}

@@ -1,0 +1,7 @@
+{
+  "builtin": "ARRAYSORT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\n#DIM VALUES, 6\n#DIMS TEXT, 3\nVALUES:0 = 9\nVALUES:1 = 5\nVALUES:2 = 1\nVALUES:3 = 4\nVALUES:4 = 3\nVALUES:5 = 8\nARRAYSORT VALUES, BACK, 1, 4\nTEXT:0 = \"b\"\nTEXT:1 = \"a\"\nTEXT:2 = \"c\"\nARRAYSORT TEXT\nPRINTFORML {VALUES:0},{VALUES:1},{VALUES:2},{VALUES:3},{VALUES:4},{VALUES:5}\nPRINTFORML [{TEXT:0}][{TEXT:1}][{TEXT:2}]\nRETURN\n",
+  "approximations": [{ "builtin": "ARRAYSORT", "reason": "icu-root-collation", "count": 1 }],
+  "output": "9,5,4,3,1,8\n[a][b][c]\n"
+}

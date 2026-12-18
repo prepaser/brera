@@ -1,0 +1,6 @@
+{
+  "builtin": "VARI",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nCALL RECURSE, 1\nRETURN\n@RECURSE(N)\nVARI VALUE = 10 + N\nPRINTVL VALUE\nIF N\nCALL RECURSE, 0\nPRINTVL VALUE\nENDIF\nRETURN\n",
+  "output": "11\n10\n0\n"
+}

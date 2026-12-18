@@ -1,0 +1,6 @@
+{
+  "builtin": "VARI",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nVARI VALUE = -9223372036854775808\nVARI BUFFER, 1\nPRINTVL VALUE\nPRINTVL BUFFER:0\nRETURN\n",
+  "output": "-9223372036854775808\n0\n"
+}

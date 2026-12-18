@@ -1,0 +1,25 @@
+{
+  "builtin": "GETSPCHARA",
+  "kind": "boundary",
+  "projectConfig": {
+    "moneyLabel": "$",
+    "moneyFirst": true,
+    "loadLabel": "Now Loading...",
+    "drawLineString": "-",
+    "barChar1": "*",
+    "barChar2": ".",
+    "timeupLabel": "Time up",
+    "maxShopItem": 100,
+    "titleMenuString0": "New game",
+    "titleMenuString1": "Load",
+    "comAbleDefault": 1,
+    "expLevels": [0],
+    "palamLevels": [0],
+    "pbandDefault": 4,
+    "relationDefault": 0,
+    "stainDefault": [0],
+    "spCharacters": true
+  },
+  "source": "@SYSTEM_TITLE\nPRINTVL GETSPCHARA(404)\nRETURN\n",
+  "output": "-1\n"
+}

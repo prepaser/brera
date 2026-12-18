@@ -1,0 +1,10 @@
+{
+  "builtins": ["PRINTBUTTON", "PRINTBUTTONC", "PRINTBUTTONLC"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTBUTTON \"\", 0\nPRINTBUTTON \"A\\rB\", \"text\"\nPRINTBUTTONC \"oversized\", 1\nPRINTBUTTONLC \"界\", 2\nRETURN\n",
+  "projectConfig": {
+    "printCLength": 4
+  },
+  "includeButtonLabels": true,
+  "output": "ArBoversized界  "
+}

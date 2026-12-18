@@ -1,0 +1,17 @@
+{
+  "builtin": "ENUMMACROWITH",
+  "kind": "normal",
+  "sources": [
+    {
+      "path": "ERB/DEFINES.ERH",
+      "text": "#DIMS NAMES, 3\n#DEFINE LAST_FOO\n#DEFINE MID_FOO_VALUE\n#DEFINE OTHER\n",
+      "layer": 0
+    },
+    {
+      "path": "ERB/MAIN.ERB",
+      "text": "@SYSTEM_TITLE\nPRINTVL ENUMMACROWITH(\"_foo\", NAMES)\nPRINTSL NAMES:0\nPRINTSL NAMES:1\nRETURN\n",
+      "layer": 0
+    }
+  ],
+  "output": "2\nLAST_FOO\nMID_FOO_VALUE\n"
+}

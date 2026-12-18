@@ -1,0 +1,16 @@
+{
+  "builtins": ["ONEBINPUTS"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTBUTTON \"integer\", 1\nONEBINPUTS \"fallback\"\nPRINTSL RESULTS\nRETURN\n",
+  "inputs": [
+    {
+      "value": "12",
+      "expect": {
+        "kind": "string",
+        "one": true,
+        "acceptButtons": true
+      }
+    }
+  ],
+  "output": "\n1\n"
+}

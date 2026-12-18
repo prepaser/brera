@@ -1,0 +1,6 @@
+{
+  "builtin": "BARSTR",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL BARSTR(-1, 10, 1)\nPRINTVL BARSTR(11, 10, 1)\nRETURN\n",
+  "output": "[.]\n[*]\n"
+}

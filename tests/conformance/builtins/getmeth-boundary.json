@@ -1,0 +1,6 @@
+{
+  "builtins": ["GETMETH", "GETMETHS"],
+  "kind": "boundary",
+  "source": "#DIM SIDE\n@SYSTEM_TITLE\nPRINTVL GETMETH(\" missing \", TOUCH(7), TOUCH(99))\nPRINTVL SIDE\nSIDE = 0\nPRINTVL GETMETH(\" value \", TOUCH(9), TOUCH(4))\nPRINTVL SIDE\nSIDE = 0\nPRINTVL GETMETH(\"value\", TOUCH(9), TOUCH(4))\nPRINTVL SIDE\nPRINTSL GETMETHS(\"absent\", \"fallback\")\nRETURN\n@VALUE(V)\n#FUNCTION\nRETURNF V\n@TOUCH(V)\n#FUNCTION\nSIDE += 1\nRETURNF V\n",
+  "output": "7\n1\n9\n1\n4\n1\nfallback\n"
+}

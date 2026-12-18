@@ -1,0 +1,10 @@
+[package]
+name = "brera-build"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+wasm-bindgen-cli-support.workspace = true
+

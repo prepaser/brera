@@ -1,0 +1,6 @@
+{
+  "builtin": "ENUMFILES",
+  "kind": "error",
+  "source": "#DIM OUTPUT, 10\n@SYSTEM_TITLE\nPRINTVL ENUMFILES(\"csv\", \"*\", 0, OUTPUT)\nRETURN\n",
+  "diagnostic": "E_ENUMFILES_OUTPUT"
+}

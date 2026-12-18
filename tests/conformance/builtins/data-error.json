@@ -1,0 +1,6 @@
+{
+  "builtin": "DATA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nDATA orphan\nRETURN\n",
+  "fault": "E_BUILTIN_DISPATCH_MISSING"
+}

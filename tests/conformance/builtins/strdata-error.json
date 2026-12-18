@@ -1,0 +1,6 @@
+{
+  "builtin": "STRDATA",
+  "kind": "error",
+  "source": "#DIM OUT\n@SYSTEM_TITLE\nSTRDATA OUT\nDATA invalid\nENDDATA\nRETURN\n",
+  "diagnostic": "E_STRDATA_TARGET_TYPE"
+}

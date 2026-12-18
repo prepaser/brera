@@ -1,0 +1,6 @@
+{
+  "builtins": ["TRYCALLLIST", "TRYJUMPLIST", "TRYGOTOLIST", "FUNC", "ENDFUNC"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTRYGOTOLIST\nFUNC FOUND, 1\nENDFUNC\nRETURN\n$FOUND\nRETURN\n",
+  "diagnostic": "E_TRYLIST_GOTO_ARGS"
+}

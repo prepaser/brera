@@ -1,0 +1,6 @@
+{
+  "builtin": "HTML_STRINGLINES",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL HTML_STRINGLINES(\"\", 1)\nRETURN\n",
+  "output": "0\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "PRINT_RECT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINT_RECT 100\nRETURN\n",
+  "output": ""
+}

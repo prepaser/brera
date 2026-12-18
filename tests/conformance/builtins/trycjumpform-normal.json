@@ -1,0 +1,6 @@
+{
+  "builtin": "TRYCJUMPFORM",
+  "kind": "normal",
+  "source": "#DIMS NAME = \"TARGET\"\n@SYSTEM_TITLE\nTRYCJUMPFORM %NAME%, 3\nCATCH\nPRINTL wrong\nENDCATCH\nPRINTL unreachable\nRETURN\n@TARGET(ARG:0)\nPRINTVL ARG:0\nRETURN\n",
+  "output": "3\n"
+}

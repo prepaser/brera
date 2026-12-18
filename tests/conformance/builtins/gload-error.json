@@ -1,0 +1,11 @@
+{
+  "builtin": "GLOAD",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GLOAD(-1, 0)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "load",
+    "response": { "type": "error", "message": "graphics ID out of range" }
+  }],
+  "fault": "E_HOST_REQUEST"
+}

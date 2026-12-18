@@ -1,0 +1,6 @@
+{
+  "builtins": ["XML_SET", "XML_REMOVENODE", "XML_ADDNODE", "XML_REPLACE"],
+  "kind": "normal",
+  "source": "#DIMS XMLS, 4\n#DIM SIDE\n@SYSTEM_TITLE\nXMLS:1 = \"<root><x>old</x><drop /></root>\"\nPRINTVL XML_SET(XMLS:TOUCH(), \"/root/x\", \"new\", 0, 1)\nPRINTVL XML_REMOVENODE(XMLS:1, \"/root/drop\")\nPRINTVL XML_ADDNODE(XMLS:1, \"/root\", \"<added />\")\nPRINTVL XML_REPLACE(XMLS:1, \"/root/added\", \"<done />\")\nPRINTVL SIDE\nPRINTSL XMLS:1\nRETURN\n@TOUCH()\n#FUNCTION\nSIDE++\nRETURNF 1\n",
+  "output": "1\n1\n1\n1\n2\n<root><x>new</x><done /></root>\n"
+}

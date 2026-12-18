@@ -1,0 +1,6 @@
+{
+  "builtin": "GETLINESTR",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL GETLINESTR()\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

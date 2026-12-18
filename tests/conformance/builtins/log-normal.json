@@ -1,0 +1,6 @@
+{
+  "builtin": "LOG",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL LOG(100)\nRETURN\n",
+  "output": "4\n"
+}

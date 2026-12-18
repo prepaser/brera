@@ -1,0 +1,8 @@
+{
+  "builtins": [
+    "REFBYNAME"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\n#DIM REF R, 0\nREFBYNAME R, 1\nRETURN\n",
+  "diagnostic": "E_REFERENCE_NAME_TYPE"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "GETPALAMLV",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETPALAMLV(0, -1)\nRETURN\n",
+  "fault": "E_BUILTIN_RANGE"
+}

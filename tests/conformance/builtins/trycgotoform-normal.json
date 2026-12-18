@@ -1,0 +1,6 @@
+{
+  "builtin": "TRYCGOTOFORM",
+  "kind": "normal",
+  "source": "#DIMS LABEL = \"FOUND\"\n@SYSTEM_TITLE\nTRYCGOTOFORM %LABEL%\nCATCH\nPRINTL wrong\nENDCATCH\nPRINTL unreachable\n$FOUND\nPRINTL formed\nRETURN\n",
+  "output": "formed\n"
+}

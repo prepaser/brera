@@ -1,0 +1,6 @@
+{
+  "builtin": "ARRAYMSORT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\n#DIM KEY, 4\n#DIM SHORT, 2\nKEY:0 = 3\nKEY:1 = 1\nKEY:2 = 2\nSHORT:0 = 30\nSHORT:1 = 10\nPRINTVL ARRAYMSORT(KEY, SHORT)\nPRINTFORML {KEY:0},{KEY:1},{KEY:2}\nPRINTFORML {SHORT:0},{SHORT:1}\nRETURN\n",
+  "output": "0\n3,1,2\n30,10\n"
+}

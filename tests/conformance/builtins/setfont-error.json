@@ -1,0 +1,6 @@
+{
+  "builtin": "SETFONT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSETFONT 1\nRETURN\n",
+  "diagnostic": "E_SETFONT_TYPE"
+}

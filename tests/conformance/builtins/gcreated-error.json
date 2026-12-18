@@ -1,0 +1,7 @@
+{
+  "builtin": "GCREATED",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GCREATED(-1)\nRETURN\n",
+  "hosts": [{ "kind": "graphics", "command": "created", "response": { "type": "error", "message": "graphics ID out of range" } }],
+  "fault": "E_HOST_REQUEST"
+}

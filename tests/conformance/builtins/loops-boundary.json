@@ -1,0 +1,19 @@
+{
+  "builtins": [
+    "BREAK",
+    "DO",
+    "FOR",
+    "LOOP",
+    "NEXT",
+    "REND",
+    "REPEAT",
+    "WEND",
+    "WHILE"
+  ],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nFOR LOCAL, 0, 0\nPRINT bad\nNEXT\nFOR LOCAL, 0, 3, 0\nPRINT bad\nNEXT\nFOR LOCAL, 3, 0, -1\nPRINTV LOCAL\nNEXT\nPRINTL\nREPEAT 0\nPRINT bad\nREND\nWHILE 0\nPRINT bad\nWEND\nDO\nPRINT D\nLOOP 0\nPRINTL\nFOR LOCAL, 0, 2\nREPEAT 3\nPRINTV LOCAL\nBREAK\nREND\nNEXT\nPRINTL\nRETURN\n",
+  "output": "321\nD\n01\n",
+  "relatedBuiltins": [
+    "CONTINUE"
+  ]
+}

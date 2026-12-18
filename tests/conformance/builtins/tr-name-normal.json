@@ -1,0 +1,8 @@
+{
+  "builtin": "TR_NAME",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL TR_NAME(\"ABL\", \"Obedience\")\nPRINTSL TR_NAME(ABL, 7)\nRETURN\n",
+  "indexNames": [{ "variable": "ABL", "dimension": 0, "name": "Obedience", "index": 7, "source": "ABL.csv" }],
+  "translations": { "tables": { "Abl": [["Obedience", "Translated"]] } },
+  "output": "Translated\nTranslated\n"
+}

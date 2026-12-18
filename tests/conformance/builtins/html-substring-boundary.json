@@ -1,0 +1,22 @@
+{
+  "builtin": "HTML_SUBSTRING",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL HTML_SUBSTRING(\"\", 1)\nPRINTSL RESULTS:1\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "htmlLayout",
+      "html": "",
+      "operation": "substring",
+      "argument": 1,
+      "response": {
+        "type": "htmlLayout",
+        "integer": 0,
+        "strings": [
+          "",
+          ""
+        ]
+      }
+    }
+  ],
+  "output": "\n\n"
+}

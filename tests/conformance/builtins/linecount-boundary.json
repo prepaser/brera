@@ -1,0 +1,6 @@
+{
+  "builtin": "LINECOUNT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTL removed\nCLEARLINE 1\nPRINTVL LINECOUNT()\nRETURN\n",
+  "output": "removed\n0\n"
+}

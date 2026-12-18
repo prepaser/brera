@@ -1,0 +1,6 @@
+{
+  "builtin": "NOSAMES",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL NOSAMES(\"A\", \"A\")\nRETURN\n",
+  "output": "0\n"
+}

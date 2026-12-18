@@ -1,0 +1,6 @@
+{
+  "builtins": ["XML_ADDATTRIBUTE", "XML_ADDATTRIBUTE_BYNAME"],
+  "kind": "boundary",
+  "source": "#DIMS XML = \"<root xmlns:x='urn:x'><a /><b /></root>\"\n@SYSTEM_TITLE\nPRINTVL XML_ADDATTRIBUTE(XML, \"/root/*\", \"id\", \"1\", 0, 1)\nPRINTSL XML\nPRINTVL XML_ADDATTRIBUTE(XML, \"/root\", \"x:flag\", \"yes\")\nPRINTSL XML\nRESULT = XML_DOCUMENT(7, \"<root><a /><b /></root>\")\nPRINTVL XML_ADDATTRIBUTE_BYNAME(\"7\", \"/root/*\", \"id\", \"2\", 0, 1)\nPRINTSL XML_TOSTR(7)\nRETURN\n",
+  "output": "2\n<root xmlns:x=\"urn:x\"><a /><b id=\"1\" /></root>\n1\n<root xmlns:x=\"urn:x\" flag=\"yes\"><a /><b id=\"1\" /></root>\n2\n<root><a /><b id=\"2\" /></root>\n"
+}

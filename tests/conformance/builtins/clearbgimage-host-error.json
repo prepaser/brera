@@ -1,0 +1,12 @@
+{
+  "builtin": "CLEARBGIMAGE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nCLEARBGIMAGE\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "clearBackgroundImage",
+      "response": { "type": "error", "message": "renderer failed" }
+    }
+  ],
+  "fault": "E_BACKGROUND_HOST"
+}

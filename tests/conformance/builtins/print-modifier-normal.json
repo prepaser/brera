@@ -1,0 +1,19 @@
+{
+  "builtins": [
+    "PRINTD", "PRINTDL", "PRINTDW", "PRINTFORMD", "PRINTFORMDL", "PRINTFORMDW",
+    "PRINTFORMKW", "PRINTFORML", "PRINTFORMS", "PRINTFORMSD", "PRINTFORMSDL",
+    "PRINTFORMSDW", "PRINTFORMSK", "PRINTFORMSKW", "PRINTFORMSN", "PRINTFORMSW",
+    "PRINTFORMW", "PRINTKW", "PRINTSD", "PRINTSDL", "PRINTSDW", "PRINTSK",
+    "PRINTSKW", "PRINTSN", "PRINTVD", "PRINTVDL", "PRINTVDW", "PRINTVK",
+    "PRINTVKW", "PRINTVN", "PRINTVW"
+  ],
+  "kind": "normal",
+  "source": "#DIMS TEXT = \"text\"\n#DIMS TEMPLATE = \"dynamic\"\n@SYSTEM_TITLE\nPRINTD d\nPRINTL |\nPRINTDL dl\nPRINTDW dw\nPRINTFORMD fd\nPRINTL |\nPRINTFORMDL fdl\nPRINTFORMDW fdw\nPRINTFORMKW fkw\nPRINTFORML fl\nPRINTFORMS TEMPLATE\nPRINTL |\nPRINTFORMSD TEMPLATE\nPRINTL |\nPRINTFORMSDL TEMPLATE\nPRINTFORMSDW TEMPLATE\nPRINTFORMSK TEMPLATE\nPRINTL |\nPRINTFORMSKW TEMPLATE\nPRINTFORMSN TEMPLATE\nPRINTL |\nPRINTFORMSW TEMPLATE\nPRINTFORMW fw\nPRINTKW kw\nPRINTSD TEXT\nPRINTL |\nPRINTSDL TEXT\nPRINTSDW TEXT\nPRINTSK TEXT\nPRINTL |\nPRINTSKW TEXT\nPRINTSN TEXT\nPRINTL |\nPRINTVD TEXT\nPRINTL |\nPRINTVDL TEXT\nPRINTVDW TEXT\nPRINTVK TEXT\nPRINTL |\nPRINTVKW TEXT\nPRINTVN TEXT\nPRINTL |\nPRINTVW TEXT\nRETURN\n",
+  "inputs": [
+    { "value": "" }, { "value": "" }, { "value": "" }, { "value": "" },
+    { "value": "" }, { "value": "" }, { "value": "" }, { "value": "" },
+    { "value": "" }, { "value": "" }, { "value": "" }, { "value": "" },
+    { "value": "" }, { "value": "" }, { "value": "" }, { "value": "" }
+  ],
+  "output": "d|\ndl\ndw\nfd|\nfdl\nfdw\nfkw\nfl\ndynamic|\ndynamic|\ndynamic\ndynamic\ndynamic|\ndynamic\ndynamic|\ndynamic\nfw\nkw\ntext|\ntext\ntext\ntext|\ntext\ntext|\ntext|\ntext\ntext\ntext|\ntext\ntext|\ntext\n"
+}

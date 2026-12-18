@@ -1,0 +1,6 @@
+{
+  "builtin": "VARI",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nVARI BUFFER, 0\nRETURN\n",
+  "diagnostic": "E_DYNAMIC_DECLARATION_DIMENSION"
+}

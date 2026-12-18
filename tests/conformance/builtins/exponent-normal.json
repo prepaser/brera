@@ -1,0 +1,6 @@
+{
+  "builtin": "EXPONENT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL EXPONENT(2)\nRETURN\n",
+  "output": "7\n"
+}

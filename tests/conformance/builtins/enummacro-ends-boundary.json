@@ -1,0 +1,17 @@
+{
+  "builtin": "ENUMMACROENDSWITH",
+  "kind": "boundary",
+  "sources": [
+    {
+      "path": "ERB/DEFINES.ERH",
+      "text": "#DEFINE LAST_FOO\n",
+      "layer": 0
+    },
+    {
+      "path": "ERB/MAIN.ERB",
+      "text": "@SYSTEM_TITLE\nRESULTS:0 = \"KEEP\"\nPRINTVL ENUMMACROENDSWITH(\"\")\nPRINTSL RESULTS:0\nRETURN\n",
+      "layer": 0
+    }
+  ],
+  "output": "0\nKEEP\n"
+}

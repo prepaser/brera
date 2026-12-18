@@ -1,0 +1,6 @@
+{
+  "builtin": "SKIPDISP",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSKIPDISP 1 +\nRETURN\n",
+  "diagnostic": "E_EXPR_VALUE"
+}

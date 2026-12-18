@@ -1,0 +1,6 @@
+{
+  "builtin": "LOADVAR",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nLOADVAR \"preset\"\nRETURN\n",
+  "fault": "E_EMUEE_NOT_IMPLEMENTED"
+}

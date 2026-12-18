@@ -1,0 +1,6 @@
+{
+  "builtins": ["XML_REMOVENODE", "XML_REMOVENODE_BYNAME", "XML_REMOVEATTRIBUTE", "XML_REMOVEATTRIBUTE_BYNAME"],
+  "kind": "normal",
+  "source": "#DIMS XML = \"<root a='1'><x/><x/></root>\"\n@SYSTEM_TITLE\nPRINTVL XML_REMOVEATTRIBUTE(XML, \"/root/@a\")\nPRINTVL XML_REMOVENODE(XML, \"/root/x\", 1)\nPRINTSL XML\nRESULT = XML_DOCUMENT(\"named\", \"<root a='1'><x/></root>\")\nPRINTVL XML_REMOVEATTRIBUTE_BYNAME(\"named\", \"/root/@a\")\nPRINTVL XML_REMOVENODE_BYNAME(\"named\", \"/root/x\")\nPRINTSL XML_TOSTR(\"named\")\nRETURN\n",
+  "output": "1\n2\n<root></root>\n1\n1\n<root></root>\n"
+}

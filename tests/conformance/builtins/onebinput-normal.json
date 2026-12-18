@@ -1,0 +1,16 @@
+{
+  "builtins": ["ONEBINPUT"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTBUTTON \"three\", 3\nONEBINPUT 9\nPRINTVL RESULT\nRETURN\n",
+  "inputs": [
+    {
+      "value": "34",
+      "expect": {
+        "kind": "integer",
+        "one": true,
+        "acceptButtons": true
+      }
+    }
+  ],
+  "output": "\n3\n"
+}

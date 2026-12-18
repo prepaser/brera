@@ -1,0 +1,6 @@
+{
+  "builtins": ["XML_REMOVENODE", "XML_REMOVEATTRIBUTE"],
+  "kind": "boundary",
+  "source": "#DIMS XML = \"<root><x/><x/></root>\"\n@SYSTEM_TITLE\nPRINTVL XML_REMOVENODE(XML, \"/root/x\")\nPRINTSL XML\nPRINTVL XML_REMOVEATTRIBUTE(XML, \"/root/x\")\nPRINTSL XML\nPRINTVL XML_REMOVENODE(404, \"/root\")\nRETURN\n",
+  "output": "2\n<root><x /><x /></root>\n2\n<root><x /><x /></root>\n-1\n"
+}

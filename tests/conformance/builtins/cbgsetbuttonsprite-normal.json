@@ -1,0 +1,62 @@
+{
+  "builtin": "CBGSETBUTTONSPRITE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL CBGSETBUTTONSPRITE(1193046, \"N\", \"B\", 10, 20, 3, \"tip\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "spriteCreated",
+      "name": "N",
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    },
+    {
+      "kind": "spriteCreated",
+      "name": "B",
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    },
+    {
+      "kind": "graphics",
+      "command": "cbgSetButtonSprite",
+      "arguments": [
+        {
+          "type": "int",
+          "value": 1193046
+        },
+        {
+          "type": "string",
+          "value": "N"
+        },
+        {
+          "type": "string",
+          "value": "B"
+        },
+        {
+          "type": "int",
+          "value": 10
+        },
+        {
+          "type": "int",
+          "value": 20
+        },
+        {
+          "type": "int",
+          "value": 3
+        },
+        {
+          "type": "string",
+          "value": "tip"
+        }
+      ],
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    }
+  ],
+  "output": "1\n"
+}

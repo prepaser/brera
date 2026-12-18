@@ -1,0 +1,6 @@
+{
+  "builtin": "SORTCHARA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSORTCHARA NAME, FORWARD, BACK\nRETURN\n",
+  "diagnostic": "E_SORTCHARA_ARGS"
+}

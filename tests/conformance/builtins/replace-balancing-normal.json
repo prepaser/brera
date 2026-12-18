@@ -1,0 +1,6 @@
+{
+  "builtin": "REPLACE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL REPLACE(\"oocc\", \"^(?<open>o)+(?<-open>c)+(?(open)(?!))$\", \"x\")\nRETURN\n",
+  "output": "x\n"
+}

@@ -1,0 +1,21 @@
+{
+  "builtins": [
+    "PLAYBGM",
+    "PLAYSOUND",
+    "SETBGMVOLUME",
+    "SETSOUNDVOLUME",
+    "STOPBGM",
+    "STOPSOUND"
+  ],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nRESULT = -9\nPLAYBGM \"\"\nPLAYSOUND \"\", 0\nSETBGMVOLUME -1\nSETSOUNDVOLUME 101\nSTOPBGM\nSTOPSOUND\nPRINTVL RESULT\nRETURN\n",
+  "hosts": [
+    { "kind": "audio", "command": "playBgm", "path": "" },
+    { "kind": "audio", "command": "playSound", "path": "", "value": 0 },
+    { "kind": "audio", "command": "setBgmVolume", "value": -1 },
+    { "kind": "audio", "command": "setSoundVolume", "value": 101 },
+    { "kind": "audio", "command": "stopBgm" },
+    { "kind": "audio", "command": "stopSound" }
+  ],
+  "output": "-9\n"
+}

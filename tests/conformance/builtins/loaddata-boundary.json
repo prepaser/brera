@@ -1,0 +1,30 @@
+{
+  "builtin": "LOADDATA",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nLOADDATA 2147483647\nRETURN\n@EVENTLOAD\n#SINGLE\nPRINTL single\nRETURN 1\n@EVENTLOAD\nPRINTL wrong\nRETURN\n@SHOW_SHOP\nPRINTL shop\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "readSaveData",
+      "path": "save2147483647.sav",
+      "response": {
+        "type": "saveData",
+        "document": {
+          "code": 0,
+          "version": 0,
+          "description": "",
+          "characters": [],
+          "variables": []
+        }
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "action": "finish",
+      "expect": {
+        "kind": "integer"
+      }
+    }
+  ],
+  "output": "single\nshop\n"
+}

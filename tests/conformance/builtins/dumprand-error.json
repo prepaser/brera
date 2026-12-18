@@ -1,0 +1,6 @@
+{
+  "builtin": "DUMPRAND",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nDUMPRAND 1\nRETURN\n",
+  "diagnostic": "E_RAND_STATE_ARGS"
+}

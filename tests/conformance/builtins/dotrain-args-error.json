@@ -1,0 +1,6 @@
+{
+  "builtin": "DOTRAIN",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nDOTRAIN 1, 2\nRETURN\n",
+  "diagnostic": "E_DOTRAIN_ARGS"
+}

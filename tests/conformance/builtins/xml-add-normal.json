@@ -1,0 +1,18 @@
+{
+  "builtins": ["XML_ADDNODE", "XML_ADDNODE_BYNAME", "XML_ADDATTRIBUTE", "XML_ADDATTRIBUTE_BYNAME"],
+  "kind": "normal",
+  "source": "#DIMS XML = \"<root><x /></root>\"\n@SYSTEM_TITLE\nPRINTVL XML_ADDNODE(XML, \"/root\", \"<y a='1' />\")\nPRINTVL XML_ADDNODE(XML, \"/root/x\", \"<before />\", 1)\nPRINTVL XML_ADDNODE(XML, \"/root/x\", \"<after />\", 2)\nPRINTVL XML_ADDATTRIBUTE(XML, \"/root\", \"id\", \"7\")\nPRINTVL XML_ADDATTRIBUTE(XML, \"/root/@id\", \"before\", \"b\", 1)\nPRINTVL XML_ADDATTRIBUTE(XML, \"/root/@id\", \"after\", \"a\", 2)\nPRINTSL XML\nRESULT = XML_DOCUMENT(\"named\", \"<root />\")\nPRINTVL XML_ADDNODE_BYNAME(\"named\", \"/root\", \"<child />\")\nPRINTVL XML_ADDATTRIBUTE_BYNAME(\"named\", \"/root\", \"id\", \"1\")\nPRINTSL XML_TOSTR(\"named\")\nRETURN\n",
+  "approximations": [
+    { "builtin": "XML_ADDNODE", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_ADDNODE", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_ADDNODE", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_ADDATTRIBUTE", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_ADDATTRIBUTE", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_ADDATTRIBUTE", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_DOCUMENT", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_ADDNODE_BYNAME", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_ADDATTRIBUTE_BYNAME", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_TOSTR", "reason": "canonical-xml-lexical-form", "count": 1 }
+  ],
+  "output": "1\n1\n1\n1\n1\n1\n<root before=\"b\" id=\"7\" after=\"a\"><before /><x /><after /><y a=\"1\" /></root>\n1\n1\n<root id=\"1\"><child /></root>\n"
+}

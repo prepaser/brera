@@ -1,0 +1,9 @@
+{
+  "builtin": "STRFIND",
+  "kind": "boundary",
+  "projectConfig": {
+    "eastAsianLanguage": "KOREAN"
+  },
+  "source": "@SYSTEM_TITLE\nPRINTVL STRFIND(\"\", \"\")\nPRINTVL STRFIND(\"가나\", \"\", 0)\nPRINTVL STRFIND(\"가나\", \"나\", 1)\nPRINTVL STRFIND(\"가나\", \"다\")\nRETURN\n",
+  "output": "-1\n0\n2\n-1\n"
+}

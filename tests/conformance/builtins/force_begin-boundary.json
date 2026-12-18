@@ -1,0 +1,6 @@
+{
+  "builtin": "FORCE_BEGIN",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nforce_begin turnend\nRETURN\n@EVENTTURNEND\nPRINTL turn-end\nRETURN\n",
+  "output": "turn-end\n"
+}

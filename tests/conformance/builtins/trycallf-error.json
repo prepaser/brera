@@ -1,0 +1,8 @@
+{
+  "builtins": [
+    "TRYCALLF"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTRYCALLF VALUE\nRETURN\n@VALUE\nRETURN\n",
+  "diagnostic": "E_CALLF_TARGET"
+}

@@ -1,0 +1,22 @@
+{
+  "builtin": "FIND_VARDATA",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nLOCAL = FIND_VARDATA(\"*set*\")\nPRINTVL LOCAL\nPRINTSL RESULTS:0\nPRINTSL RESULTS:1\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "listFiles",
+      "path": "dat",
+      "recursive": false,
+      "response": {
+        "type": "paths",
+        "paths": [
+          "dat/var_preset1.dat",
+          "dat/VAR_setting.DAT",
+          "dat/var_other.dat",
+          "dat/chara_preset.dat"
+        ]
+      }
+    }
+  ],
+  "output": "2\npreset1\nsetting\n"
+}

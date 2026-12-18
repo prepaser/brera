@@ -1,0 +1,14 @@
+{
+  "builtins": ["DT_TOXML", "DT_FROMXML"],
+  "kind": "normal",
+  "source": "#DIMS SCHEMA, 2\n#DIMS DATA\n@SYSTEM_TITLE\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_COLUMN_ADD(\"db\", \"display name\")\nRESULT = DT_COLUMN_ADD(\"db\", \"age\", \"int16\", 0)\nDT_COLUMN_OPTIONS \"db\", \"age\", DEFAULT, 18\nRESULT = DT_NOCASE(\"db\", 1)\nRESULT = DT_ROW_ADD(\"db\", \"display name\", \"A&B <x>\")\nDATA '= DT_TOXML(\"db\", SCHEMA)\nPRINTVL STRFIND(SCHEMA:0, \"xs:schema\") >= 0\nPRINTVL STRFIND(DATA, \"A&amp;B &lt;x&gt;\") >= 0\nRESULT = DT_RELEASE(\"db\")\nPRINTVL DT_FROMXML(\"db\", SCHEMA:0, DATA)\nPRINTVL DT_COLUMN_EXIST(\"db\", \"DISPLAY NAME\")\nPRINTSL DT_CELL_GETS(\"db\", 0, \"display name\")\nPRINTVL DT_CELL_GET(\"db\", 0, \"age\")\nDT_TOXML \"db\"\nPRINTVL STRLENS(RESULTS:0) > 0\nPRINTVL STRLENS(RESULTS:1) > 0\nRESULT = DT_RELEASE(\"db\")\nDT_FROMXML \"db\", RESULTS:1, RESULTS:0\nPRINTVL RESULT\nPRINTVL DT_ROW_LENGTH(\"db\")\nRETURN\n",
+  "approximations": [
+    { "builtin": "DT_NOCASE", "reason": "icu-root-collation", "count": 1 },
+    { "builtin": "DT_TOXML", "reason": "canonical-datatable-xml", "count": 1 },
+    { "builtin": "DT_FROMXML", "reason": "canonical-datatable-xml", "count": 1 },
+    { "builtin": "DT_COLUMN_EXIST", "reason": "icu-root-collation", "count": 1 },
+    { "builtin": "DT_TOXML", "reason": "canonical-datatable-xml", "count": 1 },
+    { "builtin": "DT_FROMXML", "reason": "canonical-datatable-xml", "count": 1 }
+  ],
+  "output": "1\n1\n1\n5\nA&B <x>\n18\n1\n1\n1\n1\n"
+}

@@ -1,0 +1,21 @@
+{
+  "builtin": "GCREATE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GCREATE(7, 0, 16)\nRETURN\n",
+  "hosts": [{
+  "kind": "graphics",
+  "command": "created",
+  "arguments": [
+    {
+      "type": "int",
+      "value": 7
+    }
+  ],
+  "response": {
+    "type": "integer",
+    "value": 0
+  }
+},
+  { "kind": "graphics", "command": "create", "response": { "type": "error", "message": "width out of range" } }],
+  "fault": "E_HOST_REQUEST"
+}

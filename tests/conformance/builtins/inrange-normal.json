@@ -1,0 +1,6 @@
+{
+  "builtin": "INRANGE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL INRANGE(5, 1, 9)\nRETURN\n",
+  "output": "1\n"
+}

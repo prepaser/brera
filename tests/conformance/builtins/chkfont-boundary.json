@@ -1,0 +1,18 @@
+{
+  "builtin": "CHKFONT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL CHKFONT(\"\")\nPRINTVL CHKFONT(\"missing font\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "fontAvailable",
+      "name": "",
+      "response": { "type": "integer", "value": 0 }
+    },
+    {
+      "kind": "fontAvailable",
+      "name": "missing font",
+      "response": { "type": "integer", "value": 0 }
+    }
+  ],
+  "output": "0\n0\n"
+}

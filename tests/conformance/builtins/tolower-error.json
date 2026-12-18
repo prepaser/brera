@@ -1,0 +1,6 @@
+{
+  "builtin": "TOLOWER",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL TOLOWER(1)\nRETURN\n",
+  "diagnostic": "E_BUILTIN_TYPE"
+}

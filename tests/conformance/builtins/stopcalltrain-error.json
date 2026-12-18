@@ -1,0 +1,6 @@
+{
+  "builtin": "STOPCALLTRAIN",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSTOPCALLTRAIN 1\nRETURN\n",
+  "diagnostic": "E_STOPCALLTRAIN_ARGS"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "UNICODEBYTE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL UNICODEBYTE(\"AB\")\nRETURN\n",
+  "output": "65\n"
+}

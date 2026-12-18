@@ -1,0 +1,6 @@
+{
+  "builtins": ["ONEBINPUT"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTBUTTON \"string\", \"3\"\nONEBINPUT 8\nPRINTVL RESULT\nRETURN\n",
+  "output": "\n8\n"
+}

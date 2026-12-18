@@ -1,0 +1,7 @@
+{
+  "builtin": "TOSTR",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTL before\nPRINTSL TOSTR(1, \"Q\")\nRETURN\n",
+  "preFaultOutput": "before\n",
+  "fault": "E_BUILTIN_FORMAT"
+}

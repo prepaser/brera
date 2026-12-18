@@ -1,0 +1,15 @@
+{
+  "builtin": "GETNUMB",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETNUMB(\"ABL\", \"Obedience\")\nRETURN\n",
+  "indexNames": [
+    {
+      "variable": "ABL",
+      "dimension": 0,
+      "name": "Obedience",
+      "index": 7,
+      "source": "ABL.csv"
+    }
+  ],
+  "output": "7\n"
+}

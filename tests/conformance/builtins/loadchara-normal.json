@@ -1,0 +1,43 @@
+{
+  "builtin": "LOADCHARA",
+  "kind": "normal",
+  "projectConfig": { "systemSaveInBinary": true },
+  "source": "#DIM SAVEDATA CHARADATA CHARA_VALUE\n@SYSTEM_TITLE\nADDVOIDCHARA\nCHARA_VALUE:0:0 = 3\nLOADCHARA \"party\"\nPRINTFORML {RESULT}:{CHARANUM}:{CHARA_VALUE:0:0},{CHARA_VALUE:1:0},{CHARA_VALUE:2:0}\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "readDataFile",
+      "path": "dat/chara_party.dat",
+      "fileType": 3,
+      "response": {
+        "type": "saveData",
+        "document": {
+          "code": 0,
+          "version": 0,
+          "description": "party",
+          "characters": [
+            [
+              {
+                "key": "CHARA_VALUE",
+                "value": {
+                  "type": "intArray",
+                  "value": { "dimensions": [1], "values": [7] }
+                }
+              }
+            ],
+            [
+              {
+                "key": "CHARA_VALUE",
+                "value": {
+                  "type": "intArray",
+                  "value": { "dimensions": [1], "values": [9] }
+                }
+              }
+            ]
+          ],
+          "variables": []
+        }
+      }
+    }
+  ],
+  "output": "1:3:3,7,9\n"
+}

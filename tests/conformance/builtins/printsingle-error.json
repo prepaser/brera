@@ -1,0 +1,7 @@
+{
+  "builtins": ["PRINTSINGLE", "PRINTSINGLED", "PRINTSINGLEK"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSINGLEL invalid\nRETURN\n",
+  "diagnosticStatement": "PRINTSINGLEL invalid",
+  "diagnostic": "E_UNKNOWN_COMMAND"
+}

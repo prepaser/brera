@@ -1,0 +1,13 @@
+{
+  "builtin": "CLEARTEXTBOX",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nCLEARTEXTBOX\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "textBox",
+      "command": "clear",
+      "response": { "type": "error", "message": "unavailable" }
+    }
+  ],
+  "fault": "E_TEXTBOX_HOST"
+}

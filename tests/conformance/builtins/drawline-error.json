@@ -1,0 +1,6 @@
+{
+  "builtin": "DRAWLINE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nDRAWLINE unexpected\nRETURN\n",
+  "diagnostic": "E_DRAWLINE_ARGS"
+}

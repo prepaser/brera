@@ -1,0 +1,23 @@
+{
+  "builtins": [
+    "PRINTC",
+    "PRINTCD",
+    "PRINTCK",
+    "PRINTFORMC",
+    "PRINTFORMCD",
+    "PRINTFORMCK",
+    "PRINTLC",
+    "PRINTLCD",
+    "PRINTLCK",
+    "PRINTFORMLC",
+    "PRINTFORMLCD",
+    "PRINTFORMLCK"
+  ],
+  "kind": "normal",
+  "includeButtonLabels": true,
+  "projectConfig": {
+    "printCLength": 6
+  },
+  "source": "@SYSTEM_TITLE\nPRINTC A\nPRINTCD B\nPRINTCK C\nPRINTFORMC D\nPRINTFORMCD E\nPRINTFORMCK F\nPRINTL |\nPRINTLC A\nPRINTLCD B\nPRINTLCK C\nPRINTFORMLC D\nPRINTFORMLCD E\nPRINTFORMLCK F\nPRINTL |\nPRINTLC [12]\nPRINTL choice\nRETURN\n",
+  "output": "     A     B     C     D     E     F|\nA     B     C     D     E     F     |\n[12]  choice\n"
+}

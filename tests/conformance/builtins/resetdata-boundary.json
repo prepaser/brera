@@ -1,0 +1,6 @@
+{
+  "builtin": "RESETDATA",
+  "kind": "boundary",
+  "source": "#DIMS GLOBAL GS, 1\n@SYSTEM_TITLE\nGS:0 = \"kept\"\nRESETDATA\nRESETDATA\nPRINTSL GS:0\nPRINTVL CHARANUM\nRETURN\n",
+  "output": "kept\n0\n"
+}

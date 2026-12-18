@@ -1,0 +1,35 @@
+{
+  "builtin": "GSETFONT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GSETFONT(7, \"Brera Mono\", 20, 9)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 7
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "setFont",
+    "arguments": [
+      { "type": "int", "value": 7 },
+      { "type": "string", "value": "Brera Mono" },
+      { "type": "int", "value": 20 },
+      { "type": "int", "value": 9 }
+    ],
+    "response": { "type": "integer", "value": 1 }
+  }],
+  "approximations": [
+    { "builtin": "GSETFONT", "reason": "browser-font-discovery", "count": 1 },
+    { "builtin": "GSETFONT", "reason": "canvas-text-metrics", "count": 1 }
+  ],
+  "output": "1\n"
+}

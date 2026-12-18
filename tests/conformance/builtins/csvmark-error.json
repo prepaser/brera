@@ -1,0 +1,6 @@
+{
+  "builtin": "CSVMARK",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL CSVMARK(7, 0, 1)\nRETURN\n",
+  "fault": "E_SP_CHARACTER_DISABLED"
+}

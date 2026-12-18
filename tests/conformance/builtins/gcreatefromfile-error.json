@@ -1,0 +1,21 @@
+{
+  "builtin": "GCREATEFROMFILE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GCREATEFROMFILE(7, \"/tmp/bg.png\")\nRETURN\n",
+  "hosts": [{
+  "kind": "graphics",
+  "command": "created",
+  "arguments": [
+    {
+      "type": "int",
+      "value": 7
+    }
+  ],
+  "response": {
+    "type": "integer",
+    "value": 0
+  }
+},
+  { "kind": "graphics", "command": "createFromFile", "response": { "type": "error", "message": "native absolute paths are unavailable" } }],
+  "fault": "E_HOST_REQUEST"
+}

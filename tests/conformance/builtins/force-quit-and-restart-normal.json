@@ -1,0 +1,8 @@
+{
+  "builtin": "FORCE_QUIT_AND_RESTART",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTL before\nFORCE_QUIT_AND_RESTART\nPRINTL after\nRETURN\n",
+  "output": "before\n",
+  "quit": { "restart": true, "confirm": false },
+  "approximations": [{ "builtin": "FORCE_QUIT_AND_RESTART", "reason": "host-managed-quit-lifecycle", "count": 1 }]
+}

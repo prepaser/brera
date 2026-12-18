@@ -1,0 +1,6 @@
+{
+  "builtin": "REDRAW",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nREDRAW 1 +\nRETURN\n",
+  "diagnostic": "E_EXPR_VALUE"
+}

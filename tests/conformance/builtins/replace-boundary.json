@@ -1,0 +1,6 @@
+{
+  "builtin": "REPLACE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL REPLACE(\"unchanged\", \"[0-9]+\", \"x\")\nRETURN\n",
+  "output": "unchanged\n"
+}

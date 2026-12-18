@@ -1,0 +1,7 @@
+{
+  "builtin": "ASSERT",
+  "kind": "error",
+  "debugMode": true,
+  "source": "@SYSTEM_TITLE\nASSERT 0\nRETURN\n",
+  "fault": "E_ASSERT"
+}

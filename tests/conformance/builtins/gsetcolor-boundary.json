@@ -1,0 +1,21 @@
+{
+  "builtin": "GSETCOLOR",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GSETCOLOR(7, 0, -1, 0)\nRETURN\n",
+  "hosts": [{
+  "kind": "graphics",
+  "command": "created",
+  "arguments": [
+    {
+      "type": "int",
+      "value": 7
+    }
+  ],
+  "response": {
+    "type": "integer",
+    "value": 1
+  }
+},
+  { "kind": "graphics", "command": "setColor", "response": { "type": "integer", "value": 0 } }],
+  "output": "0\n"
+}

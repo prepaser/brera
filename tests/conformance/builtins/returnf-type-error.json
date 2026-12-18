@@ -1,0 +1,7 @@
+{
+  "builtin": "RETURNF",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL VALUE()\nRETURN\n@VALUE()\n#FUNCTION\nRETURNF \"wrong\"\n",
+  "diagnosticFunction": "VALUE",
+  "diagnostic": "E_VERIFY_RETURN_TYPE"
+}

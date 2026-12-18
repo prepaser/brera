@@ -1,0 +1,7 @@
+{
+  "builtin": "GCREATED",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GCREATED(2147483647)\nRETURN\n",
+  "hosts": [{ "kind": "graphics", "command": "created", "response": { "type": "integer", "value": 0 } }],
+  "output": "0\n"
+}

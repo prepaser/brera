@@ -1,0 +1,6 @@
+{
+  "builtin": "CATCH",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nCATCH\nPRINTL bad\nENDCATCH\nRETURN\n",
+  "diagnostic": "E_CATCH"
+}

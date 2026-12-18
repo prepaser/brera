@@ -1,0 +1,6 @@
+{
+  "builtin": "CURRENTALIGN",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL CURRENTALIGN()\nRETURN\n",
+  "output": "LEFT\n"
+}

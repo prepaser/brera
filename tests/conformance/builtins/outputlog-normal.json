@@ -1,0 +1,20 @@
+{
+  "builtin": "OUTPUTLOG",
+  "kind": "normal",
+  "gamebaseVersionDefined": true,
+  "initialVariables": [
+    { "name": "GAMEBASE_TITLE", "value": { "type": "string", "value": "Fixture" } },
+    { "name": "GAMEBASE_VERSION", "value": { "type": "int", "value": 1234 } }
+  ],
+  "source": "@SYSTEM_TITLE\nPRINTL first line\nPRINTVL OUTPUTLOG(\"logs/session.log\", 1)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "outputLog",
+      "path": "logs/session.log",
+      "hideInfo": true,
+      "title": "Fixture",
+      "version": "1.234"
+    }
+  ],
+  "output": "first line\n1\n"
+}

@@ -1,0 +1,10 @@
+{
+  "builtins": ["PRINTBUTTON", "PRINTBUTTONC", "PRINTBUTTONLC"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTBUTTON \"x\\nY\", 1\nPRINTBUTTONC \"R\", \"right\"\nPRINTBUTTONLC \"L\", 3\nRETURN\n",
+  "projectConfig": {
+    "printCLength": 4
+  },
+  "includeButtonLabels": true,
+  "output": "xY   RL   "
+}

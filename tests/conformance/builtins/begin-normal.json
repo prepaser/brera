@@ -1,0 +1,6 @@
+{
+  "builtin": "BEGIN",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTL title\nCALL SWITCH\nPRINTL caller\nRETURN\n@SWITCH\nPRINTL switch\nBEGIN FIRST\nPRINTL wrong\nRETURN\n@EVENTFIRST\nPRINTL first\nRETURN\n",
+  "output": "title\nswitch\ncaller\nfirst\n"
+}

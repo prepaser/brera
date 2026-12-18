@@ -1,0 +1,6 @@
+{
+  "builtin": "CASEELSE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nCASEELSE\nRETURN\n",
+  "diagnostic": "E_CASEELSE"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "GETNUMB",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETNUMB(\"NO_SUCH_TABLE\", \"Missing\")\nRETURN\n",
+  "fault": "E_GETNUMB_VARIABLE"
+}

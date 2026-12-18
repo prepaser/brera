@@ -1,0 +1,6 @@
+{
+  "builtin": "CHKVARDATA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nLOCAL = CHKVARDATA()\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

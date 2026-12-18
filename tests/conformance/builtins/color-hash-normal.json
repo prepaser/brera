@@ -1,0 +1,6 @@
+{
+  "builtins": ["SETCOLOR", "GETCOLOR"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nSETCOLOR #FF00FF\nPRINTVL GETCOLOR()\nRETURN\n",
+  "output": "16711935\n"
+}

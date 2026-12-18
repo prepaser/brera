@@ -1,0 +1,6 @@
+{
+  "builtin": "VARS",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nVARS MESSAGE = 1 + 2\nRETURN\n",
+  "diagnostic": "E_DYNAMIC_STRING_INITIALIZER"
+}

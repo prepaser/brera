@@ -1,0 +1,6 @@
+{
+  "builtin": "REGEXPMATCH",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL REGEXPMATCH(\"oocc\", \"^(?<open>o)+(?<-open>c)+(?(open)(?!))$\")\nRETURN\n",
+  "output": "1\n"
+}

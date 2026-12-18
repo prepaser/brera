@@ -1,0 +1,16 @@
+{
+  "builtin": "DELDATA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nDELDATA 2\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "deleteFile",
+      "path": "save02.sav",
+      "response": {
+        "type": "error",
+        "message": "read-only save"
+      }
+    }
+  ],
+  "fault": "E_HOST_REQUEST"
+}

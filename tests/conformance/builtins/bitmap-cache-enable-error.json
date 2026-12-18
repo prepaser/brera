@@ -1,0 +1,6 @@
+{
+  "builtin": "BITMAP_CACHE_ENABLE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL BITMAP_CACHE_ENABLE()\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

@@ -1,0 +1,24 @@
+[package]
+name = "brera-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+brera-model.workspace = true
+brera-regex.workspace = true
+brera-string.workspace = true
+encoding_rs.workspace = true
+foldhash.workspace = true
+hashbrown.workspace = true
+serde.workspace = true
+sha2.workspace = true
+smallvec.workspace = true
+thiserror.workspace = true
+unicode-normalization.workspace = true
+xxhash-rust.workspace = true
+
+[dev-dependencies]
+rmp-serde.workspace = true
+serde_json.workspace = true

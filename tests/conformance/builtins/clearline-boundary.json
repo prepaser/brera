@@ -1,0 +1,9 @@
+{
+  "builtin": "CLEARLINE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nCLEARLINE -1\nCLEARLINE 4294967297\nPRINTL kept\nRETURN\n",
+  "output": "kept\n",
+  "controlOps": [
+    { "op": "clear", "lines": 1 }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "builtin": "CSVCSTR",
+  "kind": "error",
+  "characterTemplates": [
+    {
+      "no": 7,
+      "csvNo": 7,
+      "special": false,
+      "values": [
+        { "name": "CSTR", "indices": [0], "value": { "type": "string", "value": "x" } }
+      ]
+    }
+  ],
+  "source": "@SYSTEM_TITLE\nPRINTSL CSVCSTR(7, -1)\nRETURN\n",
+  "fault": "E_CSV_INDEX"
+}

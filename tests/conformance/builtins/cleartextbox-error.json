@@ -1,0 +1,6 @@
+{
+  "builtin": "CLEARTEXTBOX",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nCLEARTEXTBOX 1\nRETURN\n",
+  "diagnostic": "E_CLEARTEXTBOX_ARGS"
+}

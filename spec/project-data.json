@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "profile": "emuee",
+  "loadPhases": [
+    { "id": "validate", "rank": 0, "requires": [] },
+    { "id": "config", "rank": 1, "requires": ["validate"] },
+    { "id": "replace", "rank": 2, "requires": ["config"] },
+    { "id": "metadata", "rank": 3, "requires": ["replace"] },
+    { "id": "aliases", "rank": 4, "requires": ["metadata"] },
+    { "id": "indices", "rank": 5, "requires": ["aliases"] },
+    { "id": "extended_data", "rank": 6, "requires": ["indices"] },
+    { "id": "characters", "rank": 7, "requires": ["extended_data"] },
+    { "id": "renames", "rank": 8, "requires": ["characters"] }
+  ],
+  "formats": [
+    {
+      "id": "runtime-config",
+      "matches": ["_default.config", "emuera.config", "_fixed.config", "debug.config"]
+    },
+    {
+      "id": "gamebase",
+      "matches": ["GAMEBASE.csv"],
+      "fields": [
+        { "label": "コード", "kind": "integer", "variables": ["GAMEBASE_GAMECODE"], "default": 0 },
+        { "label": "バージョン", "kind": "integer", "variables": ["GAMEBASE_VERSION"], "default": 0 },
+        { "label": "バージョン違い認める", "kind": "integer", "variables": ["GAMEBASE_ALLOWVERSION"], "default": -1 },
+        { "label": "最初からいるキャラ", "kind": "integer", "variables": ["GAMEBASE_DEFAULTCHARA"], "default": -1 },
+        { "label": "アイテムなし", "kind": "integer", "variables": ["GAMEBASE_NOITEM"], "default": 0 },
+        { "label": "タイトル", "kind": "string", "variables": ["GAMEBASE_TITLE"], "default": "" },
+        { "label": "作者", "kind": "string", "variables": ["GAMEBASE_AUTHOR", "GAMEBASE_AUTHER"], "default": "" },
+        { "label": "製作年", "kind": "string", "variables": ["GAMEBASE_YEAR"], "default": "" },
+        { "label": "追加情報", "kind": "string", "variables": ["GAMEBASE_INFO"], "default": "" },
+        { "label": "ウィンドウタイトル", "kind": "windowTitle", "variables": ["WINDOW_TITLE"], "default": "" },
+        { "label": "動作に必要なEmueraのバージョン", "kind": "runtimeVersion", "variables": [], "default": "0.000.0.0" },
+        { "label": "バージョン情報URL", "kind": "string", "variables": ["GAMEBASE_URL"], "default": "" },
+        { "label": "バージョン名", "kind": "string", "variables": ["GAMEBASE_VERSIONNAME"], "default": "" }
+      ]
+    },
+    {
+      "id": "variable-size",
+      "matches": ["VariableSize.csv"],
+      "relations": [
+        { "kind": "pair", "variables": ["ABL", "ABLNAME"] },
+        { "kind": "pair", "variables": ["TALENT", "TALENTNAME"] },
+        { "kind": "pair", "variables": ["EXP", "EXPNAME"] },
+        { "kind": "pair", "variables": ["MARK", "MARKNAME"] },
+        { "kind": "pair", "variables": ["BASE", "BASENAME"] },
+        { "kind": "pair", "variables": ["SOURCE", "SOURCENAME"] },
+        { "kind": "pair", "variables": ["EX", "EXNAME"] },
+        { "kind": "pair", "variables": ["EQUIP", "EQUIPNAME"] },
+        { "kind": "pair", "variables": ["TEQUIP", "TEQUIPNAME"] },
+        { "kind": "pair", "variables": ["FLAG", "FLAGNAME"] },
+        { "kind": "pair", "variables": ["TFLAG", "TFLAGNAME"] },
+        { "kind": "pair", "variables": ["CFLAG", "CFLAGNAME"] },
+        { "kind": "pair", "variables": ["TCVAR", "TCVARNAME"] },
+        { "kind": "pair", "variables": ["CSTR", "CSTRNAME"] },
+        { "kind": "pair", "variables": ["STAIN", "STAINNAME"] },
+        { "kind": "pair", "variables": ["STR", "STRNAME"] },
+        { "kind": "pair", "variables": ["TSTR", "TSTRNAME"] },
+        { "kind": "pair", "variables": ["SAVESTR", "SAVESTRNAME"] },
+        { "kind": "pair", "variables": ["GLOBAL", "GLOBALNAME"] },
+        { "kind": "pair", "variables": ["GLOBALS", "GLOBALSNAME"] },
+        { "kind": "pair", "variables": ["DAY", "DAYNAME"] },
+        { "kind": "pair", "variables": ["TIME", "TIMENAME"] },
+        { "kind": "pair", "variables": ["MONEY", "MONEYNAME"] },
+        { "kind": "item", "variables": ["ITEMNAME", "ITEMPRICE"] },
+        { "kind": "palam", "variables": ["PALAM", "JUEL", "PALAMNAME"] },
+        { "kind": "cdflag", "variables": ["CDFLAG", "CDFLAGNAME1", "CDFLAGNAME2"] }
+      ]
+    },
+    {
+      "id": "name-table",
+      "matches": [
+        "ABL.csv",
+        "BASE.csv",
+        "CFLAG.csv",
+        "CDFLAG1.csv",
+        "CDFLAG2.csv",
+        "CSTR.csv",
+        "DAY.csv",
+        "EQUIP.csv",
+        "EX.csv",
+        "EXP.csv",
+        "FLAG.csv",
+        "GLOBAL.csv",
+        "GLOBALS.csv",
+        "ITEM.csv",
+        "MARK.csv",
+        "MONEY.csv",
+        "PALAM.csv",
+        "SOURCE.csv",
+        "SAVESTR.csv",
+        "STAIN.csv",
+        "STR.csv",
+        "STRNAME.csv",
+        "TALENT.csv",
+        "TCVAR.csv",
+        "TEQUIP.csv",
+        "TFLAG.csv",
+        "TRAIN.csv",
+        "TSTR.csv",
+        "TIME.csv"
+      ],
+      "tables": [
+        { "stem": "ABL", "nameVariable": "ABLNAME", "targets": [{ "variable": "ABL", "dimension": 0 }] },
+        { "stem": "EXP", "nameVariable": "EXPNAME", "targets": [{ "variable": "EXP", "dimension": 0 }] },
+        { "stem": "TALENT", "nameVariable": "TALENTNAME", "targets": [{ "variable": "TALENT", "dimension": 0 }] },
+        { "stem": "PALAM", "nameVariable": "PALAMNAME", "targets": [{ "variable": "PALAM", "dimension": 0 }, { "variable": "JUEL", "dimension": 0 }, { "variable": "GOTJUEL", "dimension": 0 }, { "variable": "UP", "dimension": 0 }, { "variable": "DOWN", "dimension": 0 }, { "variable": "CUP", "dimension": 0 }, { "variable": "CDOWN", "dimension": 0 }] },
+        { "stem": "TRAIN", "nameVariable": "TRAINNAME", "targets": [{ "variable": "TRAINNAME", "dimension": 0 }] },
+        { "stem": "MARK", "nameVariable": "MARKNAME", "targets": [{ "variable": "MARK", "dimension": 0 }] },
+        { "stem": "ITEM", "nameVariable": "ITEMNAME", "priceVariable": "ITEMPRICE", "targets": [{ "variable": "ITEM", "dimension": 0 }, { "variable": "ITEMSALES", "dimension": 0 }, { "variable": "ITEMPRICE", "dimension": 0 }] },
+        { "stem": "BASE", "nameVariable": "BASENAME", "targets": [{ "variable": "BASE", "dimension": 0 }, { "variable": "MAXBASE", "dimension": 0 }, { "variable": "DOWNBASE", "dimension": 0 }, { "variable": "LOSEBASE", "dimension": 0 }] },
+        { "stem": "SOURCE", "nameVariable": "SOURCENAME", "targets": [{ "variable": "SOURCE", "dimension": 0 }] },
+        { "stem": "EX", "nameVariable": "EXNAME", "targets": [{ "variable": "EX", "dimension": 0 }, { "variable": "NOWEX", "dimension": 0 }] },
+        { "stem": "STR", "stringVariable": "STR", "targets": [] },
+        { "stem": "EQUIP", "nameVariable": "EQUIPNAME", "targets": [{ "variable": "EQUIP", "dimension": 0 }] },
+        { "stem": "TEQUIP", "nameVariable": "TEQUIPNAME", "targets": [{ "variable": "TEQUIP", "dimension": 0 }] },
+        { "stem": "FLAG", "nameVariable": "FLAGNAME", "targets": [{ "variable": "FLAG", "dimension": 0 }] },
+        { "stem": "TFLAG", "nameVariable": "TFLAGNAME", "targets": [{ "variable": "TFLAG", "dimension": 0 }] },
+        { "stem": "CFLAG", "nameVariable": "CFLAGNAME", "targets": [{ "variable": "CFLAG", "dimension": 0 }] },
+        { "stem": "TCVAR", "nameVariable": "TCVARNAME", "targets": [{ "variable": "TCVAR", "dimension": 0 }] },
+        { "stem": "CSTR", "nameVariable": "CSTRNAME", "targets": [{ "variable": "CSTR", "dimension": 0 }] },
+        { "stem": "STAIN", "nameVariable": "STAINNAME", "targets": [{ "variable": "STAIN", "dimension": 0 }] },
+        { "stem": "CDFLAG1", "nameVariable": "CDFLAGNAME1", "targets": [{ "variable": "CDFLAG", "dimension": 0 }] },
+        { "stem": "CDFLAG2", "nameVariable": "CDFLAGNAME2", "targets": [{ "variable": "CDFLAG", "dimension": 1 }] },
+        { "stem": "STRNAME", "nameVariable": "STRNAME", "targets": [{ "variable": "STR", "dimension": 0 }] },
+        { "stem": "TSTR", "nameVariable": "TSTRNAME", "targets": [{ "variable": "TSTR", "dimension": 0 }] },
+        { "stem": "SAVESTR", "nameVariable": "SAVESTRNAME", "targets": [{ "variable": "SAVESTR", "dimension": 0 }] },
+        { "stem": "GLOBAL", "nameVariable": "GLOBALNAME", "targets": [{ "variable": "GLOBAL", "dimension": 0 }] },
+        { "stem": "GLOBALS", "nameVariable": "GLOBALSNAME", "targets": [{ "variable": "GLOBALS", "dimension": 0 }] },
+        { "stem": "DAY", "nameVariable": "DAYNAME", "targets": [{ "variable": "DAY", "dimension": 0 }] },
+        { "stem": "TIME", "nameVariable": "TIMENAME", "targets": [{ "variable": "TIME", "dimension": 0 }] },
+        { "stem": "MONEY", "nameVariable": "MONEYNAME", "targets": [{ "variable": "MONEY", "dimension": 0 }] }
+      ]
+    },
+    {
+      "id": "exp-level",
+      "matches": ["EXPLV.csv"]
+    },
+    {
+      "id": "character-template",
+      "matches": ["Chara*.csv"],
+      "fields": [
+        { "aliases": ["NAME", "名前"], "kind": "string", "variable": "NAME" },
+        { "aliases": ["CALLNAME", "呼び名"], "kind": "string", "variable": "CALLNAME" },
+        { "aliases": ["NICKNAME", "あだ名"], "kind": "string", "variable": "NICKNAME" },
+        { "aliases": ["MASTERNAME", "主人の呼び方"], "kind": "string", "variable": "MASTERNAME" },
+        { "aliases": ["MARK", "刻印"], "kind": "integer", "variable": "MARK", "indexTable": "MARKNAME" },
+        { "aliases": ["EXP", "経験"], "kind": "integer", "variable": "EXP", "indexTable": "EXPNAME" },
+        { "aliases": ["ABL", "能力"], "kind": "integer", "variable": "ABL", "indexTable": "ABLNAME" },
+        { "aliases": ["BASE", "基礎"], "kind": "integer", "variable": "MAXBASE", "indexTable": "BASENAME" },
+        { "aliases": ["TALENT", "素質"], "kind": "integer", "variable": "TALENT", "indexTable": "TALENTNAME" },
+        { "aliases": ["RELATION", "相性"], "kind": "integer", "variable": "RELATION" },
+        { "aliases": ["CFLAG", "フラグ"], "kind": "integer", "variable": "CFLAG", "indexTable": "CFLAGNAME" },
+        { "aliases": ["EQUIP", "装着物"], "kind": "integer", "variable": "EQUIP", "indexTable": "EQUIPNAME" },
+        { "aliases": ["JUEL", "珠"], "kind": "integer", "variable": "JUEL", "indexTable": "PALAMNAME" },
+        { "aliases": ["CSTR"], "kind": "stringArray", "variable": "CSTR", "indexTable": "CSTRNAME" },
+        { "aliases": ["ISASSI", "助手"], "kind": "ignored" }
+      ]
+    },
+    {
+      "id": "extended-data",
+      "matches": ["VarExt*.csv"],
+      "keys": [
+        { "name": "SAVE_MAPS", "scope": "save", "resource": "map" },
+        { "name": "GLOBAL_MAPS", "scope": "global", "resource": "map" },
+        { "name": "STATIC_MAPS", "scope": "static", "resource": "map" },
+        { "name": "SAVE_XMLS", "scope": "save", "resource": "xml" },
+        { "name": "GLOBAL_XMLS", "scope": "global", "resource": "xml" },
+        { "name": "STATIC_XMLS", "scope": "static", "resource": "xml" },
+        { "name": "SAVE_DTS", "scope": "save", "resource": "dataTable" },
+        { "name": "GLOBAL_DTS", "scope": "global", "resource": "dataTable" },
+        { "name": "STATIC_DTS", "scope": "static", "resource": "dataTable" }
+      ]
+    },
+    {
+      "id": "anchor-translation",
+      "matches": [
+        "TRChara*.csv",
+        "ABL_TR.csv",
+        "TALENT_TR.csv",
+        "EXP_TR.csv",
+        "MARK_TR.csv",
+        "PALAM_TR.csv",
+        "PARAM_TR.csv",
+        "ITEM_TR.csv",
+        "TRAIN_TR.csv",
+        "BASE_TR.csv",
+        "SOURCE_TR.csv",
+        "EX_TR.csv",
+        "EQUIP_TR.csv",
+        "TEQUIP_TR.csv",
+        "FLAG_TR.csv",
+        "TFLAG_TR.csv",
+        "CFLAG_TR.csv",
+        "TCVAR_TR.csv",
+        "CSTR_TR.csv",
+        "STAIN_TR.csv",
+        "CDFLAG1_TR.csv",
+        "CDFLAG2_TR.csv",
+        "STR_TR.csv",
+        "TSTR_TR.csv",
+        "SAVESTR_TR.csv",
+        "GLOBAL_TR.csv",
+        "GLOBALS_TR.csv",
+        "ALL_TR.csv"
+      ]
+    },
+    {
+      "id": "alias-table",
+      "matches": ["*.als"]
+    },
+    {
+      "id": "erd-index",
+      "matches": ["*.erd", "custom *.csv"]
+    },
+    {
+      "id": "rename",
+      "matches": ["_Rename.csv"]
+    },
+    {
+      "id": "replace",
+      "matches": ["_Replace.csv"]
+    }
+  ]
+}

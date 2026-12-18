@@ -1,0 +1,6 @@
+{
+  "builtin": "SORTCHARA",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nSORTCHARA BACK\nADDVOIDCHARA\nADDVOIDCHARA\nADDVOIDCHARA\nADDVOIDCHARA\nNAME:0 = \"zero\"\nNAME:1 = \"one\"\nNAME:2 = \"two\"\nNAME:3 = \"three\"\nCFLAG:0:1 = 2\nCFLAG:1:1 = 1\nCFLAG:2:1 = 1\nCFLAG:3:1 = 3\nMASTER = -1\nLOCAL = 1\nSORTCHARA CFLAG:LOCAL, BACK\nPRINTFORML %NAME:0%,%NAME:1%,%NAME:2%,%NAME:3%\nMASTER = 0\nDELCHARA 2, 3\nSORTCHARA NAME\nPRINTFORML %NAME:0%,%NAME:1%\nRETURN\n",
+  "output": "three,zero,one,two\nthree,zero\n"
+}

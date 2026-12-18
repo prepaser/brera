@@ -1,0 +1,6 @@
+{
+  "builtin": "REGEXPMATCH",
+  "kind": "error",
+  "source": "#DIM GROUPS\n#DIM MATCHES, 2\n@SYSTEM_TITLE\nPRINTVL REGEXPMATCH(\"abc\", \"a\", GROUPS, MATCHES)\nRETURN\n",
+  "diagnostic": "E_REGEXPMATCH_OUTPUT"
+}

@@ -1,0 +1,6 @@
+{
+  "builtins": ["GETKEY", "GETKEYTRIGGERED"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETKEY(-1)\nPRINTVL GETKEY(256)\nPRINTVL GETKEYTRIGGERED(300)\nRETURN\n",
+  "output": "0\n0\n0\n"
+}

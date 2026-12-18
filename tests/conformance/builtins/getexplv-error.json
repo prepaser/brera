@@ -1,0 +1,6 @@
+{
+  "builtin": "GETEXPLV",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETEXPLV(0, 100)\nRETURN\n",
+  "fault": "E_BUILTIN_RANGE"
+}

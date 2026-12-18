@@ -1,0 +1,18 @@
+{
+  "builtin": "SPRITECREATED",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL SPRITECREATED(\"FaCe\")\nPRINTVL SPRITECREATED(\"\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "spriteCreated",
+      "name": "FaCe",
+      "response": { "type": "integer", "value": -1 }
+    },
+    {
+      "kind": "spriteCreated",
+      "name": "",
+      "response": { "type": "integer", "value": 0 }
+    }
+  ],
+  "output": "1\n0\n"
+}

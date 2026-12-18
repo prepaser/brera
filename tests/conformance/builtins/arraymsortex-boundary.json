@@ -1,0 +1,6 @@
+{
+  "builtin": "ARRAYMSORTEX",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\n#DIMS NAMES, 1\nNAMES:0 = \"NAMES\"\nPRINTVL ARRAYMSORTEX(\"MISSING\", NAMES, 1, 0)\n#DIMS KEY, 3\n#DIM VALUE, 3\n#DIMS TARGETS, 1\nKEY:0 = \"b\"\nKEY:2 = \"a\"\nVALUE:0 = 2\nVALUE:2 = 1\nTARGETS:0 = \"VALUE\"\nPRINTVL ARRAYMSORTEX(\"KEY\", TARGETS)\nPRINTFORML {VALUE:0},{VALUE:1},{VALUE:2}\nRETURN\n",
+  "output": "0\n0\n2,0,1\n"
+}

@@ -1,0 +1,51 @@
+[package]
+name = "brera-fuzz"
+version = "1.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+brera-codec = { path = "../crates/brera-codec" }
+brera-core = { path = "../crates/brera-core" }
+brera-wasm = { path = "../crates/brera-wasm" }
+libfuzzer-sys = "0.4"
+rmpv = "1.3"
+serde = { version = "1", features = ["derive"] }
+
+[[bin]]
+name = "compiler"
+path = "fuzz_targets/compiler.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "save_decoders"
+path = "fuzz_targets/save_decoders.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "project_loader"
+path = "fuzz_targets/project_loader.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "worker_protocol"
+path = "fuzz_targets/worker_protocol.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]
+
+[profile.release]
+debug = "line-tables-only"
+incremental = false

@@ -1,0 +1,11 @@
+{
+  "builtin": "EXISTCSV",
+  "kind": "normal",
+  "projectConfig": { "spCharacters": true },
+  "characterTemplates": [
+    { "no": 4, "csvNo": 4, "special": false, "values": [] },
+    { "no": 5, "csvNo": 5, "special": true, "values": [] }
+  ],
+  "source": "@SYSTEM_TITLE\nPRINTVL EXISTCSV(4)\nPRINTVL EXISTCSV(5, 1)\nPRINTVL EXISTCSV(5)\nRETURN\n",
+  "output": "1\n1\n0\n"
+}

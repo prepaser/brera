@@ -1,0 +1,6 @@
+{
+  "builtin": "STRLENU",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSTRLENU 1\nRETURN\n",
+  "diagnostic": "E_STRLEN_TYPE"
+}

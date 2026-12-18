@@ -1,0 +1,9 @@
+{
+  "builtins": [
+    "REF",
+    "REFBYNAME"
+  ],
+  "kind": "boundary",
+  "source": "#DIM A, 1\n#DIM B, 1, 1\n#DIMS S, 1\n#DIM REF GLOBAL_REF, 0\n@SYSTEM_TITLE\n#DIM LOCAL_ARRAY, 1\n#DIM REF R, 0\nREF R, A\nPRINTVL RESULT\nREF R, B\nPRINTVL RESULT\nREF R, S\nPRINTVL RESULT\nREFBYNAME R, \"MISSING\"\nPRINTVL RESULT\nREF GLOBAL_REF, LOCAL_ARRAY\nPRINTVL RESULT\nRETURN\n",
+  "output": "1\n0\n0\n0\n0\n"
+}

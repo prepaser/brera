@@ -1,0 +1,6 @@
+{
+  "builtin": "FLOWINPUT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL FLOWINPUT()\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

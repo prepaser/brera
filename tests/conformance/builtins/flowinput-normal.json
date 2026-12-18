@@ -1,0 +1,6 @@
+{
+  "builtins": ["FLOWINPUT", "FLOWINPUTS"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL FLOWINPUT(7, 1, 1, 0)\nPRINTVL FLOWINPUTS(1, \"fallback\")\nRETURN\n",
+  "output": "0\n0\n"
+}

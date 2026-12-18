@@ -1,0 +1,6 @@
+{
+  "builtin": "STRFINDU",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL STRFINDU(\"only one\")\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

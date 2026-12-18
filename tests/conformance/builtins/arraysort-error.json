@@ -1,0 +1,6 @@
+{
+  "builtin": "ARRAYSORT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\n#DIM VALUES, 4\nARRAYSORT VALUES, FORWARD, 2, 3\nRETURN\n",
+  "fault": "E_ARRAY_RANGE"
+}

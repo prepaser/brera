@@ -1,0 +1,18 @@
+{
+  "builtin": "GGETTEXTSIZE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GGETTEXTSIZE(\"text\", \"Brera Mono\", 20, 3)\nPRINTVL RESULT:1\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "getTextSize",
+    "arguments": [
+      { "type": "string", "value": "text" },
+      { "type": "string", "value": "Brera Mono" },
+      { "type": "int", "value": 20 },
+      { "type": "int", "value": 3 }
+    ],
+    "response": { "type": "integers", "values": [48, 20] }
+  }],
+  "approximations": [{ "builtin": "GGETTEXTSIZE", "reason": "canvas-text-metrics", "count": 1 }],
+  "output": "48\n20\n"
+}

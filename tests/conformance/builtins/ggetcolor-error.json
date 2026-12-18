@@ -1,0 +1,22 @@
+{
+  "builtin": "GGETCOLOR",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GGETCOLOR(-1, 0, 0)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "graphics",
+      "command": "created",
+      "arguments": [
+        {
+          "type": "int",
+          "value": -1
+        }
+      ],
+      "response": {
+        "type": "error",
+        "message": "graphics ID out of range"
+      }
+    }
+  ],
+  "fault": "E_HOST_REQUEST"
+}

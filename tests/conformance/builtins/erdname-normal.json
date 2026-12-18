@@ -1,0 +1,13 @@
+{
+  "builtin": "ERDNAME",
+  "kind": "normal",
+  "initialVariables": [
+    { "name": "HOGE", "dimensions": [3, 3] }
+  ],
+  "indexNames": [
+    { "variable": "HOGE", "dimension": 0, "name": "FIRST", "index": 1 },
+    { "variable": "HOGE", "dimension": 1, "name": "SECOND", "index": 2 }
+  ],
+  "source": "@SYSTEM_TITLE\nPRINTSL ERDNAME(HOGE, 1)\nPRINTSL ERDNAME(HOGE, 2, 2)\nRETURN\n",
+  "output": "FIRST\nSECOND\n"
+}

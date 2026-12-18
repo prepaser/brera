@@ -1,0 +1,23 @@
+{
+  "builtins": [
+    "ASYNCMEM",
+    "ASYNCMEMSIZE",
+    "ASYNCMEMFREE",
+    "ASYNCMEMSET",
+    "ASYNCMEMADD",
+    "ASYNCMEMCAS",
+    "ASYNCRAWGET",
+    "ASYNCRAWSET"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL ASYNCMEM(1)\nPRINTVL ASYNCMEMSIZE(7)\nPRINTVL ASYNCMEMFREE(7)\nPRINTVL ASYNCMEMSET(7, 0, 0)\nPRINTVL ASYNCMEMADD(7, 0, 0)\nPRINTVL ASYNCMEMCAS(7, 0, 0, 0)\nPRINTVL ASYNCRAWGET(7, 0)\nPRINTVL ASYNCRAWSET(7, 0, 0)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "sharedMemoryAllocate",
+      "size": 1,
+      "elementType": "i32",
+      "response": { "type": "error", "message": "SharedArrayBuffer is unavailable" }
+    }
+  ],
+  "fault": "E_ASYNCMEM_HOST"
+}

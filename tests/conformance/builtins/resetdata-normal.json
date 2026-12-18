@@ -1,0 +1,18 @@
+{
+  "builtin": "RESETDATA",
+  "kind": "normal",
+  "projectConfig": {
+    "palamLevels": [
+      0,
+      100,
+      500
+    ]
+  },
+  "extendedData": {
+    "saveMaps": ["save"],
+    "saveXmls": ["save"],
+    "saveDataTables": ["save"]
+  },
+  "source": "#DIM GLOBAL G, 1\n#DIM D, 1 = 91\n@SYSTEM_TITLE\nG:0 = 7\nD:0 = 8\nPALAMLV:1 = 999\nASSI = 4\nTARGET = 5\nADDVOIDCHARA\nNAME:0 = \"removed\"\nRESULT = MAP_CREATE(\"save\")\nRESULT = MAP_CREATE(\"static\")\nRESULT = MAP_CREATE(\"plain\")\nRESULT = MAP_SET(\"save\", \"key\", \"removed\")\nRESULT = MAP_SET(\"static\", \"key\", \"kept\")\nRESULT = MAP_SET(\"plain\", \"key\", \"kept\")\nRESULT = XML_DOCUMENT(\"save\", \"<x/>\")\nRESULT = XML_DOCUMENT(\"static\", \"<x/>\")\nRESULT = XML_DOCUMENT(\"plain\", \"<x/>\")\nRESULT = DT_CREATE(\"save\")\nRESULT = DT_CREATE(\"static\")\nRESULT = DT_CREATE(\"plain\")\nALIGNMENT RIGHT\nRESETDATA\nPRINTVL G:0\nPRINTVL D:0\nPRINTVL PALAMLV:1\nPRINTVL ASSI\nPRINTVL TARGET\nPRINTVL CHARANUM\nPRINTFORML %CURRENTALIGN()%\nPRINTVL MAP_EXIST(\"save\")\nPRINTVL MAP_SIZE(\"save\")\nPRINTSL MAP_GET(\"static\", \"key\")\nPRINTSL MAP_GET(\"plain\", \"key\")\nPRINTVL XML_EXIST(\"save\")\nPRINTVL XML_EXIST(\"static\")\nPRINTVL XML_EXIST(\"plain\")\nPRINTVL DT_EXIST(\"save\")\nPRINTVL DT_EXIST(\"static\")\nPRINTVL DT_EXIST(\"plain\")\nRETURN\n",
+  "output": "7\n91\n100\n-1\n1\n0\nLEFT\n1\n0\nkept\nkept\n0\n1\n1\n1\n1\n1\n"
+}

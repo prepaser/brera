@@ -1,0 +1,13 @@
+{
+  "builtin": "EXISTFILE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL EXISTFILE(\"missing.dat\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "fileExists",
+      "path": "missing.dat",
+      "response": { "type": "error", "message": "provider failed" }
+    }
+  ],
+  "fault": "E_HOST_REQUEST"
+}

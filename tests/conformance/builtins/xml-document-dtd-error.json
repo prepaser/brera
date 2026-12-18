@@ -1,0 +1,10 @@
+{
+  "builtin": "XML_DOCUMENT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL XML_DOCUMENT(\"bad\", \"<!DOCTYPE root><root/>\")\nRETURN\n",
+  "approximations": [
+    { "builtin": "XML_DOCUMENT", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_DOCUMENT", "reason": "secure-xml-no-dtd", "count": 1 }
+  ],
+  "fault": "E_XML_DTD"
+}

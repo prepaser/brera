@@ -1,0 +1,6 @@
+{
+  "builtin": "ARRAYSORT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nTARGET = 0\nBASE:0:0 = 3\nBASE:0:1 = 1\nBASE:0:2 = 2\nARRAYSORT BASE:0, FORWARD, 9999, 0\nARRAYSORT BASE:0, FORWARD, 0, 3\nPRINTFORML {BASE:0:0},{BASE:0:1},{BASE:0:2}\nRETURN\n",
+  "output": "1,2,3\n"
+}

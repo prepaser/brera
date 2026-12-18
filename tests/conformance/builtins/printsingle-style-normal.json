@@ -1,0 +1,6 @@
+{
+  "builtins": ["PRINTSINGLESD", "PRINTSINGLESK", "PRINTSINGLEVD", "PRINTSINGLEVK"],
+  "kind": "normal",
+  "source": "#DIMS TEXT = \"かな\"\n#DIM VALUE = 7\n@SYSTEM_TITLE\nFORCEKANA 1\nPRINTSINGLESK TEXT\nPRINTSINGLEVK TEXT, VALUE\nSETCOLOR 1, 2, 3\nPRINTSINGLESD \"string\"\nPRINTSINGLEVD TEXT, VALUE\nRETURN\n",
+  "output": "カナ\nカナ7\nstring\nかな7\n"
+}

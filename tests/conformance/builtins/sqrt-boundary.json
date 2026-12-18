@@ -1,0 +1,6 @@
+{
+  "builtin": "SQRT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL SQRT(0)\nRETURN\n",
+  "output": "0\n"
+}

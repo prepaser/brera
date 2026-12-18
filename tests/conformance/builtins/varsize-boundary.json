@@ -1,0 +1,9 @@
+{
+  "builtin": "VARSIZE",
+  "kind": "boundary",
+  "projectConfig": {
+    "varsizeErd": true
+  },
+  "source": "@SYSTEM_TITLE\n#DIM CUBE, 2, 3, 4\nPRINTVL VARSIZE(\"cube\", 1)\nPRINTVL VARSIZE(\"CUBE\", 3)\nRETURN\n",
+  "output": "2\n4\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "TOUPPER",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL TOUPPER(\"eRAseRmOToRpHAntOM\")\nPRINTSL TOUPPER(\"ßẞiIİıſﬃσςΣǅǄǆKkµμΜև𐐀𐐨ᾀ\")\nRETURN\n",
+  "output": "ERASERMOTORPHANTOM\nßẞIIİıSﬃΣΣΣǄǄǄKKΜΜΜև𐐀𐐀ᾈ\n"
+}

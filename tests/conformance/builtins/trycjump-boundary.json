@@ -1,0 +1,6 @@
+{
+  "builtin": "TRYCJUMP",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nCALL NESTED\nPRINTL returned\nRETURN\n@NESTED\nTRYCJUMP EMPTY\nCATCH\nPRINTL wrong\nENDCATCH\nPRINTL unreachable\n@EMPTY\nRETURN\n",
+  "output": "returned\n"
+}

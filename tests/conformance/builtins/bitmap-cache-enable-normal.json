@@ -1,0 +1,6 @@
+{
+  "builtin": "BITMAP_CACHE_ENABLE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL BITMAP_CACHE_ENABLE(1)\nPRINTL cached line\nPRINTVL BITMAP_CACHE_ENABLE(0)\nRETURN\n",
+  "output": "0\ncached line\n0\n"
+}

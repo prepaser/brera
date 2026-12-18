@@ -1,0 +1,6 @@
+{
+  "builtin": "ABS",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL ABS(-9223372036854775808)\nRETURN\n",
+  "fault": "E_INTEGER_RANGE"
+}

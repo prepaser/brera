@@ -1,0 +1,6 @@
+{
+  "builtin": "GETBIT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETBIT(1, 64)\nRETURN\n",
+  "fault": "E_BUILTIN_RANGE"
+}

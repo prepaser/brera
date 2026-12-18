@@ -1,0 +1,24 @@
+{
+  "builtins": ["GETMILLISECOND", "GETSECOND", "GETTIME", "GETTIMES"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETTIME()\nPRINTFORML [%GETTIMES()%]\nPRINTVL GETSECOND()\nPRINTVL GETMILLISECOND()\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "clock",
+      "response": { "type": "clock", "packed": 0, "text": "", "milliseconds": 0 }
+    },
+    {
+      "kind": "clock",
+      "response": { "type": "clock", "packed": 0, "text": "", "milliseconds": 0 }
+    },
+    {
+      "kind": "clock",
+      "response": { "type": "clock", "packed": 0, "text": "", "milliseconds": 0 }
+    },
+    {
+      "kind": "clock",
+      "response": { "type": "clock", "packed": 0, "text": "", "milliseconds": 0 }
+    }
+  ],
+  "output": "0\n[]\n0\n0\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "MAXCARRAY",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nCFLAG:0:0 = 7\nPRINTVL MAXCARRAY(CFLAG:0, 0, 0)\nRETURN\n",
+  "output": "7\n"
+}

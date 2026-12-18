@@ -1,0 +1,21 @@
+{
+  "builtin": "GDRAWLINE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GDRAWLINE(7, -2147483648, 0, 2147483647, 0)\nRETURN\n",
+  "hosts": [{
+  "kind": "graphics",
+  "command": "created",
+  "arguments": [
+    {
+      "type": "int",
+      "value": 7
+    }
+  ],
+  "response": {
+    "type": "integer",
+    "value": 1
+  }
+},
+  { "kind": "graphics", "command": "drawLine", "response": { "type": "integer", "value": 0 } }],
+  "output": "0\n"
+}

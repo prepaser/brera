@@ -1,0 +1,6 @@
+{
+  "builtins": ["MESSKIP", "SKIPLOG"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nSKIPLOG -9223372036854775808\nPRINTVL MESSKIP()\nSKIPLOG 0\nPRINTVL MESSKIP()\nRETURN\n",
+  "output": "1\n0\n"
+}

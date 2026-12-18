@@ -1,0 +1,17 @@
+{
+  "builtin": "TWAIT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nTWAIT 25, 0\nPRINTL done\nRETURN\n",
+  "inputs": [
+    {
+      "value": "",
+      "expect": {
+        "kind": "enterKey",
+        "timeoutMs": 25,
+        "canClick": true,
+        "acceptInput": true
+      }
+    }
+  ],
+  "output": "done\n"
+}

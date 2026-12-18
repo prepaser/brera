@@ -1,0 +1,6 @@
+{
+  "builtin": "ISNUMERIC",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL ISNUMERIC(\"\")\nPRINTVL ISNUMERIC(\"1.\")\nPRINTVL ISNUMERIC(\" 1\")\nPRINTVL ISNUMERIC(\"１２３\")\nRETURN\n",
+  "output": "0\n1\n0\n0\n"
+}

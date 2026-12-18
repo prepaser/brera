@@ -1,0 +1,16 @@
+{
+  "builtin": "GLOAD",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GLOAD(7, 42)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "load",
+    "arguments": [
+      { "type": "int", "value": 7 },
+      { "type": "int", "value": 42 },
+      { "type": "string", "value": "img0042.png" }
+    ],
+    "response": { "type": "integer", "value": 1 }
+  }],
+  "output": "1\n"
+}

@@ -1,0 +1,11 @@
+{
+  "builtins": [
+    "FINDELEMENT"
+  ],
+  "kind": "normal",
+  "source": "#DIMS S, 1 = \"oocc\"\n@SYSTEM_TITLE\nPRINTVL FINDELEMENT(S, \"^(?<open>o)+(?<-open>c)+(?(open)(?!))$\")\nRETURN\n",
+  "relatedBuiltins": [
+    "FINDLASTELEMENT"
+  ],
+  "output": "0\n"
+}

@@ -1,0 +1,9 @@
+{
+  "builtin": "STRFIND",
+  "kind": "normal",
+  "projectConfig": {
+    "eastAsianLanguage": "KOREAN"
+  },
+  "source": "@SYSTEM_TITLE\nPRINTVL STRFIND(\"A한글B\", \"글\")\nPRINTVL STRFIND(\"A한글B\", \"글\", 2)\nRETURN\n",
+  "output": "3\n3\n"
+}

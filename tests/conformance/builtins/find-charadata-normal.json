@@ -1,0 +1,22 @@
+{
+  "builtin": "FIND_CHARADATA",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nLOCAL = FIND_CHARADATA(\"*you*\")\nPRINTVL LOCAL\nPRINTSL RESULTS:0\nPRINTSL RESULTS:1\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "listFiles",
+      "path": "dat",
+      "recursive": false,
+      "response": {
+        "type": "paths",
+        "paths": [
+          "dat/chara_001you.dat",
+          "dat/chara_youABC.DAT",
+          "dat/chara_other.dat",
+          "dat/var_you.dat"
+        ]
+      }
+    }
+  ],
+  "output": "2\n001you\nyouABC\n"
+}

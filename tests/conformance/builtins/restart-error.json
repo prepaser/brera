@@ -1,0 +1,6 @@
+{
+  "builtin": "RESTART",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nRESTART 1\nRETURN\n",
+  "diagnostic": "E_RESTART_ARGS"
+}

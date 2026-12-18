@@ -1,0 +1,6 @@
+{
+  "builtin": "INRANGE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL INRANGE(9, 1, 9)\nRETURN\n",
+  "output": "1\n"
+}

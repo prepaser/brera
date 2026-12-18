@@ -1,0 +1,7 @@
+{
+  "builtin": "SET",
+  "kind": "error",
+  "source": "#DIM VALUE\n@SYSTEM_TITLE\nVALUE '= \"wrong\"\nRETURN\n",
+  "diagnosticStatement": "VALUE '= \"wrong\"",
+  "diagnostic": "E_ASSIGN_STRING_TARGET"
+}

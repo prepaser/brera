@@ -1,0 +1,6 @@
+{
+  "builtin": "QUIT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nQUIT 1\nRETURN\n",
+  "diagnostic": "E_QUIT_ARGS"
+}

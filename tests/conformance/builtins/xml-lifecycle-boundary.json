@@ -1,0 +1,10 @@
+{
+  "builtins": ["XML_DOCUMENT", "XML_EXIST", "XML_TOSTR"],
+  "kind": "boundary",
+  "extendedData": {
+    "saveXmls": ["07", "7"]
+  },
+  "source": "@SYSTEM_TITLE\nPRINTVL XML_DOCUMENT(\"07\", \"<?xml version='1.0'?><!--x--><root />\")\nPRINTVL XML_DOCUMENT(7, \"<root/>\")\nPRINTVL XML_DOCUMENT(\"07\", \"<broken\")\nPRINTVL XML_EXIST(\"07\")\nPRINTVL XML_EXIST(7)\nPRINTSL XML_TOSTR(\"07\")\nRESETDATA\nPRINTVL XML_EXIST(\"07\")\nPRINTVL XML_EXIST(7)\nRETURN\n",
+  "output": "1\n1\n0\n1\n1\n<?xml version=\"1.0\"?><!--x--><root />\n0\n0\n",
+  "relatedBuiltins": ["XML_RELEASE"]
+}

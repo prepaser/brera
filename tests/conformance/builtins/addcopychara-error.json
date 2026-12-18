@@ -1,0 +1,6 @@
+{
+  "builtin": "ADDCOPYCHARA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nADDCOPYCHARA 0\nRETURN\n",
+  "fault": "E_CHARACTER_RANGE"
+}

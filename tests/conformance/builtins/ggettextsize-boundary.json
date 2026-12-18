@@ -1,0 +1,11 @@
+{
+  "builtin": "GGETTEXTSIZE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GGETTEXTSIZE(\"\", \"Brera Mono\", 1, 15)\nPRINTVL RESULT:1\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "getTextSize",
+    "response": { "type": "integers", "values": [0, 1] }
+  }],
+  "output": "0\n1\n"
+}

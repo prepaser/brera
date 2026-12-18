@@ -1,0 +1,33 @@
+{
+  "builtin": "GFILLRECTANGLE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GFILLRECTANGLE(7, 1, 2, 3, 4)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 7
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "fillRectangle",
+    "arguments": [
+      { "type": "int", "value": 7 },
+      { "type": "int", "value": 1 },
+      { "type": "int", "value": 2 },
+      { "type": "int", "value": 3 },
+      { "type": "int", "value": 4 },
+      { "type": "int", "value": 4278190080 }
+    ],
+    "response": { "type": "integer", "value": 1 }
+  }],
+  "output": "1\n"
+}

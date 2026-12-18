@@ -1,0 +1,6 @@
+{
+  "builtin": "ENCODETOUNI",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL ENCODETOUNI(\"😀\", 1)\nRETURN\n",
+  "fault": "E_ENCODETOUNI_POSITION"
+}

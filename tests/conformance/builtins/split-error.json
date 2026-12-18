@@ -1,0 +1,6 @@
+{
+  "builtin": "SPLIT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\n#DIM PARTS, 3\nSPLIT \"1,2\", \",\", PARTS\nRETURN\n",
+  "diagnostic": "E_SPLIT_TARGET"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "ARRAYCOPY",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\n#DIMS SOURCE, 2\n#DIMS DESTINATION, 4\nSOURCE:0 = \"A\"\nSOURCE:1 = \"B\"\nDESTINATION:0 = \"x\"\nDESTINATION:1 = \"x\"\nDESTINATION:2 = \"tail\"\nDESTINATION:3 = \"tail\"\nARRAYCOPY \"source\", \"destination\"\nPRINTFORML [{DESTINATION:0}][{DESTINATION:1}][{DESTINATION:2}][{DESTINATION:3}]\nRETURN\n",
+  "output": "[A][B][tail][tail]\n"
+}

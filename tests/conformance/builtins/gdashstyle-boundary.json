@@ -1,0 +1,31 @@
+{
+  "builtin": "GDASHSTYLE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nGDASHSTYLE 2147483647, 0, 0\nPRINTVL RESULT\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 2147483647
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "setDashStyle",
+    "arguments": [
+      { "type": "int", "value": 2147483647 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 4290822336 }
+    ],
+    "response": { "type": "integer", "value": 0 }
+  }],
+  "output": "0\n"
+}

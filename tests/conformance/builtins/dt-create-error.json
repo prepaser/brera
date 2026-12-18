@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_CREATE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL DT_CREATE()\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

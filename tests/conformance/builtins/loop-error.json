@@ -1,0 +1,6 @@
+{
+  "builtin": "LOOP",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nLOOP 1\nRETURN\n",
+  "diagnostic": "E_LOOP"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "ARRAYREMOVE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\n#DIM VALUES, 6\nVALUES:0 = 0\nVALUES:1 = 1\nVALUES:2 = 2\nVALUES:3 = 3\nVALUES:4 = 4\nVALUES:5 = 5\nARRAYREMOVE VALUES, 2, 2\nPRINTFORML {VALUES:0},{VALUES:1},{VALUES:2},{VALUES:3},{VALUES:4},{VALUES:5}\nRETURN\n",
+  "output": "0,1,4,5,0,0\n"
+}

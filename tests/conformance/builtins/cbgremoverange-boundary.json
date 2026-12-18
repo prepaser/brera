@@ -1,0 +1,1 @@
+{"builtin":"CBGREMOVERANGE","kind":"boundary","source":"@SYSTEM_TITLE\nPRINTVL CBGREMOVERANGE(2147483648, 4294967295)\nRETURN\n","hosts":[{"kind":"graphics","command":"cbgRemoveRange","arguments":[{"type":"int","value":2147483648},{"type":"int","value":4294967295}],"response":{"type":"integer","value":1}}],"output":"1\n"}

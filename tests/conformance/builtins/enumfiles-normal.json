@@ -1,0 +1,23 @@
+{
+  "builtin": "ENUMFILES",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nLOCAL = ENUMFILES(\"csv\")\nPRINTVL LOCAL\nPRINTSL RESULTS:0\nPRINTSL RESULTS:1\nPRINTSL RESULTS:2\nRETURN\n",
+  "hosts": [
+    { "kind": "directoryExists", "path": "csv", "response": { "type": "integer", "value": 1 } },
+    {
+      "kind": "listFiles",
+      "path": "csv",
+      "recursive": false,
+      "response": {
+        "type": "paths",
+        "found": true,
+        "paths": [
+          "csv/VariableSize.csv",
+          "csv/_Default.config",
+          "csv/_Fixed.config"
+        ]
+      }
+    }
+  ],
+  "output": "3\ncsv\\VariableSize.csv\ncsv\\_Default.config\ncsv\\_Fixed.config\n"
+}

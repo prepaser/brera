@@ -1,0 +1,6 @@
+{
+  "builtin": "SAVEVAR",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSAVEVAR \"preset\", \"memo\", LOCAL\nRETURN\n",
+  "diagnostic": "E_SAVEVAR_LOCAL"
+}

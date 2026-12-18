@@ -1,0 +1,11 @@
+{
+  "builtin": "GGETFONTSIZE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GGETFONTSIZE(7)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "getFontSize",
+    "response": { "type": "integer", "value": 20 }
+  }],
+  "output": "20\n"
+}

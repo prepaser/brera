@@ -1,0 +1,9 @@
+{
+  "builtin": "CSVRELATION",
+  "kind": "error",
+  "characterTemplates": [
+    { "no": 7, "csvNo": 7, "special": false, "values": [] }
+  ],
+  "source": "@SYSTEM_TITLE\nPRINTVL CSVRELATION(7, 1000)\nRETURN\n",
+  "fault": "E_CSV_INDEX"
+}

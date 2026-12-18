@@ -1,0 +1,6 @@
+{
+  "builtin": "VARSET",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\n#DIM VALUES, 3\nVARSET VALUES, \"wrong\"\nRETURN\n",
+  "diagnostic": "E_VARSET_VALUE_TYPE"
+}

@@ -1,0 +1,11 @@
+{
+  "builtins": [
+    "CATCH",
+    "ENDCATCH",
+    "TRYCCALL",
+    "TRYCCALLFORM"
+  ],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nTRYCCALL PRESENT\nPRINTL success\nCATCH\nPRINTL wrong\nENDCATCH\nTRYCCALL MISSING\nPRINTL wrong\nCATCH\nPRINTL fallback\nENDCATCH\nTRYCCALLFORM PRESENT_{2}\nPRINTL form-success\nCATCH\nPRINTL wrong\nENDCATCH\nTRYCCALLFORM MISSING_{2}\nPRINTL wrong\nCATCH\nPRINTL form-fallback\nENDCATCH\nRETURN\n@PRESENT\nRETURN\n@PRESENT_2\nRETURN\n",
+  "output": "success\nfallback\nform-success\nform-fallback\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "TRYGOTO",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nTRYGOTO MISSING\nPRINTL continued\nRETURN\n",
+  "output": "continued\n"
+}

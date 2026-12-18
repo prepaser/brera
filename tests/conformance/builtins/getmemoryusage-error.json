@@ -1,0 +1,8 @@
+{
+  "builtin": "GETMEMORYUSAGE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETMEMORYUSAGE()\nRETURN\n",
+  "hosts": [{ "kind": "memoryUsage", "response": { "type": "error", "message": "Native memory measurement unavailable" } }],
+  "approximations": [{ "builtin": "GETMEMORYUSAGE", "reason": "native-owned-process-working-set", "count": 1 }],
+  "fault": "E_HOST_REQUEST"
+}

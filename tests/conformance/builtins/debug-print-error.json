@@ -1,0 +1,8 @@
+{
+  "builtins": ["DEBUGPRINT", "DEBUGPRINTFORM", "DEBUGPRINTFORML", "DEBUGPRINTL"],
+  "kind": "error",
+  "debugMode": true,
+  "source": "@SYSTEM_TITLE\nDEBUGPRINTC invalid suffix\nRETURN\n",
+  "diagnosticStatement": "DEBUGPRINTC invalid suffix",
+  "diagnostic": "E_UNKNOWN_COMMAND"
+}

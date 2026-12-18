@@ -1,0 +1,6 @@
+{
+  "builtin": "REPLACE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL REPLACE(\"abc adc\", \"(?<=a)[bd]\", \"X\")\nRETURN\n",
+  "output": "aXc aXc\n"
+}

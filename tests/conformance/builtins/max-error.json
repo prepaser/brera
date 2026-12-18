@@ -1,0 +1,6 @@
+{
+  "builtin": "MAX",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL MAX()\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

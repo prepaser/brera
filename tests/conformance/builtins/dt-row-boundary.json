@@ -1,0 +1,6 @@
+{
+  "builtins": ["DT_ROW_ADD", "DT_ROW_SET", "DT_ROW_REMOVE"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL DT_ROW_ADD(\"missing\")\nPRINTVL DT_ROW_SET(\"missing\", 1)\nPRINTVL DT_ROW_REMOVE(\"missing\", 1)\nRESULT = DT_CREATE(\"db\")\nPRINTVL DT_ROW_ADD(\"db\")\nPRINTVL DT_ROW_SET(\"db\", 1)\nPRINTVL DT_ROW_REMOVE(\"db\", 1)\nPRINTVL DT_ROW_REMOVE(\"db\", 1)\nRETURN\n",
+  "output": "-1\n-1\n-1\n1\n0\n1\n0\n"
+}

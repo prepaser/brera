@@ -1,0 +1,20 @@
+{
+  "builtins": [
+    "PRINTC",
+    "PRINTCD",
+    "PRINTCK",
+    "PRINTFORMC",
+    "PRINTFORMCD",
+    "PRINTFORMCK",
+    "PRINTLC",
+    "PRINTLCD",
+    "PRINTLCK",
+    "PRINTFORMLC",
+    "PRINTFORMLCD",
+    "PRINTFORMLCK"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTCV invalid\nRETURN\n",
+  "diagnosticStatement": "PRINTCV invalid",
+  "diagnostic": "E_UNKNOWN_COMMAND"
+}

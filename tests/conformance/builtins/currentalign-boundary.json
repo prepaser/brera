@@ -1,0 +1,6 @@
+{
+  "builtin": "CURRENTALIGN",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nALIGNMENT RIGHT\nPRINTSL CURRENTALIGN()\nRETURN\n",
+  "output": "RIGHT\n"
+}

@@ -1,0 +1,14 @@
+{
+  "builtins": [
+    "PRINT_ABL"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINT_ABL 0\nRETURN\n",
+  "fault": "E_CHARACTER_RANGE",
+  "relatedBuiltins": [
+    "PRINT_EXP",
+    "PRINT_MARK",
+    "PRINT_PALAM",
+    "PRINT_TALENT"
+  ]
+}

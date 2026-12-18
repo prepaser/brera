@@ -1,0 +1,25 @@
+{
+  "builtins": ["XML_DOCUMENT", "XML_GET", "XML_GET_BYNAME", "XML_SET", "XML_SET_BYNAME", "XML_ADDNODE", "XML_ADDNODE_BYNAME", "XML_REMOVENODE", "XML_REMOVENODE_BYNAME", "XML_REMOVEATTRIBUTE", "XML_REMOVEATTRIBUTE_BYNAME", "XML_REPLACE", "XML_REPLACE_BYNAME", "XML_TOSTR"],
+  "kind": "normal",
+  "source": "#DIMS XML = \"<root xmlns='urn:d' xmlns:x='urn:x'><x:item x:id='old' /></root>\"\n@SYSTEM_TITLE\nPRINTVL XML_GET(XML, \"/*[local-name()='root']\", 1, 3)\nPRINTSL RESULTS:0\nPRINTVL XML_SET(XML, \"//*[local-name()='item']/@*[local-name()='id']\", \"new\")\nPRINTVL XML_ADDNODE(XML, \"/*[local-name()='root']\", \"<x:child xmlns:x='urn:x'><x:nested /></x:child>\")\nPRINTVL XML_REPLACE(XML, \"//*[local-name()='item']\", \"<y:item xmlns:y='urn:y' y:id='new' />\")\nPRINTVL XML_REMOVEATTRIBUTE(XML, \"//*[local-name()='item']/@*[local-name()='id']\")\nPRINTVL XML_REMOVENODE(XML, \"//*[local-name()='nested']\")\nPRINTSL XML\nRESULT = XML_DOCUMENT(7, \"<root xmlns='urn:d' xmlns:x='urn:x'><x:item x:id='old' /></root>\")\nPRINTVL XML_GET_BYNAME(\"7\", \"//*[local-name()='item']\", 1, 3)\nPRINTSL RESULTS:0\nPRINTVL XML_SET_BYNAME(\"7\", \"//*[local-name()='item']/@*[local-name()='id']\", \"new\")\nPRINTVL XML_ADDNODE_BYNAME(\"7\", \"/*[local-name()='root']\", \"<x:child xmlns:x='urn:x' />\")\nPRINTVL XML_REPLACE_BYNAME(\"7\", \"//*[local-name()='item']\", \"<y:item xmlns:y='urn:y' y:id='new' />\")\nPRINTVL XML_REMOVEATTRIBUTE_BYNAME(\"7\", \"//*[local-name()='item']/@*\")\nPRINTVL XML_REMOVENODE_BYNAME(\"7\", \"//*[local-name()='child']\")\nPRINTSL XML_TOSTR(7)\nRESULT = XML_DOCUMENT(8, \"<root xmlns='urn:d' xmlns:x='urn:x'><item /></root>\")\nPRINTVL XML_SET_BYNAME(\"8\", \"//*[local-name()='item']\", \"<x:child><leaf /></x:child>\", 0, 2)\nPRINTSL XML_TOSTR(8)\nRETURN\n",
+  "approximations": [
+    { "builtin": "XML_GET", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_SET", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_ADDNODE", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_REPLACE", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_REMOVEATTRIBUTE", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_REMOVENODE", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_DOCUMENT", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_GET_BYNAME", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_SET_BYNAME", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_ADDNODE_BYNAME", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_REPLACE_BYNAME", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_REMOVEATTRIBUTE_BYNAME", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_REMOVENODE_BYNAME", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_TOSTR", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_DOCUMENT", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_SET_BYNAME", "reason": "canonical-xml-lexical-form", "count": 1 },
+    { "builtin": "XML_TOSTR", "reason": "canonical-xml-lexical-form", "count": 1 }
+  ],
+  "output": "1\n<root xmlns=\"urn:d\" xmlns:x=\"urn:x\"><x:item x:id=\"old\" /></root>\n1\n1\n1\n1\n1\n<root xmlns=\"urn:d\" xmlns:x=\"urn:x\"><y:item xmlns:y=\"urn:y\" /><x:child xmlns:x=\"urn:x\"></x:child></root>\n1\n<x:item x:id=\"old\" xmlns:x=\"urn:x\" />\n1\n1\n1\n1\n1\n<root xmlns=\"urn:d\" xmlns:x=\"urn:x\"><y:item xmlns:y=\"urn:y\" /></root>\n1\n<root xmlns=\"urn:d\" xmlns:x=\"urn:x\"><item><x:child><leaf /></x:child></item></root>\n"
+}

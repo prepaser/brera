@@ -1,0 +1,6 @@
+{
+  "builtin": "XML_REMOVEATTRIBUTE_BYNAME",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nRESULT = XML_DOCUMENT(\"named\", \"<root id='1' />\")\nPRINTVL XML_REMOVEATTRIBUTE_BYNAME(\"named\", \"//*[\")\nRETURN\n",
+  "fault": "E_XML_XPATH"
+}

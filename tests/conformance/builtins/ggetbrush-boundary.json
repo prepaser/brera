@@ -1,0 +1,7 @@
+{
+  "builtin": "GGETBRUSH",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GGETBRUSH(-1)\nRETURN\n",
+  "hosts": [{ "kind": "graphics", "command": "getBrush", "response": { "type": "integer", "value": 0 } }],
+  "output": "0\n"
+}

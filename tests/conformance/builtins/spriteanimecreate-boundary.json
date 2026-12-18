@@ -1,0 +1,16 @@
+{
+  "builtin": "SPRITEANIMECREATE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL SPRITEANIMECREATE(\"\", 32, 48)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "spriteCreated",
+      "name": "",
+      "response": {
+        "type": "integer",
+        "value": 0
+      }
+    }
+  ],
+  "output": "0\n"
+}

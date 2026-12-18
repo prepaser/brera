@@ -1,0 +1,6 @@
+{
+  "builtin": "CALLTRAIN",
+  "kind": "error",
+  "source": "#DIM SELECTCOM, 3\n@SYSTEM_TITLE\nCALLTRAIN -1\nRETURN\n",
+  "fault": "E_CALLTRAIN_COUNT"
+}

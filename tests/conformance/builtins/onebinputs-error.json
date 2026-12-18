@@ -1,0 +1,6 @@
+{
+  "builtins": ["ONEBINPUTS"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nONEBINPUTS\nRETURN\n",
+  "fault": "E_BINPUT_BUTTON"
+}

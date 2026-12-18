@@ -1,0 +1,6 @@
+{
+  "builtin": "MONEYSTR",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL MONEYSTR(1, \"Q\")\nRETURN\n",
+  "fault": "E_BUILTIN_FORMAT"
+}

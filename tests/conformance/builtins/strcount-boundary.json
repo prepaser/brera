@@ -1,0 +1,6 @@
+{
+  "builtin": "STRCOUNT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL STRCOUNT(\"ab\", \"^|$\")\nRETURN\n",
+  "output": "2\n"
+}

@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ES2022",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "useUnknownInCatchVariables": true,
+    "noImplicitOverride": true,
+    "noEmit": true,
+    "lib": ["ES2023", "WebWorker"]
+  },
+  "include": [
+    "web/runtime/protocol.ts",
+    "web/runtime/wasm.d.ts",
+    "web/runtime/worker.ts"
+  ]
+}

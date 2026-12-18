@@ -1,0 +1,6 @@
+{
+  "builtin": "ABS",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL ABS(0)\nRETURN\n",
+  "output": "0\n"
+}

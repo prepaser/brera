@@ -1,0 +1,6 @@
+{
+  "builtin": "BITMAP_CACHE_ENABLE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL BITMAP_CACHE_ENABLE(-1)\nRETURN\n",
+  "output": "0\n"
+}

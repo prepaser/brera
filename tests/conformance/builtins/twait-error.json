@@ -1,0 +1,6 @@
+{
+  "builtin": "TWAIT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTWAIT -1, 0\nRETURN\n",
+  "fault": "E_TWAIT_RANGE"
+}

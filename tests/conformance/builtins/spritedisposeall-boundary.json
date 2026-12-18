@@ -1,0 +1,11 @@
+{
+  "builtin": "SPRITEDISPOSEALL",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL SPRITEDISPOSEALL(1)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "spriteDisposeAll",
+    "response": { "type": "integer", "value": 0 }
+  }],
+  "output": "0\n"
+}

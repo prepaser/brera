@@ -1,0 +1,6 @@
+{
+  "builtin": "EXISTCSV",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL EXISTCSV(1, 1)\nRETURN\n",
+  "fault": "E_SP_CHARACTER_DISABLED"
+}

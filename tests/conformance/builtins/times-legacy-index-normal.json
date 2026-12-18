@@ -1,0 +1,6 @@
+{
+  "builtin": "TIMES",
+  "kind": "normal",
+  "source": "#DIM VALUES, 2\n@SYSTEM_TITLE\nVALUES:1 = 80\nTIMES VALUES,1 1.25\nPRINTVL VALUES:1\nRETURN\n",
+  "output": "100\n"
+}

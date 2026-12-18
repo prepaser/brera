@@ -1,0 +1,6 @@
+{
+  "builtins": ["ABS", "TOSTR"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nABS -5\nPRINTVL RESULT\nTOSTR 42\nPRINTSL RESULTS\nRETURN\n",
+  "output": "5\n42\n"
+}

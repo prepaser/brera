@@ -1,0 +1,6 @@
+{
+  "builtin": "TOOLTIP_SETFONT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTOOLTIP_SETFONT 1\nRETURN\n",
+  "diagnostic": "E_TOOLTIP_TYPE"
+}

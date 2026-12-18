@@ -1,0 +1,19 @@
+{
+  "builtin": "SPRITEGETCOLOR",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL SPRITEGETCOLOR(\"anime\", 0, 0)\nRETURN\n",
+  "hosts": [{
+    "kind": "spriteCreated",
+    "name": "anime",
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "spriteGetColor",
+    "response": { "type": "error", "message": "undefined for animated sprites" }
+  }],
+  "fault": "E_HOST_REQUEST"
+}

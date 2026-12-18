@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_SELECT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_COLUMN_ADD(\"db\", \"name\")\nRESULT = DT_ROW_ADD(\"db\", \"name\", \"One\")\nRESULT = DT_ROW_ADD(\"db\", \"name\", \"Two\")\nPRINTVL DT_SELECT(\"db\", \"CONVERT(id, 'System.String') = '1'\")\nPRINTVL DT_SELECT(\"db\", \"CONVERT(id, 'System.Boolean') = 1\")\nPRINTVL DT_SELECT(\"db\", \"CONVERT('0', 'System.Boolean') = 0\")\nPRINTVL DT_SELECT(\"db\", \"CONVERT(id, 'System.Boolean') = 'True'\")\nPRINTVL DT_SELECT(\"db\", \"CONVERT('0', 'System.Boolean') = 'False'\")\nPRINTVL DT_SELECT(\"db\", \"CONVERT('32767', 'System.Int16') = 32767\")\nPRINTVL DT_SELECT(\"db\", \"CONVERT('1.5', 'System.Decimal') + CONVERT('2.25', 'System.Decimal') = CONVERT('3.75', 'System.Decimal')\")\nPRINTVL DT_SELECT(\"db\", \"CONVERT('7.5', 'System.Decimal') / CONVERT('2.5', 'System.Decimal') = CONVERT(3, 'System.Decimal')\")\nPRINTVL DT_SELECT(\"db\", \"CONVERT('2024-02-29', 'System.DateTime') < CONVERT('2024-03-01', 'System.DateTime')\")\nRETURN\n",
+  "output": "1\n2\n2\n2\n2\n2\n2\n2\n2\n"
+}

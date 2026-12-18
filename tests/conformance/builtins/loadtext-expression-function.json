@@ -1,0 +1,13 @@
+{
+  "builtin": "LOADTEXT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL READ()\nRETURN\n@READ()\n#FUNCTIONS\nRETURNF LOADTEXT(\"notes/test.txt\")\n",
+  "hosts": [
+    {
+      "kind": "readFile",
+      "path": "notes/test.txt",
+      "response": { "type": "file", "data": "path text" }
+    }
+  ],
+  "output": "path text\n"
+}

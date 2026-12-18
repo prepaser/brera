@@ -1,0 +1,14 @@
+{
+  "builtin": "SETTEXTBOX",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL SETTEXTBOX(\"x\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "textBox",
+      "command": "set",
+      "text": "x",
+      "response": { "type": "error", "message": "unavailable" }
+    }
+  ],
+  "fault": "E_TEXTBOX_HOST"
+}

@@ -1,0 +1,18 @@
+{
+  "builtins": ["FLOWINPUT", "FLOWINPUTS"],
+  "kind": "boundary",
+  "source": "#DIMS TRAINNAME, 1\n@SYSTEM_TITLE\nBEGIN TRAIN\n@EVENTTRAIN\nRETURN\n@SHOW_STATUS\nRETURN\n@SHOW_USERCOM\nRESULT = FLOWINPUT(42, 1, 1, 1)\nRESULT = FLOWINPUTS(1, \"fallback\")\nRETURN\n@USERCOM\nPRINTFORML {RESULT}:{RESULTS}\nBEGIN AFTERTRAIN\n@EVENTEND\nRETURN\n",
+  "inputs": [
+    {
+      "value": "typed",
+      "expect": {
+        "kind": "string",
+        "one": false,
+        "canClick": true,
+        "acceptButtons": true,
+        "acceptInput": true
+      }
+    }
+  ],
+  "output": "42:typed\n"
+}

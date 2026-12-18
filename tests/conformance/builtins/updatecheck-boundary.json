@@ -1,0 +1,9 @@
+{
+  "builtin": "UPDATECHECK",
+  "kind": "boundary",
+  "projectConfig": {
+    "forbidUpdateCheck": true
+  },
+  "source": "@SYSTEM_TITLE\nUPDATECHECK\nPRINTVL RESULT\nRETURN\n",
+  "output": "4\n"
+}

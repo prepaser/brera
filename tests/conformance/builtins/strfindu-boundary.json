@@ -1,0 +1,6 @@
+{
+  "builtin": "STRFINDU",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL STRFINDU(\"\", \"\")\nPRINTVL STRFINDU(\"ABC\", \"\", 0)\nPRINTVL STRFINDU(\"ABC\", \"A\", -1)\nPRINTVL STRFINDU(\"ABC\", \"D\")\nRETURN\n",
+  "output": "-1\n0\n-1\n-1\n"
+}

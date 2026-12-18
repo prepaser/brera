@@ -1,0 +1,6 @@
+{
+  "builtins": ["FORCEKANA", "PRINTK", "PRINTKL", "PRINTFORMK", "PRINTSKL", "PRINTVKL", "PRINTSINGLEK", "PRINTDATAKL", "PRINTCK", "PRINTLCK", "PRINTFORMCK", "PRINTFORMLCK"],
+  "kind": "normal",
+  "source": "#DIMS KANA_TEXT = \"Eかな\"\n@SYSTEM_TITLE\nFORCEKANA 1\nPRINTKL Aかなゔゝゞ\nPRINTK Bかな\nPRINTL |\nPRINTFORMK Cかな\nPRINTL |\nPRINTSKL \"Dかな\"\nPRINTVKL KANA_TEXT\nPRINTSINGLEK Fかな\nPRINTDATAKL\nDATA Gかな\nENDDATA\nPRINTCK Hかな\nPRINTL |\nPRINTLCK Iかな\nPRINTFORMCK Jかな\nPRINTL |\nPRINTFORMLCK Kかな\nFORCEKANA 2\nPRINTKL Lカナヴヽヾ\nFORCEKANA 3\nPRINTKL Mｶﾞ abc 123\nFORCEKANA 0\nPRINTKL Nカナ\nPRINTL Oかな\nRETURN\n",
+  "output": "Aカナヴヽヾ\nBカナ|\nCカナ|\nDカナ\nEカナ\nFカナ\nGカナ\n                    Hカナ|\nIカナ                                        Jカナ|\nKカナ                    Lかなゔゝゞ\nＭが　ａｂｃ　１２３\nNカナ\nOかな\n"
+}

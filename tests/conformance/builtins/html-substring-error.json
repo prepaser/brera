@@ -1,0 +1,21 @@
+{
+  "builtin": "HTML_SUBSTRING",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL HTML_SUBSTRING(\"AB\", 1)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "htmlLayout",
+      "html": "AB",
+      "operation": "substring",
+      "argument": 1,
+      "response": {
+        "type": "htmlLayout",
+        "integer": 0,
+        "strings": [
+          "A"
+        ]
+      }
+    }
+  ],
+  "fault": "E_HOST_RESPONSE"
+}

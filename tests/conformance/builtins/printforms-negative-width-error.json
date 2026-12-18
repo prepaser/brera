@@ -1,0 +1,8 @@
+{
+  "builtins": [
+    "PRINTFORML"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\n#DIM W\nW = -3\nPRINTFORML [{3, W}]\nRETURN\n",
+  "fault": "E_FORM_WIDTH"
+}

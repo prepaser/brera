@@ -1,0 +1,28 @@
+{
+  "builtin": "CHKDATA",
+  "kind": "normal",
+  "gamebaseVersionDefined": true,
+  "initialVariables": [
+    { "name": "GAMEBASE_GAMECODE", "value": { "type": "int", "value": 42 } },
+    { "name": "GAMEBASE_VERSION", "value": { "type": "int", "value": 1200 } },
+    { "name": "GAMEBASE_ALLOWVERSION", "value": { "type": "int", "value": 1000 } }
+  ],
+  "source": "@SYSTEM_TITLE\nCHKDATA 1\nPRINTFORML {RESULT}:[%RESULTS%]\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "readSaveHeader",
+      "path": "save01.sav",
+      "response": {
+        "type": "saveData",
+        "document": {
+          "code": 42,
+          "version": 1200,
+          "description": "slot one",
+          "characters": [],
+          "variables": []
+        }
+      }
+    }
+  ],
+  "output": "0:[slot one]\n"
+}

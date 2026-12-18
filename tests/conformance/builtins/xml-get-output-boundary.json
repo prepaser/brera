@@ -1,0 +1,6 @@
+{
+  "builtins": ["XML_GET", "XML_GET_BYNAME"],
+  "kind": "boundary",
+  "source": "#DIMS OUT, 2\n@SYSTEM_TITLE\nPRINTVL XML_GET(\"<root><item>a</item><item>b</item><item>c</item></root>\", \"/root/item\", OUT, 1)\nPRINTFORML {OUT:0}|{OUT:1}\nRESULT = XML_DOCUMENT(\"named\", \"<root><item /></root>\")\nPRINTVL XML_GET_BYNAME(\"named\", \"/root/item\", OUT, 4)\nPRINTFORML {OUT:0}|{OUT:1}\nRETURN\n",
+  "output": "3\na|b\n1\nitem|b\n"
+}

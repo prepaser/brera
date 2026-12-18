@@ -1,0 +1,8 @@
+{
+  "builtin": "ADDDEFCHARA",
+  "kind": "boundary",
+  "debugMode": true,
+  "entry": "DEBUG_ROOT",
+  "source": "@DEBUG_ROOT\nADDDEFCHARA\nPRINTVL CHARANUM\nRETURN\n",
+  "output": "1\n"
+}

@@ -1,0 +1,11 @@
+{
+  "builtins": ["WAIT", "FORCEWAIT", "WAITANYKEY", "RESETCOLOR", "RESETBGCOLOR", "FONTBOLD", "FONTITALIC", "FONTREGULAR"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nCOUNT = 0\nRESETCOLOR TOUCH()\nRESETBGCOLOR unused\nFONTBOLD TOUCH()\nFONTITALIC unused\nFONTREGULAR TOUCH()\nWAIT TOUCH()\nFORCEWAIT unused\nWAITANYKEY TOUCH()\nPRINTVL COUNT\nRETURN\n@TOUCH\n#FUNCTION\nCOUNT += 1\nRETURNF COUNT\n",
+  "inputs": [
+    { "value": "", "expect": { "kind": "enterKey" } },
+    { "value": "", "expect": { "kind": "enterKey" } },
+    { "value": "x", "expect": { "kind": "anyKey" } }
+  ],
+  "output": "0\n"
+}

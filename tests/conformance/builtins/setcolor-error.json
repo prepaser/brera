@@ -1,0 +1,6 @@
+{
+  "builtin": "SETCOLOR",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSETCOLOR 256, 0, 0\nRETURN\n",
+  "fault": "E_COLOR_RANGE"
+}

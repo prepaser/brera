@@ -1,0 +1,6 @@
+{
+  "builtins": ["DT_CELL_GET", "DT_CELL_GETS", "DT_CELL_ISNULL", "DT_CELL_SET"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\n#DIM id\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_COLUMN_ADD(\"db\", \"name\")\nRESULT = DT_COLUMN_ADD(\"db\", \"age\", \"int16\")\nRESULT = DT_COLUMN_ADD(\"db\", \"height\", \"int16\")\nid = DT_ROW_ADD(\"db\", \"name\", \"Alice\", \"age\", 20)\nPRINTVL DT_CELL_GET(\"db\", 0, \"age\")\nPRINTVL DT_CELL_GET(\"db\", id, \"age\", 1)\nPRINTSL DT_CELL_GETS(\"db\", 0, \"name\")\nPRINTSL DT_CELL_GETS(\"db\", id, \"name\", 1)\nPRINTSL DT_CELL_GETS(\"db\", 0, \"age\")\nPRINTVL DT_CELL_ISNULL(\"db\", 0, \"height\")\nPRINTVL DT_CELL_SET(\"db\", 0, \"height\", 132)\nPRINTVL DT_CELL_ISNULL(\"db\", id, \"height\", 1)\nPRINTVL DT_CELL_GET(\"db\", id, \"height\", 1)\nPRINTVL DT_CELL_SET(\"db\", id, \"name\", \"Bob\", 1)\nPRINTSL DT_CELL_GETS(\"db\", id, \"name\", 1)\nPRINTVL DT_CELL_SET(\"db\", 0, \"id\", 99)\nRETURN\n",
+  "output": "20\n20\nAlice\nAlice\n20\n1\n1\n0\n132\n1\nBob\n0\n"
+}

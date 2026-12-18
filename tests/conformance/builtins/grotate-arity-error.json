@@ -1,0 +1,6 @@
+{
+  "builtin": "GROTATE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GROTATE(1, 90, 2)\nRETURN\n",
+  "fault": "E_BUILTIN_ARITY"
+}

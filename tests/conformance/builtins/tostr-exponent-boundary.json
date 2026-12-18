@@ -1,0 +1,6 @@
+{
+  "builtin": "TOSTR",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL TOSTR(__INT_MIN__, \"0.0E+0\")\nPRINTSL TOSTR(__INT_MIN__, \"00.###E+00\")\nPRINTSL TOSTR(__INT_MIN__, \"0.###E-0\")\nPRINTSL TOSTR(__INT_MIN__, \"##0.0E+0\")\nPRINTSL TOSTR(__INT_MIN__, \"0.0%E+0\")\nPRINTSL TOSTR(__INT_MIN__, \"0,,.00E+0\")\nPRINTSL TOSTR(__INT_MAX__, \"0.000000000000000000E+0\")\nPRINTSL TOSTR(-1, \"0.0E+0;[0.0E+0];zero\")\nPRINTSL TOSTR(0, \"0.0E+0;[0.0E+0];zero\")\nRETURN\n",
+  "output": "-9.2E+18\n-92.234E+17\n-9.223E18\n-922.3E+16\n-9.2%E+20\n-9.22E+12\n9.223372036854775807E+18\n[1.0E+0]\nzero\n"
+}

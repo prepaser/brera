@@ -1,0 +1,6 @@
+{
+  "builtin": "TR_NAME",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL TR_NAME()\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

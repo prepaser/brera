@@ -1,0 +1,37 @@
+{
+  "builtin": "LOADTEXT",
+  "kind": "boundary",
+  "projectConfig": { "validExtensions": ["txt", "json"] },
+  "source": "@SYSTEM_TITLE\nPRINTFORML [%LOADTEXT(2, 1)%]\nPRINTFORML [%LOADTEXT(\"notes/data.json\")%]\nPRINTFORML [%LOADTEXT(\"notes/utf16.txt\")%]\nPRINTFORML [%LOADTEXT(\"notes/data.bin\")%]\nPRINTFORML [%LOADTEXT(\"../escape.txt\")%]\nPRINTFORML [%LOADTEXT(\"..\\\\escape.txt\")%]\nPRINTFORML [%LOADTEXT(\"missing.txt\")%]\nPRINTFORML [%LOADTEXT(\"broken.txt\")%]\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "readFile",
+      "path": "sav/txt02.txt",
+      "response": {
+        "type": "file",
+        "data": [239, 187, 191, 102, 111, 114, 99, 101, 100]
+      }
+    },
+    {
+      "kind": "readFile",
+      "path": "notes/data.json",
+      "response": { "type": "file", "data": [130, 160] }
+    },
+    {
+      "kind": "readFile",
+      "path": "notes/utf16.txt",
+      "response": { "type": "file", "data": [255, 254, 97, 0, 66, 48] }
+    },
+    {
+      "kind": "readFile",
+      "path": "missing.txt",
+      "response": { "type": "file", "data": null }
+    },
+    {
+      "kind": "readFile",
+      "path": "broken.txt",
+      "response": { "type": "error", "message": "read failed" }
+    }
+  ],
+  "output": "[forced]\n[あ]\n[aあ]\n[]\n[]\n[]\n[]\n[]\n"
+}

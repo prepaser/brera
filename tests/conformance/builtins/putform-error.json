@@ -1,0 +1,6 @@
+{
+  "builtin": "PUTFORM",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPUTFORM broken={1\nRETURN\n",
+  "diagnostic": "E_FORM_UNCLOSED"
+}

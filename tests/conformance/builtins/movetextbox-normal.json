@@ -1,0 +1,15 @@
+{
+  "builtin": "MOVETEXTBOX",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL MOVETEXTBOX(10, 5, 200)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "textBoxPosition",
+      "x": 10,
+      "y": 5,
+      "width": 200,
+      "response": { "type": "integer", "value": 1 }
+    }
+  ],
+  "output": "1\n"
+}

@@ -1,0 +1,41 @@
+{
+  "builtin": "LOADDATA",
+  "kind": "normal",
+  "source": "#DIM SAVEDATA SAVE_VALUE\n@SYSTEM_TITLE\nSAVE_VALUE:0 = 1\nLOADDATA 2\nPRINTL wrong\nRETURN\n@SYSTEM_LOADEND\nPRINTFORML system:{SAVE_VALUE:0}\nRETURN\n@EVENTLOAD\nPRINTL event\nRETURN\n@SHOW_SHOP\nPRINTL shop\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "readSaveData",
+      "path": "save02.sav",
+      "response": {
+        "type": "saveData",
+        "document": {
+          "code": 0,
+          "version": 0,
+          "description": "loaded",
+          "characters": [],
+          "variables": [
+            {
+              "key": "SAVE_VALUE",
+              "value": {
+                "type": "intArray",
+                "value": {
+                  "dimensions": [1],
+                  "values": [9]
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "action": "finish",
+      "expect": {
+        "kind": "integer"
+      }
+    }
+  ],
+  "output": "system:9\nevent\nshop\n"
+}

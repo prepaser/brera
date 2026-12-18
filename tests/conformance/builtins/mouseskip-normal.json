@@ -1,0 +1,6 @@
+{
+  "builtin": "MOUSESKIP",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL MOUSESKIP()\nSKIPLOG 1\nPRINTVL MOUSESKIP()\nMOUSESKIP\nPRINTVL RESULT\nRETURN\n",
+  "output": "0\n1\n1\n"
+}

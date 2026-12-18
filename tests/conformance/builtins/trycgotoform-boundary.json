@@ -1,0 +1,6 @@
+{
+  "builtins": ["TRYCGOTOFORM", "CATCH", "ENDCATCH"],
+  "kind": "boundary",
+  "source": "#DIMS LABEL = \"MISSING\"\n@SYSTEM_TITLE\nTRYCGOTOFORM %LABEL%\nCATCH\nPRINTL form-missing\nENDCATCH\nLABEL = \"FOUND\"\nTRYCGOTOFORM %LABEL%\nCATCH\nPRINTL wrong\nENDCATCH\nPRINTL unreachable\n$FOUND\nPRINTL form-found\nRETURN\n",
+  "output": "form-missing\nform-found\n"
+}

@@ -1,0 +1,11 @@
+{
+  "builtin": "GGETFONTSTYLE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GGETFONTSTYLE(2147483647)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "getFontStyle",
+    "response": { "type": "integer", "value": 0 }
+  }],
+  "output": "0\n"
+}

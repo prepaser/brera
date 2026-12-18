@@ -1,0 +1,6 @@
+{
+  "builtins": ["TRYCGOTO", "CATCH", "ENDCATCH"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nTRYCGOTO MISSING\nCATCH\nPRINTL missing\nENDCATCH\nTRYCGOTO FOUND\nCATCH\nPRINTL wrong\nENDCATCH\nPRINTL unreachable\n$FOUND\nPRINTL found\nRETURN\n",
+  "output": "missing\nfound\n"
+}

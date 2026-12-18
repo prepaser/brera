@@ -1,0 +1,9 @@
+{
+  "builtin": "SUBSTRING",
+  "kind": "boundary",
+  "projectConfig": {
+    "eastAsianLanguage": "KOREAN"
+  },
+  "source": "@SYSTEM_TITLE\nPRINTSL SUBSTRING(\"A한B\", -5, -1)\nPRINTSL SUBSTRING(\"A한B\", 4, 1)\nPRINTSL SUBSTRING(\"A한B\", 0, 0)\nPRINTSL SUBSTRING(\"A한B\", 0, 1)\nRETURN\n",
+  "output": "A한B\n\n\nA\n"
+}

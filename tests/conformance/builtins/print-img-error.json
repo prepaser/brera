@@ -1,0 +1,6 @@
+{
+  "builtin": "PRINT_IMG",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINT_IMG \"face\", \"faceb\", \"facem\", \"bad\"\nRETURN\n",
+  "fault": "E_PRINT_IMG_VALUE_TYPE"
+}

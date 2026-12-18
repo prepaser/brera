@@ -1,0 +1,6 @@
+{
+  "builtin": "ESCAPE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL ESCAPE(\"!#$%&'()\")\nRETURN\n",
+  "output": "!\\#\\$%&'\\(\\)\n"
+}

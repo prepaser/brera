@@ -1,0 +1,6 @@
+{
+  "builtins": ["XML_GET", "XML_GET_BYNAME"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nRESULT = XML_DOCUMENT(7, \"<root><item id='1'>a<b />c</item><item id='2'>z</item></root>\")\nPRINTVL XML_GET(7, \"/root/item\")\nPRINTVL XML_GET(7, \"/root/item\", 1, 1)\nPRINTFORML {RESULTS:0}|{RESULTS:1}\nPRINTVL XML_GET(7, \"/root/item[1]\", 1, 2)\nPRINTSL RESULTS:0\nPRINTVL XML_GET(7, \"/root/item[1]\", 1, 3)\nPRINTSL RESULTS:0\nPRINTVL XML_GET(7, \"/root/item/@id\", 1)\nPRINTFORML {RESULTS:0}|{RESULTS:1}\nPRINTVL XML_GET(7, \"/root/item/@id\", 1, 4)\nPRINTFORML {RESULTS:0}|{RESULTS:1}\nPRINTVL XML_GET(\"<?xml version='1.0'?><root><declared>ok</declared></root>\", \"/root/declared\", 1, 3)\nPRINTSL RESULTS:0\nPRINTVL XML_GET(\"<?xml version='1.0'?><root><![CDATA[a<b]]></root>\", \"/\", 1, 3)\nPRINTSL RESULTS:0\nRESULT = XML_DOCUMENT(\"named\", \"<doc><value>named</value></doc>\")\nPRINTVL XML_GET_BYNAME(\"named\", \"/doc/value\", 1, 1)\nPRINTSL RESULTS:0\nRETURN\n",
+  "output": "2\n2\nac|z\n1\na<b />c\n1\n<item id=\"1\">a<b />c</item>\n2\n1|2\n2\nid|id\n1\n<declared>ok</declared>\n1\n<?xml version='1.0'?><root><![CDATA[a<b]]></root>\n1\nnamed\n"
+}

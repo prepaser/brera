@@ -1,0 +1,16 @@
+{
+  "builtin": "DT_ROW_ADD",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_ROW_ADD(\"db\")\nPRINTVL DT_ROW_ADD(\"db\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "timePoint",
+      "response": { "type": "integer", "value": 1 }
+    },
+    {
+      "kind": "timePoint",
+      "response": { "type": "integer", "value": 1 }
+    }
+  ],
+  "fault": "E_DT_DUPLICATE_ID"
+}

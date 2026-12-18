@@ -1,0 +1,8 @@
+{
+  "builtins": [
+    "GETVARS"
+  ],
+  "kind": "error",
+  "source": "#DIM A, 1\n@SYSTEM_TITLE\nPRINTSL GETVARS(\"A\")\nRETURN\n",
+  "fault": "E_GETVARS_TYPE"
+}

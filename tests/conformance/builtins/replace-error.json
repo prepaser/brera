@@ -1,0 +1,6 @@
+{
+  "builtin": "REPLACE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL REPLACE(\"ab\", \"(\", \"x\")\nRETURN\n",
+  "fault": "E_BUILTIN_REGEX"
+}

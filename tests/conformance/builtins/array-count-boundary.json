@@ -1,0 +1,11 @@
+{
+  "builtins": [
+    "MATCH",
+    "CMATCH",
+    "INRANGEARRAY",
+    "INRANGECARRAY"
+  ],
+  "kind": "boundary",
+  "source": "#DIM A, 2\n#DIMS S, 2\n@SYSTEM_TITLE\nA = 1, 2\nPRINTVL MATCH(A, 1, 0, 0)\nPRINTVL MATCH(A, 1, 1, 0)\nPRINTVL MATCH(S, \"\")\nPRINTVL INRANGEARRAY(A, 1, 1)\nPRINTVL INRANGEARRAY(A, 0, 3, 2, 1)\nADDVOIDCHARA\nADDVOIDCHARA\nCFLAG:0:0 = 1\nPRINTVL CMATCH(CFLAG:0, 1, 0, 0)\nPRINTVL CMATCH(CFLAG:0, 1, 1, 0)\nPRINTVL INRANGECARRAY(CFLAG:0, 1, 2, 1, 0)\nRETURN\n",
+  "output": "0\n0\n2\n0\n0\n0\n0\n0\n"
+}

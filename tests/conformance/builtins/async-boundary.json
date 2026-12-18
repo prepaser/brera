@@ -1,0 +1,76 @@
+{
+  "builtins": [
+    "ASYNC",
+    "ASYNCSTART",
+    "ASYNCSTATUS",
+    "ASYNCREADY",
+    "ASYNCWAIT",
+    "ASYNCWAITS",
+    "ASYNCCANCEL",
+    "ASYNCERROR"
+  ],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL ASYNC(\"BOUNDARY\", -9223372036854775808, 9223372036854775807)\nASYNCSTART \"BOUNDARY\"\nPRINTVL RESULT\nPRINTVL ASYNCSTATUS(4294967295)\nPRINTVL ASYNCREADY(4294967295)\nPRINTVL ASYNCWAIT(4294967295, 4294967295)\nPRINTVL RESULT:1\nPRINTVL RESULT:2\nPRINTSL ASYNCWAITS(4294967295, 0)\nPRINTVL RESULT:1\nPRINTVL RESULT:2\nPRINTSL RESULTS\nPRINTVL ASYNCCANCEL(4294967295)\nPRINTSL ASYNCERROR(4294967295)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "asyncStart",
+      "function": "BOUNDARY",
+      "arguments": [
+        { "type": "int", "value": -9223372036854775808 },
+        { "type": "int", "value": 9223372036854775807 }
+      ],
+      "response": { "type": "integer", "value": 4294967295 }
+    },
+    {
+      "kind": "asyncStart",
+      "function": "BOUNDARY",
+      "arguments": [],
+      "response": { "type": "integer", "value": 0 }
+    },
+    {
+      "kind": "asyncStatus",
+      "handle": 4294967295,
+      "response": { "type": "integer", "value": 4 }
+    },
+    {
+      "kind": "asyncStatus",
+      "handle": 4294967295,
+      "response": { "type": "integer", "value": 4 }
+    },
+    {
+      "kind": "asyncWait",
+      "handle": 4294967295,
+      "timeoutMs": 4294967295,
+      "response": {
+        "type": "asyncTask",
+        "status": 1,
+        "value": null,
+        "error": null,
+        "timedOut": true
+      }
+    },
+    {
+      "kind": "asyncWait",
+      "handle": 4294967295,
+      "timeoutMs": 0,
+      "response": {
+        "type": "asyncTask",
+        "status": 3,
+        "value": null,
+        "error": "fault",
+        "timedOut": false
+      }
+    },
+    {
+      "kind": "asyncCancel",
+      "handle": 4294967295,
+      "response": { "type": "integer", "value": 1 }
+    },
+    {
+      "kind": "asyncError",
+      "handle": 4294967295,
+      "response": { "type": "text", "value": "fault" }
+    }
+  ],
+  "output": "4294967295\n0\n4\n1\n0\n1\n1\n\n0\n3\nfault\n1\nfault\n"
+}

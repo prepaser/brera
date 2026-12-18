@@ -1,0 +1,6 @@
+{
+  "builtin": "RAND",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nRANDOMIZE 1\nPRINTVL RAND(10, 20)\nRETURN\n",
+  "output": "17\n"
+}

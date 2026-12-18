@@ -1,0 +1,6 @@
+{
+  "builtin": "UNICODE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL UNICODE(0) == \"\"\nPRINTVL STRLENSU(UNICODE(10))\nPRINTVL UNICODE(159) == \"\"\nRETURN\n",
+  "output": "Warn: unicode-boundary.json at line :2: UNICODE: Passed control character(0x0)\n1\n1\nWarn: unicode-boundary.json at line :4: UNICODE: Passed control character(0x9F)\n1\n"
+}

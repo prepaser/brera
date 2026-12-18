@@ -1,0 +1,6 @@
+{
+  "builtin": "CONVERT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL CONVERT(-1, 16)\nRETURN\n",
+  "output": "ffffffffffffffff\n"
+}

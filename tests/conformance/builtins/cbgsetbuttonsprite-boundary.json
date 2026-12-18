@@ -1,0 +1,60 @@
+{
+  "builtin": "CBGSETBUTTONSPRITE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nCBGSETBUTTONSPRITE 16777215, \"\", \"\", -2147483648, 2147483647, -1\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "spriteCreated",
+      "name": "",
+      "response": {
+        "type": "integer",
+        "value": 0
+      }
+    },
+    {
+      "kind": "spriteCreated",
+      "name": "",
+      "response": {
+        "type": "integer",
+        "value": 0
+      }
+    },
+    {
+      "kind": "graphics",
+      "command": "cbgSetButtonSprite",
+      "arguments": [
+        {
+          "type": "int",
+          "value": 16777215
+        },
+        {
+          "type": "string",
+          "value": ""
+        },
+        {
+          "type": "string",
+          "value": ""
+        },
+        {
+          "type": "int",
+          "value": -2147483648
+        },
+        {
+          "type": "int",
+          "value": 2147483647
+        },
+        {
+          "type": "int",
+          "value": -1
+        }
+      ],
+      "response": {
+        "type": "integer",
+        "value": 1
+      },
+      "spriteIdentity": 0,
+      "selectedSpriteIdentity": 0
+    }
+  ],
+  "output": ""
+}

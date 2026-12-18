@@ -1,0 +1,6 @@
+{
+  "builtin": "MIN",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL MIN(-7, 4, 12, 3)\nRETURN\n",
+  "output": "-7\n"
+}

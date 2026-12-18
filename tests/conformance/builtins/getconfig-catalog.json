@@ -1,0 +1,14 @@
+{
+  "builtins": ["GETCONFIG", "GETCONFIGS"],
+  "kind": "normal",
+  "projectConfig": {
+    "runtimeValues": {
+      "WindowY": { "type": "int", "value": 720 },
+      "TextDrawingMode": { "type": "string", "value": "GRAPHICS" },
+      "CBReplaceTags": { "type": "string", "value": "<br>" },
+      "DebugWindowWidth": { "type": "int", "value": 640 }
+    }
+  },
+  "source": "@SYSTEM_TITLE\nPRINTVL GETCONFIG(\"Window height\")\nPRINTSL GETCONFIGS(\"描画インターフェース\")\nPRINTSL GETCONFIGS(\"Clipboard- Replace <> with this\")\nPRINTVL GETCONFIG(\"DebugWindowWidth\")\nPRINTVL GETCONFIG(\"Use mouse\")\nPRINTSL GETCONFIGS(\"Rikai- Dictionary Filename\")\nRETURN\n",
+  "output": "720\nGRAPHICS\n<br>\n640\n1\nEmuera-Rikai-edict.txt-eucjp\n"
+}

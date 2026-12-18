@@ -1,0 +1,6 @@
+{
+  "builtin": "EXISTVAR",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL EXISTVAR()\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

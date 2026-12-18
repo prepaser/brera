@@ -1,0 +1,6 @@
+{
+  "builtin": "REPLACE",
+  "kind": "boundary",
+  "source": "#DIMS ITEMS, 1\n@SYSTEM_TITLE\nITEMS:0 = \"X\"\nPRINTSL REPLACE(\"ab\", \"\", ITEMS, 1)\nPRINTSL REPLACE(\"unchanged\", \"[\", \"x\", 2)\nPRINTSL REPLACE(\"aba\", \"a\", \"$0$0\", 0)\nRETURN\n",
+  "output": "Xab\nunchanged\naabaa\n"
+}

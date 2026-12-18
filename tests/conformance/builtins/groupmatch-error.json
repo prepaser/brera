@@ -1,0 +1,6 @@
+{
+  "builtin": "GROUPMATCH",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GROUPMATCH(1, \"1\")\nRETURN\n",
+  "diagnostic": "E_BUILTIN_TYPE"
+}

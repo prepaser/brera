@@ -1,0 +1,6 @@
+{
+  "builtin": "TOOLTIP_SETDURATION",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTOOLTIP_SETDURATION -1\nRETURN\n",
+  "fault": "E_TOOLTIP_DURATION"
+}

@@ -1,0 +1,13 @@
+{
+  "builtin": "GETTEXTBOX",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL GETTEXTBOX()\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "textBox",
+      "command": "get",
+      "response": { "type": "error", "message": "unavailable" }
+    }
+  ],
+  "fault": "E_TEXTBOX_HOST"
+}

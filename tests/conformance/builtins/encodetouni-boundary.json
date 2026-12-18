@@ -1,0 +1,6 @@
+{
+  "builtin": "ENCODETOUNI",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL ENCODETOUNI(\"\")\nENCODETOUNI\nPRINTVL RESULT:0\nRETURN\n",
+  "output": "-1\n0\n"
+}

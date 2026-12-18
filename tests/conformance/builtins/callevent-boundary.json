@@ -1,0 +1,6 @@
+{
+  "builtin": "CALLEVENT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nRESULT = 9\nCALLEVENT MISSING\nCALLEVENT COM\nPRINTVL RESULT\nCALLEVENT EVENTCOM\nPRINTL done\nRETURN\n@EVENTCOM\nPRINTL event\nRETURN\n",
+  "output": "9\nevent\ndone\n"
+}

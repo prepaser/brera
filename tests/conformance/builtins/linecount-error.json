@@ -1,0 +1,6 @@
+{
+  "builtin": "LINECOUNT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL LINECOUNT(1)\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

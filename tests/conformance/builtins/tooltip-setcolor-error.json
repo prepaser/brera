@@ -1,0 +1,6 @@
+{
+  "builtin": "TOOLTIP_SETCOLOR",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTOOLTIP_SETCOLOR -1, 0\nRETURN\n",
+  "fault": "E_TOOLTIP_COLOR"
+}

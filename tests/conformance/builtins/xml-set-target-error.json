@@ -1,0 +1,6 @@
+{
+  "builtin": "XML_SET",
+  "kind": "error",
+  "source": "#DIMS XML = \"<root />\"\n@SYSTEM_TITLE\nPRINTVL XML_SET(XML, \"/root\", \"x\")\nRETURN\n",
+  "fault": "E_XML_SET_TARGET"
+}

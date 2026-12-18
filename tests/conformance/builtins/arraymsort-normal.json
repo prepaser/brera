@@ -1,0 +1,7 @@
+{
+  "builtin": "ARRAYMSORT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\n#DIM KEY, 4\n#DIM VALUES, 4\n#DIM MATRIX, 4, 2\nKEY:0 = 3\nKEY:1 = 1\nKEY:2 = 2\nVALUES:0 = 30\nVALUES:1 = 10\nVALUES:2 = 20\nMATRIX:0:0 = 30\nMATRIX:0:1 = 31\nMATRIX:1:0 = 10\nMATRIX:1:1 = 11\nMATRIX:2:0 = 20\nMATRIX:2:1 = 21\nPRINTVL ARRAYMSORT(KEY, VALUES, MATRIX)\nPRINTFORML {KEY:0},{KEY:1},{KEY:2},{KEY:3}\nPRINTFORML {VALUES:0},{VALUES:1},{VALUES:2},{VALUES:3}\nPRINTFORML {MATRIX:0:0},{MATRIX:0:1},{MATRIX:1:0},{MATRIX:1:1},{MATRIX:2:0},{MATRIX:2:1}\n#DIMS LABELS, 4\nLABELS:0 = \"b\"\nLABELS:1 = \"a\"\nLABELS:3 = \"tail\"\nPRINTVL ARRAYMSORT(LABELS)\nPRINTFORML [{LABELS:0}][{LABELS:1}][{LABELS:2}][{LABELS:3}]\nRETURN\n",
+  "approximations": [{ "builtin": "ARRAYMSORT", "reason": "icu-root-collation", "count": 1 }],
+  "output": "1\n1,2,3,0\n10,20,30,0\n10,11,20,21,30,31\n1\n[a][b][][tail]\n"
+}

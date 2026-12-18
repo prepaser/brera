@@ -1,0 +1,6 @@
+{
+  "builtin": "LOADVAR",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nLOADVAR \"\"\nRETURN\n",
+  "fault": "E_EMUEE_NOT_IMPLEMENTED"
+}

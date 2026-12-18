@@ -1,0 +1,6 @@
+{
+  "builtin": "HTML_ESCAPE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL HTML_ESCAPE(\"A&B<C>D'E\\\"F\")\nRETURN\n",
+  "output": "A&amp;B&lt;C&gt;D&apos;E&quot;F\n"
+}

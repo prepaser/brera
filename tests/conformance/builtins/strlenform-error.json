@@ -1,0 +1,6 @@
+{
+  "builtin": "STRLENFORM",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSTRLENFORM {VALUE\nRETURN\n",
+  "diagnostic": "E_FORM_UNCLOSED"
+}

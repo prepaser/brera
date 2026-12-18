@@ -1,0 +1,18 @@
+{
+  "builtins": [
+    "GETVAR",
+    "GETVARS",
+    "SETVAR"
+  ],
+  "kind": "normal",
+  "indexNames": [
+    {
+      "variable": "A",
+      "dimension": 0,
+      "name": "PICK",
+      "index": 2
+    }
+  ],
+  "source": "#DIM A, 3\n#DIMS S, 2\n#DIM CHARADATA CS, 2\n@SYSTEM_TITLE\nI = 1\nA:0 = 3\nA:1 = 5\nA:2 = 8\nS:0 = \"old\"\nS:1 = \"text\"\nPRINTVL GETVAR(\"A:I\")\nPRINTVL GETVAR(\"A:PICK\")\nPRINTVL GETVAR(\"A:(ABS(-1))\")\nPRINTSL GETVARS(\"S:1\")\nPRINTVL SETVAR(\"A:2\", 13)\nPRINTVL A:2\nPRINTVL SETVAR(\"S:0\", \"new\")\nPRINTSL GETVARS(\"S:0\")\nADDVOIDCHARA\nADDVOIDCHARA\nTARGET = 1\nCFLAG:0:2 = 10\nCFLAG:1:2 = 20\nCS:0:1 = 30\nCS:1:1 = 40\nPRINTVL GETVAR(\"CFLAG:2\")\nPRINTVL GETVAR(\"CFLAG:0:2\")\nPRINTVL GETVAR(\"CS:1\")\nPRINTVL SETVAR(\"CS:0:1\", 35)\nPRINTVL GETVAR(\"CS:0:1\")\nCALL LOCAL_TEST\nRETURN\n@LOCAL_TEST\n#DIM L, 2\nL:1 = 31\nPRINTVL GETVAR(\"L:1\")\nPRINTVL SETVAR(\"L:0\", 32)\nPRINTVL L:0\nRETURN\n",
+  "output": "5\n8\n5\ntext\n1\n13\n1\nnew\n20\n10\n40\n1\n35\n31\n1\n32\n"
+}

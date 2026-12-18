@@ -1,0 +1,1 @@
+{"builtin":"CBGREMOVERANGE","kind":"normal","source":"@SYSTEM_TITLE\nPRINTVL CBGREMOVERANGE(-5, 7)\nRETURN\n","hosts":[{"kind":"graphics","command":"cbgRemoveRange","arguments":[{"type":"int","value":-5},{"type":"int","value":7}],"response":{"type":"integer","value":1}}],"output":"1\n"}

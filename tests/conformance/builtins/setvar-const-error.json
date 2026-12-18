@@ -1,0 +1,8 @@
+{
+  "builtins": [
+    "SETVAR"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL SETVAR(\"CHARANUM\", 1)\nRETURN\n",
+  "fault": "E_CONST_WRITE"
+}

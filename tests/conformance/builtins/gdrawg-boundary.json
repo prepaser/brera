@@ -1,0 +1,76 @@
+{
+  "builtin": "GDRAWG",
+  "kind": "boundary",
+  "source": "#DIM CM, 6, 6\n@SYSTEM_TITLE\nPRINTVL GDRAWG(1, 2, 0, 0, -1, -1, 0, 0, 1, 1, CM:1:1)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 1
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 2
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "drawGraphics",
+    "arguments": [
+      { "type": "int", "value": 1 },
+      { "type": "int", "value": 2 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": -1 },
+      { "type": "int", "value": -1 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 1 },
+      { "type": "int", "value": 1 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 },
+      { "type": "int", "value": 0 }
+    ],
+    "response": { "type": "integer", "value": 0 }
+  }],
+  "output": "0\n"
+}

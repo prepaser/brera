@@ -1,0 +1,9 @@
+{
+  "builtins": ["SETFONT", "GETFONT", "FONTBOLD", "FONTITALIC", "FONTREGULAR", "FONTSTYLE"],
+  "kind": "normal",
+  "projectConfig": {
+    "fontName": "Test Default"
+  },
+  "source": "@SYSTEM_TITLE\nPRINTSL GETFONT()\nSETFONT \"Alt Mono\"\nPRINTSL GETFONT()\nFONTBOLD\nFONTITALIC\nPRINTVL GETSTYLE()\nFONTREGULAR\nPRINTVL GETSTYLE()\nFONTSTYLE 12\nPRINTVL GETSTYLE()\nSETFONT \"\"\nPRINTSL GETFONT()\nRETURN\n",
+  "output": "Test Default\nAlt Mono\n3\n0\n12\nTest Default\n"
+}

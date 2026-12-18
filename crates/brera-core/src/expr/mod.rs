@@ -1,0 +1,50 @@
+use brera_model::VariableId;
+use foldhash::HashMap;
+
+pub type ResolvedIndexNames = HashMap<(VariableId, usize), HashMap<String, i64>>;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ExprBindingOptions {
+    pub ignore_case: bool,
+    pub function_ignore_case: bool,
+    pub allow_full_space: bool,
+    pub system_no_target: bool,
+    pub compat_rand: bool,
+    pub translations_enabled: bool,
+    pub expand_triple_symbols: bool,
+}
+
+impl Default for ExprBindingOptions {
+    fn default() -> Self {
+        Self {
+            ignore_case: true,
+            function_ignore_case: true,
+            allow_full_space: true,
+            system_no_target: false,
+            compat_rand: false,
+            translations_enabled: false,
+            expand_triple_symbols: true,
+        }
+    }
+}
+
+mod compiler;
+mod lexer;
+
+pub(crate) use lexer::lexically_valid_fragment;
+
+pub use brera_model::{
+    ArrayAggregate, ArrayAggregateExpr, ArrayCountExpr, ArrayFindExpr, ArrayMultiSortExExpr,
+    ArrayPredicate, BinaryOp, BinaryRightFirstExpr, BuiltinColorMatrixExpr, BuiltinExpr,
+    CharacterFindExpr, DataTableColumnNamesExpr, DataTableRowPairsExpr, DataTableRowRemoveExpr,
+    DataTableRowWriteExpr, DataTableSelectExpr, DataTableToXmlExpr, DynamicMethodExpr,
+    DynamicVarSetExpr, DynamicVariableExpr, DynamicVariableOperation, EnumerateFilesExpr,
+    EnumerateNamesExpr, ExprOp, FormatExpr, FunctionExpr, GetNumExpr, IndexedExpr, MapGetKeysExpr,
+    MutateExpr, NameMatch, NameRegistry, RegexMatchExpr, ReplaceExpr, StringJoinExpr, TernaryExpr,
+    UnaryOp, XmlAddExpr, XmlGetExpr, XmlRemoveExpr, XmlReplaceExpr, XmlSetExpr,
+    visit_builtin_calls, visit_function_calls,
+};
+
+pub(crate) use brera_model::__internal::visit_variable_references;
+pub use brera_model::ExprCode;
+pub use compiler::ExprCompiler;

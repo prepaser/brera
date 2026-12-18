@@ -1,0 +1,21 @@
+{
+  "builtin": "GSETPEN",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GSETPEN(7, 0, 0)\nRETURN\n",
+  "hosts": [{
+  "kind": "graphics",
+  "command": "created",
+  "arguments": [
+    {
+      "type": "int",
+      "value": 7
+    }
+  ],
+  "response": {
+    "type": "integer",
+    "value": 1
+  }
+},
+  { "kind": "graphics", "command": "setPen", "response": { "type": "integer", "value": 0 } }],
+  "output": "0\n"
+}

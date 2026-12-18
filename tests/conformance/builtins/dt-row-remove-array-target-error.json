@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_ROW_REMOVE",
+  "kind": "error",
+  "source": "#DIMS IDS, 2\n@SYSTEM_TITLE\nPRINTVL DT_ROW_REMOVE(\"db\", IDS, 2)\nRETURN\n",
+  "diagnostic": "E_DT_ROW_REMOVE_TARGET"
+}

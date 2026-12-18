@@ -1,0 +1,12 @@
+{
+  "builtin": "ISACTIVE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL ISACTIVE()\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "activeState",
+      "response": { "type": "error", "message": "focus unavailable" }
+    }
+  ],
+  "fault": "E_HOST_REQUEST"
+}

@@ -1,0 +1,25 @@
+{
+  "builtin": "FIND_VARDATA",
+  "kind": "boundary",
+  "initialVariables": [
+    { "name": "RESULTS", "dimensions": [1] }
+  ],
+  "source": "@SYSTEM_TITLE\nRESULTS:0 = \"old\"\nLOCAL = FIND_VARDATA()\nPRINTVL LOCAL\nPRINTSL RESULTS:0\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "listFiles",
+      "path": "dat",
+      "recursive": false,
+      "response": {
+        "type": "paths",
+        "paths": [
+          "dat/var_.dat",
+          "dat/VAR_first.DAT",
+          "dat/var_二.dat",
+          "dat/not_variable.dat"
+        ]
+      }
+    }
+  ],
+  "output": "2\nfirst\n"
+}

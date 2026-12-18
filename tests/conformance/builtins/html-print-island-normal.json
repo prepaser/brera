@@ -1,0 +1,1 @@
+{"builtin":"HTML_PRINT_ISLAND","kind":"normal","source":"@SYSTEM_TITLE\nHTML_PRINT_ISLAND \"<b>A</b><button value='7'>B</button>\"\nRETURN\n","output":"","islandOutput":"AB\n"}

@@ -1,0 +1,6 @@
+{
+  "builtin": "GOTOFORM",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nGOTOFORM $mixed(123)\nPRINTL wrong\n$MIXED\nPRINTL reached\nRETURN\n",
+  "output": "reached\n"
+}

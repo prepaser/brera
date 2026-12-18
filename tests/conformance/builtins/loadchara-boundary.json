@@ -1,0 +1,38 @@
+{
+  "builtin": "LOADCHARA",
+  "kind": "boundary",
+  "initialVariables": [
+    { "name": "GAMEBASE_GAMECODE", "value": { "type": "int", "value": 42 } }
+  ],
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nLOADCHARA \"wrong\"\nPRINTFORML {RESULT}:{CHARANUM}\nLOADCHARA \"missing\"\nPRINTVL RESULT\nLOADCHARA \"broken\"\nPRINTVL RESULT\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "readDataFile",
+      "path": "dat/chara_wrong.dat",
+      "fileType": 3,
+      "response": {
+        "type": "saveData",
+        "document": {
+          "code": 99,
+          "version": 0,
+          "description": "",
+          "characters": [[]],
+          "variables": []
+        }
+      }
+    },
+    {
+      "kind": "readDataFile",
+      "path": "dat/chara_missing.dat",
+      "fileType": 3,
+      "response": { "type": "saveData", "document": null }
+    },
+    {
+      "kind": "readDataFile",
+      "path": "dat/chara_broken.dat",
+      "fileType": 3,
+      "response": { "type": "error", "message": "invalid character data" }
+    }
+  ],
+  "output": "0:1\n0\n0\n"
+}

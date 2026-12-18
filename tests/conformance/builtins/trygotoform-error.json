@@ -1,0 +1,6 @@
+{
+  "builtin": "TRYGOTOFORM",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTRYGOTOFORM\nRETURN\n",
+  "diagnostic": "E_GOTO_LABEL"
+}

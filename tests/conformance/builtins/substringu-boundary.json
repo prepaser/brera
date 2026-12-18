@@ -1,0 +1,6 @@
+{
+  "builtin": "SUBSTRINGU",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL SUBSTRINGU(\"A😀한\", -5, -1)\nPRINTSL SUBSTRINGU(\"A😀한\", 4, 1)\nPRINTSL SUBSTRINGU(\"A😀한\", 0, 0)\nRETURN\n",
+  "output": "A😀한\n\n\n"
+}

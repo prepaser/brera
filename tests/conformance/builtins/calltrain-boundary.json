@@ -1,0 +1,6 @@
+{
+  "builtin": "CALLTRAIN",
+  "kind": "boundary",
+  "source": "#DIM SELECTCOM, 2\n@SYSTEM_TITLE\nCALLTRAIN 0\nSTOPCALLTRAIN\nPRINTL resumed\nRETURN\n@CALLTRAINEND\nPRINTL empty-end\nRETURN\n",
+  "output": "empty-end\nresumed\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "GDRAWSPRITE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nGDRAWSPRITE 7, \"face\", 0\nRETURN\n",
+  "diagnostic": "E_GRAPHICS_ARGS"
+}

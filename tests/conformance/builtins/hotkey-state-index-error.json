@@ -1,0 +1,6 @@
+{
+  "builtin": "HOTKEY_STATE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nRESULT = HOTKEY_STATE_INIT(1)\nPRINTVL HOTKEY_STATE(1, 1)\nRETURN\n",
+  "fault": "E_HOTKEY_INDEX"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "SPLIT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\n#DIMS PARTS, 5\nCOUNT = -1\nSPLIT \"a,,b,\", \",\", PARTS, COUNT\nPRINTVL COUNT\nPRINTFORML [{PARTS:0}][{PARTS:1}][{PARTS:2}][{PARTS:3}][{PARTS:4}]\nRETURN\n",
+  "output": "4\n[a][][b][][]\n"
+}

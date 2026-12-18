@@ -1,0 +1,17 @@
+{
+  "builtin": "ISDEFINED",
+  "kind": "normal",
+  "sources": [
+    {
+      "path": "ERB/DEFINES.ERH",
+      "text": "#DEFINE ENABLED\n#DEFINE VALUE 42\n",
+      "layer": 0
+    },
+    {
+      "path": "ERB/MAIN.ERB",
+      "text": "@SYSTEM_TITLE\nPRINTVL ISDEFINED(\"ENABLED\")\nPRINTVL ISDEFINED(\"MISSING\")\nRETURN\n",
+      "layer": 0
+    }
+  ],
+  "output": "1\n0\n"
+}

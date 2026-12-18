@@ -1,0 +1,6 @@
+{
+  "builtin": "STRJOIN",
+  "kind": "normal",
+  "source": "#DIMS PARTS, 5\n@SYSTEM_TITLE\nPARTS:0 = \"a\"\nPARTS:1 = \"\"\nPARTS:2 = \"c\"\nPARTS:3 = \"d\"\nPARTS:4 = \"e\"\nPRINTFORML [{STRJOIN(PARTS)}]\nPRINTFORML [{STRJOIN(PARTS, \"|\", 1, 3)}]\nRETURN\n",
+  "output": "[a,,c,d,e]\n[|c|d]\n"
+}

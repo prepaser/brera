@@ -1,0 +1,6 @@
+{
+  "builtin": "CALLF",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nCALLF STATEMENT\nRETURN\n@STATEMENT\nRETURN\n",
+  "diagnostic": "E_CALLF_TARGET"
+}

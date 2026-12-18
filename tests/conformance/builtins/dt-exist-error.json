@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_EXIST",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL DT_EXIST(1)\nRETURN\n",
+  "diagnostic": "E_BUILTIN_TYPE"
+}

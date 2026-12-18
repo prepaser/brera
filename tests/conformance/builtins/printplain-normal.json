@@ -1,0 +1,18 @@
+{
+  "builtins": ["PRINTPLAIN", "PRINTPLAINFORM"],
+  "kind": "normal",
+  "source": "#DIM N = 2\n@SYSTEM_TITLE\nPRINTL [1] automatic\nBINPUT 9\nCLEARLINE 1\nPRINTPLAIN [2] plain\nPRINTPLAINFORM value={N}\nBINPUT 8\nPRINTVL RESULT\nRETURN\n",
+  "inputs": [
+    {
+      "value": 1,
+      "expect": {
+        "kind": "integer",
+        "one": false,
+        "canClick": false,
+        "acceptButtons": true,
+        "acceptInput": true
+      }
+    }
+  ],
+  "output": "[1] automatic\n[2] plainvalue=2\n8\n"
+}

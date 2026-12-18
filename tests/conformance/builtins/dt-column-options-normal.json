@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_COLUMN_OPTIONS",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_COLUMN_ADD(\"db\", \"age\", \"int16\", 0)\nRESULT = DT_COLUMN_ADD(\"db\", \"name\", \"string\", 0)\nRESULT = 77\nDT_COLUMN_OPTIONS \"db\", \"age\", DEFAULT, 50000\nDT_COLUMN_OPTIONS \"db\", \"name\", DEFAULT, \"first\", DEFAULT, \"final\"\nPRINTVL RESULT\nPRINTVL DT_ROW_ADD(\"db\")\nPRINTVL DT_CELL_GET(\"db\", 0, \"age\")\nPRINTSL DT_CELL_GETS(\"db\", 0, \"name\")\nRETURN\n",
+  "output": "77\n1\n32767\nfinal\n"
+}

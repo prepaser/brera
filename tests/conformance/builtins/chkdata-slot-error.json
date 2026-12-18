@@ -1,0 +1,6 @@
+{
+  "builtin": "CHKDATA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nLOCAL = CHKDATA(-1)\nRETURN\n",
+  "fault": "E_CHKDATA_SLOT"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "RESET_STAIN",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nRESET_STAIN 0\nRETURN\n",
+  "fault": "E_CHARACTER_RANGE"
+}

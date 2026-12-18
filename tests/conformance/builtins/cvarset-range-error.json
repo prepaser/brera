@@ -1,0 +1,8 @@
+{
+  "builtins": [
+    "CVARSET"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nCVARSET CFLAG, 0, 1, 1\nRETURN\n",
+  "fault": "E_CVARSET_START"
+}

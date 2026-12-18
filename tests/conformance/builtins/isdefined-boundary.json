@@ -1,0 +1,17 @@
+{
+  "builtin": "ISDEFINED",
+  "kind": "boundary",
+  "sources": [
+    {
+      "path": "ERB/DEFINES.ERH",
+      "text": "#DEFINE EMPTY\n#DEFINE MIXED_CASE 1\n",
+      "layer": 0
+    },
+    {
+      "path": "ERB/MAIN.ERB",
+      "text": "@SYSTEM_TITLE\nPRINTVL ISDEFINED(\"empty\")\nPRINTVL ISDEFINED(\"mixed_case\")\nPRINTVL ISDEFINED(\"\")\nRETURN\n",
+      "layer": 0
+    }
+  ],
+  "output": "1\n1\n0\n"
+}

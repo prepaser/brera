@@ -1,0 +1,14 @@
+{
+  "builtin": "SAVEGLOBAL",
+  "kind": "boundary",
+  "source": "#DIMS GLOBAL SAVEDATA GLOBAL_LABEL, 2 = \"alpha\", \"beta\"\n@SYSTEM_TITLE\nSAVEGLOBAL\nPRINTL saved strings\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "writeDataFile",
+      "path": "global.sav",
+      "fileType": 1,
+      "variable": "GLOBAL_LABEL"
+    }
+  ],
+  "output": "saved strings\n"
+}

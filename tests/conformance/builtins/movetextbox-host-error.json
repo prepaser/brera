@@ -1,0 +1,15 @@
+{
+  "builtin": "MOVETEXTBOX",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL MOVETEXTBOX(1, 2, 3)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "textBoxPosition",
+      "x": 1,
+      "y": 2,
+      "width": 3,
+      "response": { "type": "error", "message": "unavailable" }
+    }
+  ],
+  "fault": "E_TEXTBOX_HOST"
+}

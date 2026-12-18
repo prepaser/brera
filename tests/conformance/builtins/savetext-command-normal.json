@@ -1,0 +1,14 @@
+{
+  "builtin": "SAVETEXT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nSAVETEXT \"hello\", 2\nPRINTVL RESULT\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "writeFile",
+      "path": "txt02.txt",
+      "data": "hello",
+      "encoding": "utf8Bom"
+    }
+  ],
+  "output": "1\n"
+}

@@ -1,0 +1,21 @@
+{
+  "builtin": "GGETCOLOR",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GGETCOLOR(7, -1, 0)\nRETURN\n",
+  "hosts": [{
+  "kind": "graphics",
+  "command": "created",
+  "arguments": [
+    {
+      "type": "int",
+      "value": 7
+    }
+  ],
+  "response": {
+    "type": "integer",
+    "value": 1
+  }
+},
+  { "kind": "graphics", "command": "getColor", "response": { "type": "integer", "value": -1 } }],
+  "output": "-1\n"
+}

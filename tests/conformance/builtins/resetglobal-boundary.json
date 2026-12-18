@@ -1,0 +1,6 @@
+{
+  "builtin": "RESETGLOBAL",
+  "kind": "boundary",
+  "source": "#DIM GLOBAL G, 1 = 91\n#DIM KEEP, 1\n@SYSTEM_TITLE\nG:0 = 5\nKEEP:0 = 8\nADDVOIDCHARA\nNAME:0 = \"kept\"\nRESETGLOBAL\nRESETGLOBAL\nPRINTVL G:0\nPRINTVL KEEP:0\nPRINTVL CHARANUM\nPRINTSL NAME:0\nRETURN\n",
+  "output": "91\n8\n1\nkept\n"
+}

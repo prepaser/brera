@@ -1,0 +1,38 @@
+{
+  "builtin": "LOADGLOBAL",
+  "kind": "boundary",
+  "extendedData": {
+    "saveMaps": [],
+    "globalMaps": [],
+    "staticMaps": [],
+    "saveXmls": [],
+    "globalXmls": ["broken"],
+    "staticXmls": [],
+    "saveDataTables": [],
+    "globalDataTables": [],
+    "staticDataTables": []
+  },
+  "source": "@SYSTEM_TITLE\nLOADGLOBAL\nPRINTVL RESULT\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "readGlobalData",
+      "path": "global.sav",
+      "response": {
+        "type": "saveData",
+        "document": {
+          "code": 0,
+          "version": 0,
+          "description": "",
+          "characters": [],
+          "variables": [
+            {
+              "key": "broken",
+              "value": { "type": "xml", "value": "<broken" }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "output": "0\n"
+}

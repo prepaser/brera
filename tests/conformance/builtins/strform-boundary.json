@@ -1,0 +1,6 @@
+{
+  "builtin": "STRFORM",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL STRFORM(\"\")\nPRINTSL VALUE()\nRETURN\n@VALUE()\n#FUNCTIONS\n#DIM LOCAL\nLOCAL = 4\nRETURNF STRFORM(\"value={LOCAL}/{NESTED()}/%%\")\n@NESTED()\n#FUNCTION\nRETURNF 7\n",
+  "output": "\nvalue=4/7/%\n"
+}

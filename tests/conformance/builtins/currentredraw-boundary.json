@@ -1,0 +1,6 @@
+{
+  "builtin": "CURRENTREDRAW",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nREDRAW 1\nPRINTVL CURRENTREDRAW()\nREDRAW 0\nPRINTVL CURRENTREDRAW()\nRETURN\n",
+  "output": "1\n0\n"
+}

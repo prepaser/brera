@@ -1,0 +1,6 @@
+{
+  "builtin": "STRFORM",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\n#DIM MONEY\n#DIMS TEMPLATE\nMONEY = 1000\nTEMPLATE = \"Gold: {MONEY}\"\nPRINTSL STRFORM(TEMPLATE)\nRETURN\n",
+  "output": "Gold: 1000\n"
+}

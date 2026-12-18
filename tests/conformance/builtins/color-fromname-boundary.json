@@ -1,0 +1,6 @@
+{
+  "builtin": "COLOR_FROMNAME",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL COLOR_FROMNAME(\"Black\")\nPRINTVL COLOR_FROMNAME(\"White\")\nPRINTVL COLOR_FROMNAME(\"RebeccaPurple\")\nPRINTVL COLOR_FROMNAME(\"\")\nRETURN\n",
+  "output": "0\n16777215\n-1\n-1\n"
+}

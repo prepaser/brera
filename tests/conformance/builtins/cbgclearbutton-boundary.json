@@ -1,0 +1,1 @@
+{"builtin":"CBGCLEARBUTTON","kind":"boundary","source":"@SYSTEM_TITLE\nCBGCLEARBUTTON\nRETURN\n","hosts":[{"kind":"graphics","command":"cbgClearButton","arguments":[],"response":{"type":"integer","value":1}}],"output":""}

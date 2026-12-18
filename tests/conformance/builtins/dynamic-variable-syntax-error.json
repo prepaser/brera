@@ -1,0 +1,12 @@
+{
+  "builtins": [
+    "GETVAR"
+  ],
+  "kind": "error",
+  "source": "#DIM A, 1\n@SYSTEM_TITLE\nPRINTVL GETVAR(\"A:(\")\nRETURN\n",
+  "fault": "E_DYNAMIC_VARIABLE_SYNTAX",
+  "relatedBuiltins": [
+    "GETVARS",
+    "SETVAR"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "builtin": "DELDATA",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nDELDATA 1\nPRINTL done\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "deleteFile",
+      "path": "save01.sav"
+    }
+  ],
+  "output": "done\n"
+}

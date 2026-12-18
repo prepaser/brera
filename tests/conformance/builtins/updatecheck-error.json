@@ -1,0 +1,6 @@
+{
+  "builtin": "UPDATECHECK",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nUPDATECHECK 1\nRETURN\n",
+  "diagnostic": "E_UPDATECHECK_ARGS"
+}

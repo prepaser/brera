@@ -1,0 +1,6 @@
+{
+  "builtin": "INITRAND",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nRANDDATA:624 = 625\nINITRAND\nRETURN\n",
+  "fault": "E_RANDDATA_STATE"
+}

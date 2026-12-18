@@ -1,0 +1,6 @@
+{
+  "builtin": "SWAP",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\n#DIM ITEMS, 3\nITEMS:0 = 10\nITEMS:1 = 20\nITEMS:2 = 30\nSWAP ITEMS:0, ITEMS:2\nSWAP ITEMS:1, ITEMS:1\nPRINTFORML {ITEMS:0},{ITEMS:1},{ITEMS:2}\nRETURN\n",
+  "output": "30,20,10\n"
+}

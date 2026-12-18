@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_COLUMN_OPTIONS",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_COLUMN_ADD(\"db\", \"age\", \"int16\")\nDT_COLUMN_OPTIONS \"db\", \"age\", DEFAULT, \"wrong\"\nRETURN\n",
+  "fault": "E_DT_VALUE_TYPE"
+}

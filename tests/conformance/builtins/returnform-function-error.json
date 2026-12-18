@@ -1,0 +1,7 @@
+{
+  "builtin": "RETURNFORM",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nCALL BROKEN\nRETURN\n@BROKEN()\n#FUNCTION\nRETURNFORM 99\nRETURNF 7\n",
+  "diagnosticFunction": "BROKEN",
+  "diagnostic": "E_RETURNFORM_KIND"
+}

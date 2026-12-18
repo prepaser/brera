@@ -1,0 +1,105 @@
+{
+  "builtins": [
+    "PRINT",
+    "PRINTFORM",
+    "PRINTFORMKL",
+    "PRINTFORMN",
+    "PRINTFORMSKL",
+    "PRINTFORMSL",
+    "PRINTKL",
+    "PRINTL",
+    "PRINTN",
+    "PRINTS",
+    "PRINTSKL",
+    "PRINTSL",
+    "PRINTSW",
+    "PRINTV",
+    "PRINTVKL",
+    "PRINTVL",
+    "PRINTW"
+  ],
+  "kind": "normal",
+  "source": "#DIM NUMBER = 7\n#DIMS TEXT = \"かな\"\n#DIMS TEMPLATE = \"dynamic={NUMBER}\"\n#DIMS K_TEMPLATE = \"かな={NUMBER}\"\n@SYSTEM_TITLE\nPRINT raw:\nPRINTVL NUMBER\nPRINTV NUMBER, \":\", TEXT\nPRINTL\nPRINTS TEXT\nPRINTSL TEXT\nPRINTFORM value={NUMBER}:\nPRINTFORMSL TEMPLATE\nFORCEKANA 1\nPRINTKL かな\nPRINTSKL TEXT\nPRINTVKL NUMBER\nPRINTFORMKL %TEXT%\nPRINTFORMSKL K_TEMPLATE\nPRINTW wait-line\nPRINTN wait-open:\nPRINTSW TEXT\nPRINTFORMN wait-form={NUMBER}:\nRETURN\n",
+  "inputs": [
+    {
+      "value": "",
+      "expect": {
+        "kind": "enterKey",
+        "one": true,
+        "timeoutMs": null,
+        "canClick": true,
+        "acceptButtons": false,
+        "acceptInput": true
+      }
+    },
+    {
+      "value": "",
+      "expect": {
+        "kind": "enterKey",
+        "one": true,
+        "timeoutMs": null,
+        "canClick": true,
+        "acceptButtons": false,
+        "acceptInput": true
+      }
+    },
+    {
+      "value": "",
+      "expect": {
+        "kind": "enterKey",
+        "one": true,
+        "timeoutMs": null,
+        "canClick": true,
+        "acceptButtons": false,
+        "acceptInput": true
+      }
+    },
+    {
+      "value": "",
+      "expect": {
+        "kind": "enterKey",
+        "one": true,
+        "timeoutMs": null,
+        "canClick": true,
+        "acceptButtons": false,
+        "acceptInput": true
+      }
+    }
+  ],
+  "output": "raw:7\n7:かな\nかなかな\nvalue=7:dynamic=7\nカナ\nカナ\n7\nカナ\nカナ=7\nwait-line\nwait-open:かな\nwait-form=7:",
+  "relatedBuiltins": [
+    "PRINTD",
+    "PRINTDL",
+    "PRINTDW",
+    "PRINTFORMD",
+    "PRINTFORMDL",
+    "PRINTFORMDW",
+    "PRINTFORMK",
+    "PRINTFORMKW",
+    "PRINTFORML",
+    "PRINTFORMS",
+    "PRINTFORMSD",
+    "PRINTFORMSDL",
+    "PRINTFORMSDW",
+    "PRINTFORMSK",
+    "PRINTFORMSKW",
+    "PRINTFORMSN",
+    "PRINTFORMSW",
+    "PRINTFORMW",
+    "PRINTK",
+    "PRINTKW",
+    "PRINTSD",
+    "PRINTSDL",
+    "PRINTSDW",
+    "PRINTSK",
+    "PRINTSKW",
+    "PRINTSN",
+    "PRINTVD",
+    "PRINTVDL",
+    "PRINTVDW",
+    "PRINTVK",
+    "PRINTVKW",
+    "PRINTVN",
+    "PRINTVW"
+  ]
+}

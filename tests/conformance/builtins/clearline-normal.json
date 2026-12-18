@@ -1,0 +1,9 @@
+{
+  "builtin": "CLEARLINE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTL old\nCLEARLINE 1\nPRINTL kept\nRETURN\n",
+  "output": "old\nkept\n",
+  "controlOps": [
+    { "op": "clear", "lines": 1 }
+  ]
+}

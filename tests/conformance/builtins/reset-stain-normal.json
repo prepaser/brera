@@ -1,0 +1,13 @@
+{
+  "builtin": "RESET_STAIN",
+  "kind": "normal",
+  "projectConfig": {
+    "stainDefault": [
+      0,
+      1,
+      2
+    ]
+  },
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nSTAIN:0:0 = 9\nSTAIN:0:1 = 9\nSTAIN:0:2 = 9\nRESET_STAIN 0\nPRINTVL STAIN:0:0\nPRINTVL STAIN:0:1\nPRINTVL STAIN:0:2\nRETURN\n",
+  "output": "0\n1\n2\n"
+}

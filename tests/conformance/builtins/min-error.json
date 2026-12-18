@@ -1,0 +1,6 @@
+{
+  "builtin": "MIN",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL MIN()\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

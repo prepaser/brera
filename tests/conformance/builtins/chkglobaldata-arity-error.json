@@ -1,0 +1,6 @@
+{
+  "builtin": "CHKGLOBALDATA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nLOCAL = CHKGLOBALDATA()\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

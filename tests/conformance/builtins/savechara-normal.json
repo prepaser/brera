@@ -1,0 +1,15 @@
+{
+  "builtin": "SAVECHARA",
+  "kind": "normal",
+  "source": "#DIM CHARADATA CHARA_VALUE\n@SYSTEM_TITLE\nADDVOIDCHARA\nCHARA_VALUE:0:0 = 7\nSAVECHARA \"solo\", \"one\", 0\nPRINTL saved\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "writeDataFile",
+      "path": "dat/chara_solo.dat",
+      "fileType": 3,
+      "characterCount": 1,
+      "characterVariable": "CHARA_VALUE"
+    }
+  ],
+  "output": "saved\n"
+}

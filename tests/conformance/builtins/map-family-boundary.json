@@ -1,0 +1,24 @@
+{
+  "builtins": [
+    "MAP_CREATE",
+    "MAP_EXIST",
+    "MAP_GET",
+    "MAP_HAS",
+    "MAP_SET",
+    "MAP_REMOVE",
+    "MAP_SIZE",
+    "MAP_CLEAR"
+  ],
+  "kind": "boundary",
+  "extendedData": {
+    "saveMaps": [
+      "Case",
+      "case"
+    ]
+  },
+  "source": "@SYSTEM_TITLE\nPRINTFORML [{MAP_GET(\"missing\", \"key\")}]\nPRINTVL MAP_HAS(\"missing\", \"key\")\nPRINTVL MAP_SET(\"missing\", \"key\", \"value\")\nPRINTVL MAP_REMOVE(\"missing\", \"key\")\nPRINTVL MAP_SIZE(\"missing\")\nPRINTVL MAP_CLEAR(\"missing\")\nRESULT = MAP_CREATE(\"Case\")\nRESULT = MAP_CREATE(\"case\")\nRESULT = MAP_SET(\"Case\", \"Key\", \"upper\")\nRESULT = MAP_SET(\"Case\", \"key\", \"lower\")\nPRINTVL MAP_SIZE(\"Case\")\nPRINTSL MAP_GET(\"Case\", \"Key\")\nPRINTSL MAP_GET(\"Case\", \"key\")\nRESETDATA\nPRINTVL MAP_EXIST(\"Case\")\nPRINTVL MAP_EXIST(\"case\")\nRETURN\n",
+  "output": "[]\n-1\n-1\n-1\n-1\n-1\n2\nupper\nlower\n1\n1\n",
+  "relatedBuiltins": [
+    "MAP_RELEASE"
+  ]
+}

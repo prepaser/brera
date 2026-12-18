@@ -1,0 +1,7 @@
+{
+  "builtin": "TR_NAME",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL TR_NAME(\"ABLNAME\", 0)\nRETURN\n",
+  "indexNames": [{ "variable": "ABL", "dimension": 0, "name": "Original", "index": 0, "source": "ABL.csv" }],
+  "output": "Original\n"
+}

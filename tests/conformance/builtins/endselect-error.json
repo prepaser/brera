@@ -1,0 +1,6 @@
+{
+  "builtin": "ENDSELECT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nENDSELECT\nRETURN\n",
+  "diagnostic": "E_ENDSELECT"
+}

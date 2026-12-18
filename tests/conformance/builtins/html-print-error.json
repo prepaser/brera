@@ -1,0 +1,6 @@
+{
+  "builtin": "HTML_PRINT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nHTML_PRINT \"<div width='100'>broken</div>\"\nRETURN\n",
+  "fault": "E_HTML_ATTRIBUTE"
+}

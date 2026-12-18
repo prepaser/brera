@@ -1,0 +1,6 @@
+{
+  "builtin": "PRINT_IMG",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINT_IMG \"face\", \"faceb\", \"facem\", 50px, 25, -2px\nRETURN\n",
+  "output": ""
+}

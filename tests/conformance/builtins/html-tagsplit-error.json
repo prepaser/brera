@@ -1,0 +1,6 @@
+{
+  "builtin": "HTML_TAGSPLIT",
+  "kind": "error",
+  "source": "#DIM OUTPUT, 4\n@SYSTEM_TITLE\nHTML_TAGSPLIT \"a<b>\", OUTPUT\nRETURN\n",
+  "diagnostic": "E_HTML_TAGSPLIT_OUTPUT"
+}

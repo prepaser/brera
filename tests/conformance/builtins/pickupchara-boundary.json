@@ -1,0 +1,6 @@
+{
+  "builtin": "PICKUPCHARA",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nADDVOIDCHARA\nNAME:0 = \"a\"\nNAME:1 = \"b\"\nTARGET = -1\nPICKUPCHARA TARGET, 1, 1\nPRINTSL NAME:0\nPRINTVL CHARANUM\nPRINTVL TARGET\nRETURN\n",
+  "output": "b\n1\n-1\n"
+}

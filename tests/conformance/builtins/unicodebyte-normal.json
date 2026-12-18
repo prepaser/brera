@@ -1,0 +1,6 @@
+{
+  "builtin": "UNICODEBYTE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL UNICODEBYTE(\"A\")\nPRINTVL UNICODEBYTE(\"😀\")\nRETURN\n",
+  "output": "65\n128512\n"
+}

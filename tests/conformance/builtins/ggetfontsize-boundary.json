@@ -1,0 +1,11 @@
+{
+  "builtin": "GGETFONTSIZE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GGETFONTSIZE(2147483647)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "getFontSize",
+    "response": { "type": "integer", "value": 0 }
+  }],
+  "output": "0\n"
+}

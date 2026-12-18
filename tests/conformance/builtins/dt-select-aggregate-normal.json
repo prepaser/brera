@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_SELECT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_COLUMN_ADD(\"db\", \"name\")\nRESULT = DT_COLUMN_ADD(\"db\", \"score\", \"int64\")\nRESULT = DT_ROW_ADD(\"db\", \"name\", \"Beta\", \"score\", 5)\nRESULT = DT_ROW_ADD(\"db\", \"name\", \"Alpha\", \"score\", 6)\nRESULT = DT_ROW_ADD(\"db\", \"name\", \"Empty\")\nPRINTVL DT_SELECT(\"db\", \"COUNT(score) = 2 AND SUM(score) = 11 AND AVG(score) = 5\")\nPRINTVL DT_SELECT(\"db\", \"MIN(name) = 'Alpha' AND MAX(name) = 'Empty'\")\nRETURN\n",
+  "output": "3\n3\n"
+}

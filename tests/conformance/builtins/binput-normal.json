@@ -1,0 +1,35 @@
+{
+  "builtins": ["BINPUT"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTBUTTON \"one\", 1\nPRINTBUTTON \"text\", \"yes\"\nBINPUT 9, 1, 0\nPRINTVL RESULT\nPRINTFORM [2] automatic\nBINPUT\nPRINTVL RESULT\nHTML_PRINT \"<button value='3'>html</button>\"\nBINPUT\nPRINTVL RESULT\nRETURN\n",
+  "includeButtonLabels": true,
+  "inputs": [
+    {
+      "value": 1,
+      "expect": {
+        "kind": "integer",
+        "one": false,
+        "canClick": true,
+        "acceptButtons": true,
+        "acceptInput": true
+      }
+    },
+    {
+      "value": 2,
+      "expect": {
+        "kind": "integer",
+        "one": false,
+        "acceptButtons": true
+      }
+    },
+    {
+      "value": 3,
+      "expect": {
+        "kind": "integer",
+        "one": false,
+        "acceptButtons": true
+      }
+    }
+  ],
+  "output": "onetext\n1\n[2] automatic\n2\nhtml\n3\n"
+}

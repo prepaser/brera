@@ -1,0 +1,7 @@
+{
+  "builtin": "THROW",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nLOCAL = 7\nTHROW failure {LOCAL}\n",
+  "fault": "E_THROW",
+  "faultMessage": "failure 7"
+}

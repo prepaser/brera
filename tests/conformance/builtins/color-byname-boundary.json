@@ -1,0 +1,6 @@
+{
+  "builtins": ["SETCOLORBYNAME", "SETBGCOLORBYNAME"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nSETCOLORBYNAME bLaCk\nSETBGCOLORBYNAME ACTIVEcaption\nPRINTFORML {GETCOLOR()}/{GETBGCOLOR()}\nRETURN\n",
+  "output": "0/21731\n"
+}

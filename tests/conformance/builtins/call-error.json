@@ -1,0 +1,6 @@
+{
+  "builtin": "CALL",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nCALL MISSING\nRETURN\n",
+  "fault": "E_CALL_TARGET"
+}

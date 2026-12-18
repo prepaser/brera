@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_COLUMN_EXIST",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL DT_COLUMN_EXIST(1, \"value\")\nRETURN\n",
+  "diagnostic": "E_BUILTIN_TYPE"
+}

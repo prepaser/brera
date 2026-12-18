@@ -1,0 +1,9 @@
+{
+  "builtin": "SAVENOS",
+  "kind": "normal",
+  "projectConfig": {
+    "saveDataCount": 40
+  },
+  "source": "@SYSTEM_TITLE\nSAVENOS LOCAL:5\nPRINTVL LOCAL:5\nPRINTVL SAVENOS()\nRETURN\n",
+  "output": "40\n40\n"
+}

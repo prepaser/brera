@@ -1,0 +1,6 @@
+{
+  "builtin": "UNICODE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL UNICODE(65)\nPRINTVL UNICODE(44032)\nRETURN\n",
+  "output": "A\n가\n"
+}

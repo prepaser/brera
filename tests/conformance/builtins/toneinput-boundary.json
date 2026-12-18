@@ -1,0 +1,24 @@
+{
+  "builtins": ["TONEINPUT", "TONEINPUTS"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nTONEINPUT 0, 42, 0, \"\"\nPRINTVL RESULT\nTONEINPUTS 0, \"世界\", 0, \"\"\nPRINTSL RESULTS\nRETURN\n",
+  "inputs": [
+    {
+      "value": 7,
+      "expect": {
+        "kind": "integer",
+        "one": true,
+        "timeoutMs": null
+      }
+    },
+    {
+      "value": "界",
+      "expect": {
+        "kind": "string",
+        "one": true,
+        "timeoutMs": null
+      }
+    }
+  ],
+  "output": "7\n界\n"
+}

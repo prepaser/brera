@@ -1,0 +1,6 @@
+{
+  "builtin": "TOLOWER",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL TOLOWER(\"\")\nRETURN\n",
+  "output": "\n"
+}

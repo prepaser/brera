@@ -1,0 +1,6 @@
+{
+  "builtin": "GOTO",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTL before\nGOTO TARGET\nPRINTL wrong\n$TARGET\nPRINTL reached\nRETURN\n",
+  "output": "before\nreached\n"
+}

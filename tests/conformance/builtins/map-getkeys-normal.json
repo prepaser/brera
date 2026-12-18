@@ -1,0 +1,6 @@
+{
+  "builtin": "MAP_GETKEYS",
+  "kind": "normal",
+  "source": "#DIMS KEYS, 2\n@SYSTEM_TITLE\nRESULT = MAP_CREATE(\"map\")\nRESULT = MAP_SET(\"map\", \"a\", \"1\")\nRESULT = MAP_SET(\"map\", \"b\", \"2\")\nRESULT = MAP_SET(\"map\", \"c\", \"3\")\nPRINTSL MAP_GETKEYS(\"map\")\nPRINTSL MAP_GETKEYS(\"map\", 1)\nPRINTVL RESULT\nPRINTFORML [{RESULTS:0}][{RESULTS:1}][{RESULTS:2}]\nPRINTFORML [{MAP_GETKEYS(\"map\", KEYS, 1)}]\nPRINTVL RESULT\nPRINTFORML [{KEYS:0}][{KEYS:1}]\nRETURN\n",
+  "output": "a,b,c\na\n3\n[a][b][c]\n[]\n3\n[a][b]\n"
+}

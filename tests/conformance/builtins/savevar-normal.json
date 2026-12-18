@@ -1,0 +1,6 @@
+{
+  "builtin": "SAVEVAR",
+  "kind": "normal",
+  "source": "#DIM MONEY\n@SYSTEM_TITLE\nSAVEVAR \"preset\", \"money template\", MONEY\nRETURN\n",
+  "fault": "E_EMUEE_NOT_IMPLEMENTED"
+}

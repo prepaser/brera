@@ -1,0 +1,45 @@
+{
+  "builtin": "SAVEGAME",
+  "kind": "normal",
+  "source": "#DIM SAVEDATA VALUE\n@SYSTEM_TITLE\nBEGIN FIRST\n@EVENTFIRST\nVALUE = 7\nSAVEGAME\nPRINTL resumed\nRETURN\n@SAVEINFO\nPUTFORM memo:{VALUE}\nRETURN\n",
+  "projectConfig": {
+    "saveDataCount": 1
+  },
+  "hosts": [
+    {
+      "kind": "readSaveHeader",
+      "path": "save00.sav",
+      "response": {
+        "type": "saveData",
+        "document": null
+      }
+    },
+    {
+      "kind": "clock",
+      "response": {
+        "type": "clock",
+        "packed": 20260730123456000,
+        "text": "2026/07/30 12:34:56",
+        "milliseconds": 0
+      }
+    },
+    {
+      "kind": "writeSaveData",
+      "path": "save00.sav",
+      "description": "2026/07/30 12:34:56 memo:7",
+      "variable": "VALUE"
+    }
+  ],
+  "inputs": [
+    {
+      "value": 0,
+      "expect": {
+        "kind": "integer",
+        "acceptButtons": true,
+        "acceptInput": true
+      }
+    }
+  ],
+  "includeButtonLabels": true,
+  "output": "何番にセーブしますか？\n[ 0] データがありません\n[100] 戻る\nresumed\n"
+}

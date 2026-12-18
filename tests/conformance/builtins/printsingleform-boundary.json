@@ -1,0 +1,6 @@
+{
+  "builtins": ["PRINTSINGLEFORM", "PRINTSINGLEFORMD", "PRINTSINGLEFORMK"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSINGLEFORM\nPRINTSINGLEFORMD\nPRINTSINGLEFORMK\nPRINTL after\nRETURN\n",
+  "output": "after\n"
+}

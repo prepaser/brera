@@ -1,0 +1,1 @@
+{"builtin":"CBGREMOVEBMAP","kind":"boundary","source":"@SYSTEM_TITLE\nCBGREMOVEBMAP\nRETURN\n","hosts":[{"kind":"graphics","command":"cbgRemoveButtonMap","arguments":[],"response":{"type":"integer","value":1}}],"output":""}

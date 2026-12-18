@@ -1,0 +1,6 @@
+{
+  "builtins": ["DT_ROW_ADD", "DT_ROW_SET"],
+  "kind": "boundary",
+  "source": "#DIMS COLUMNS, 3\n#DIMS VALUES, 2\n#DIM SIDE\n@SYSTEM_TITLE\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_COLUMN_ADD(\"db\", \"a\")\nRESULT = DT_COLUMN_ADD(\"db\", \"b\")\nRESULT = DT_COLUMN_ADD(\"db\", \"c\")\nCOLUMNS:0 = \"a\"\nCOLUMNS:1 = \"b\"\nCOLUMNS:2 = \"c\"\nVALUES:0 = \"A\"\nVALUES:1 = \"B\"\nPRINTVL DT_ROW_ADD(\"db\", COLUMNS, VALUES, 99)\nPRINTSL DT_CELL_GETS(\"db\", 0, \"a\")\nPRINTSL DT_CELL_GETS(\"db\", 0, \"b\")\nPRINTVL DT_CELL_ISNULL(\"db\", 0, \"c\")\nPRINTVL DT_ROW_ADD(\"db\", COLUMNS, VALUES, -2)\nPRINTVL DT_ROW_LENGTH(\"db\")\nPRINTVL DT_ROW_SET(\"db\", 1, COLUMNS, VALUES, -2)\nPRINTVL DT_ROW_ADD(\"missing\", COLUMNS, VALUES, TOUCH())\nPRINTVL DT_ROW_SET(\"db\", 99, COLUMNS, VALUES, TOUCH())\nPRINTVL SIDE\nRETURN\n@TOUCH()\n#FUNCTION\nSIDE++\nRETURNF 1\n",
+  "output": "1\nA\nB\n1\n2\n2\n-2\n-1\n-2\n0\n"
+}

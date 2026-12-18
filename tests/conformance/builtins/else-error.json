@@ -1,0 +1,6 @@
+{
+  "builtin": "ELSE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nELSE\nRETURN\n",
+  "fault": "E_SOURCE_LINE"
+}

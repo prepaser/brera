@@ -1,0 +1,14 @@
+{
+  "builtin": "DRAWLINE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nDRAWLINE -\nDRAWLINE =\nRETURN\n",
+  "controlOps": [
+    { "op": "rule", "pattern": "-" },
+    { "op": "rule", "pattern": "=" }
+  ],
+  "approximations": [
+    { "builtin": "DRAWLINE", "reason": "drawline-literal-argument", "count": 1 },
+    { "builtin": "DRAWLINE", "reason": "drawline-literal-argument", "count": 1 }
+  ],
+  "output": ""
+}

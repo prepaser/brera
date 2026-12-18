@@ -1,0 +1,16 @@
+{
+  "builtin": "CBGSETSPRITE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nCBGSETSPRITE \"\", -2147483648, 2147483647, 2147483647\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "spriteCreated",
+      "name": "",
+      "response": {
+        "type": "integer",
+        "value": 0
+      }
+    }
+  ],
+  "output": ""
+}

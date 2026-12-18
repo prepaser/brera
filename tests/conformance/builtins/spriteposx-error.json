@@ -1,0 +1,9 @@
+{
+  "builtin": "SPRITEPOSX",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL SPRITEPOSX(\"face\")\nRETURN\n",
+  "hosts": [
+    { "kind": "spriteState", "name": "face", "property": "x", "response": { "type": "error", "message": "sprite registry unavailable" } }
+  ],
+  "fault": "E_HOST_REQUEST"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_TOXML",
+  "kind": "boundary",
+  "source": "#DIMS OUTPUT, 2\n@SYSTEM_TITLE\nPRINTSL DT_TOXML(\"db\", OUTPUT:1:0)\nRETURN\n",
+  "output": "\n"
+}

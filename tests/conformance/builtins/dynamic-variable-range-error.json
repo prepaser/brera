@@ -1,0 +1,12 @@
+{
+  "builtins": [
+    "GETVAR"
+  ],
+  "kind": "error",
+  "source": "#DIM A, 1\n@SYSTEM_TITLE\nPRINTVL GETVAR(\"A:1\")\nRETURN\n",
+  "fault": "E_INDEX_RANGE",
+  "relatedBuiltins": [
+    "GETVARS",
+    "SETVAR"
+  ]
+}

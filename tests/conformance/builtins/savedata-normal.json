@@ -1,0 +1,16 @@
+{
+  "builtin": "SAVEDATA",
+  "kind": "normal",
+  "source": "#DIM SAVEDATA SAVE_VALUE, 2\n@SYSTEM_TITLE\nSAVE_VALUE:1 = 42\nADDVOIDCHARA\nCFLAG:0:0 = 17\nSAVEDATA 3, \"slot\"\nPRINTVL SAVE_VALUE:1\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "writeSaveData",
+      "path": "save03.sav",
+      "description": "slot",
+      "variable": "SAVE_VALUE",
+      "characterCount": 1,
+      "characterVariable": "CFLAG"
+    }
+  ],
+  "output": "42\n"
+}

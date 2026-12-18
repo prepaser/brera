@@ -1,0 +1,18 @@
+{
+  "builtin": "EXISTSOUND",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL EXISTSOUND(\"hit.wav\")\nEXISTSOUND \"theme.ogg\"\nPRINTVL RESULT\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "fileExists",
+      "path": "sound/hit.wav",
+      "response": { "type": "integer", "value": 1 }
+    },
+    {
+      "kind": "fileExists",
+      "path": "sound/theme.ogg",
+      "response": { "type": "integer", "value": 1 }
+    }
+  ],
+  "output": "1\n1\n"
+}

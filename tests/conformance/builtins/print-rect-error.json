@@ -1,0 +1,6 @@
+{
+  "builtin": "PRINT_RECT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINT_RECT -1\nRETURN\n",
+  "fault": "E_PRINT_SHAPE_RANGE"
+}

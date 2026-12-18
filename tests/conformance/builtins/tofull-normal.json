@@ -1,0 +1,6 @@
+{
+  "builtin": "TOFULL",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL TOFULL(\"ABC 123!\")\nRETURN\n",
+  "output": "ＡＢＣ　１２３！\n"
+}

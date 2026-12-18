@@ -1,0 +1,24 @@
+{
+  "builtins": [
+    "PRINTC",
+    "PRINTLC"
+  ],
+  "kind": "boundary",
+  "projectConfig": {
+    "printCLength": 4
+  },
+  "source": "@SYSTEM_TITLE\nPRINTC あ\nPRINTC abcdef\nPRINTL |\nPRINTLC あ\nPRINTLC abcdef\nPRINTL |\nPRINTC\nPRINTLC\nPRINTL done\nRETURN\n",
+  "output": "  あabcdef|\nあ  abcdef|\ndone\n",
+  "relatedBuiltins": [
+    "PRINTCD",
+    "PRINTCK",
+    "PRINTFORMC",
+    "PRINTFORMCD",
+    "PRINTFORMCK",
+    "PRINTFORMLC",
+    "PRINTFORMLCD",
+    "PRINTFORMLCK",
+    "PRINTLCD",
+    "PRINTLCK"
+  ]
+}

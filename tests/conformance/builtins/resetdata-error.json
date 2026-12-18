@@ -1,0 +1,6 @@
+{
+  "builtin": "RESETDATA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nRESETDATA 1\nRETURN\n",
+  "diagnostic": "E_RESETDATA_ARGS"
+}

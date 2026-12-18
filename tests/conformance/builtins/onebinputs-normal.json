@@ -1,0 +1,16 @@
+{
+  "builtins": ["ONEBINPUTS"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTBUTTON \"yes\", \"y\"\nONEBINPUTS \"n\"\nPRINTSL RESULTS\nRETURN\n",
+  "inputs": [
+    {
+      "value": "yes",
+      "expect": {
+        "kind": "string",
+        "one": true,
+        "acceptButtons": true
+      }
+    }
+  ],
+  "output": "\ny\n"
+}

@@ -1,0 +1,15 @@
+{
+  "builtin": "GETNUM",
+  "kind": "boundary",
+  "source": "#DIM CUSTOM, 2, 3\n@SYSTEM_TITLE\nPRINTVL GETNUM(CUSTOM, \"Last\", 2)\nPRINTVL GETNUM(CUSTOM, \"Missing\", 2)\nRETURN\n",
+  "indexNames": [
+    {
+      "variable": "CUSTOM",
+      "dimension": 1,
+      "name": "Last",
+      "index": 2,
+      "source": "CUSTOM@2.erd"
+    }
+  ],
+  "output": "2\n-1\n"
+}

@@ -1,0 +1,7 @@
+{
+  "builtin": "GDISPOSE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GDISPOSE(-1)\nRETURN\n",
+  "hosts": [{ "kind": "graphics", "command": "dispose", "response": { "type": "error", "message": "graphics ID out of range" } }],
+  "fault": "E_HOST_REQUEST"
+}

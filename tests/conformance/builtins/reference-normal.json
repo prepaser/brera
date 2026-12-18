@@ -1,0 +1,9 @@
+{
+  "builtins": [
+    "REF",
+    "REFBYNAME"
+  ],
+  "kind": "normal",
+  "source": "#DIM A, 3\n#DIMS S, 2\n@SYSTEM_TITLE\n#DIM REF R, 0\n#DIM REF R2, 0\n#DIMS REF RS, 0\nA:1 = 4\nS:0 = \"old\"\nREF R, A\nPRINTVL RESULT\nR:1 = 7\nPRINTVL A:1\nREF R2, R\nR2:2 = 9\nPRINTVL A:2\nREFBYNAME RS, \"S\"\nPRINTVL RESULT\nRS:0 = \"new\"\nPRINTSL S:0\nRETURN\n",
+  "output": "1\n7\n9\n1\nnew\n"
+}

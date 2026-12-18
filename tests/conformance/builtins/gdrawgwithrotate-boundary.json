@@ -1,0 +1,39 @@
+{
+  "builtin": "GDRAWGWITHROTATE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nGDRAWGWITHROTATE 1, 99, 0\nPRINTVL RESULT\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 1
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 99
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "drawGraphicsRotated",
+    "response": { "type": "integer", "value": 0 }
+  }],
+  "output": "0\n"
+}

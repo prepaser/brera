@@ -1,0 +1,6 @@
+{
+  "builtin": "HTML_PRINT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINT X\nHTML_PRINT \"<i>Y</i>\", 1\nPRINTL Z\nPRINT Q\nHTML_PRINT \"R\"\nRETURN\n",
+  "output": "XYZ\nQ\nR\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "LINEISEMPTY",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL LINEISEMPTY()\nRETURN\n",
+  "output": "1\n"
+}

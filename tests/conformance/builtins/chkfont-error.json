@@ -1,0 +1,13 @@
+{
+  "builtin": "CHKFONT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL CHKFONT(\"Font\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "fontAvailable",
+      "name": "Font",
+      "response": { "type": "error", "message": "font query unavailable" }
+    }
+  ],
+  "fault": "E_HOST_REQUEST"
+}

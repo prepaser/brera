@@ -1,0 +1,6 @@
+{
+  "builtins": ["GETMETH", "GETMETHS"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETMETH(\"ADD\", -1, 4, 5)\nPRINTSL GETMETHS(\"JOIN\", \"missing\")\nRETURN\n@ADD(A, B)\n#FUNCTION\nRETURNF A + B\n@JOIN()\n#FUNCTIONS\nRETURNF \"AB\"\n",
+  "output": "9\nAB\n"
+}

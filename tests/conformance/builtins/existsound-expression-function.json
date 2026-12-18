@@ -1,0 +1,13 @@
+{
+  "builtin": "EXISTSOUND",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL CHECK()\nRETURN\n@CHECK()\n#FUNCTION\nRETURNF EXISTSOUND(\"hit.wav\")\n",
+  "hosts": [
+    {
+      "kind": "fileExists",
+      "path": "sound/hit.wav",
+      "response": { "type": "integer", "value": 1 }
+    }
+  ],
+  "output": "1\n"
+}

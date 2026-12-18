@@ -1,0 +1,6 @@
+{
+  "builtin": "GOTOFORM",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nGOTOFORM ROUTE_{1}\nPRINTL wrong\n$ROUTE_1\nPRINTL reached\nRETURN\n",
+  "output": "reached\n"
+}

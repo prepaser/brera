@@ -1,0 +1,6 @@
+{
+  "builtin": "STRFORM",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\n#DIMS TEMPLATE\nTEMPLATE = \"broken={1\"\nPRINTSL STRFORM(TEMPLATE)\nRETURN\n",
+  "fault": "E_STRFORM_SYNTAX"
+}

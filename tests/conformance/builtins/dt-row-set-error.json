@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_ROW_SET",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\n#DIM id\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_COLUMN_ADD(\"db\", \"value\", \"int64\")\nid = DT_ROW_ADD(\"db\")\nPRINTVL DT_ROW_SET(\"db\", id, \"value\", \"wrong\")\nRETURN\n",
+  "fault": "E_DT_VALUE_TYPE"
+}

@@ -1,0 +1,22 @@
+{
+  "builtins": [
+    "DT_CREATE",
+    "DT_EXIST",
+    "DT_CLEAR",
+    "DT_NOCASE",
+    "DT_ROW_LENGTH",
+    "DT_COLUMN_LENGTH"
+  ],
+  "kind": "boundary",
+  "extendedData": {
+    "saveDataTables": [
+      "db",
+      "DB"
+    ]
+  },
+  "source": "@SYSTEM_TITLE\nPRINTVL DT_CLEAR(\"missing\")\nPRINTVL DT_NOCASE(\"missing\", 0)\nPRINTVL DT_ROW_LENGTH(\"missing\")\nPRINTVL DT_COLUMN_LENGTH(\"missing\")\nPRINTVL DT_CREATE(\"db\")\nPRINTVL DT_CREATE(\"DB\")\nPRINTVL DT_EXIST(\"db\")\nPRINTVL DT_EXIST(\"DB\")\nRESETDATA\nPRINTVL DT_EXIST(\"db\")\nPRINTVL DT_EXIST(\"DB\")\nRETURN\n",
+  "output": "-1\n-1\n-1\n-1\n1\n1\n1\n1\n1\n1\n",
+  "relatedBuiltins": [
+    "DT_RELEASE"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "builtin": "SPRITEGETCOLOR",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL SPRITEGETCOLOR(\"missing\", 0, 0)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "spriteCreated",
+      "name": "missing",
+      "response": {
+        "type": "integer",
+        "value": 0
+      }
+    }
+  ],
+  "output": "-1\n"
+}

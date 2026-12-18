@@ -1,0 +1,11 @@
+{
+  "builtin": "RESET_STAIN",
+  "kind": "boundary",
+  "projectConfig": {
+    "stainDefault": [
+      7
+    ]
+  },
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nSTAIN:0:0 = 9\nSTAIN:0:1 = 9\nRESET_STAIN 0\nRESET_STAIN 0\nPRINTVL STAIN:0:0\nPRINTVL STAIN:0:1\nRETURN\n",
+  "output": "7\n0\n"
+}

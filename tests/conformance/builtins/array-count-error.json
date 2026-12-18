@@ -1,0 +1,11 @@
+{
+  "builtins": [
+    "MATCH",
+    "CMATCH",
+    "INRANGEARRAY",
+    "INRANGECARRAY"
+  ],
+  "kind": "error",
+  "source": "#DIM A, 2\n#DIM M, 2, 2\n#DIMS S, 2\n@SYSTEM_TITLE\nPRINTVL MATCH(A, \"x\")\nPRINTVL MATCH(M:0, 0)\nPRINTVL CMATCH(A, 0)\nPRINTVL INRANGEARRAY(S, 0, 1)\nPRINTVL INRANGECARRAY(A, 0, 1)\nRETURN\n",
+  "diagnostic": "E_ARRAY_COUNT_TYPE"
+}

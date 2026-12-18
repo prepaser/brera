@@ -1,0 +1,24 @@
+{
+  "builtin": "SPRITEGETCOLOR",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL SPRITEGETCOLOR(\"runtime\", 1, 2)\nRETURN\n",
+  "hosts": [{
+    "kind": "spriteCreated",
+    "name": "runtime",
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "spriteGetColor",
+    "arguments": [
+      { "type": "string", "value": "runtime" },
+      { "type": "int", "value": 1 },
+      { "type": "int", "value": 2 }
+    ],
+    "response": { "type": "integer", "value": 4279312947 }
+  }],
+  "output": "4279312947\n"
+}

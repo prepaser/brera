@@ -1,0 +1,6 @@
+{
+  "builtin": "SAVEGAME",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nBEGIN TRAIN\n@EVENTTRAIN\nSAVEGAME\nRETURN\n@SHOW_STATUS\nRETURN\n@SHOW_USERCOM\nRETURN\n@USERCOM\nRETURN\n",
+  "fault": "E_SAVEGAME_PHASE"
+}

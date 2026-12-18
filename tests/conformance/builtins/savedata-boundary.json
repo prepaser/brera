@@ -1,0 +1,14 @@
+{
+  "builtin": "SAVEDATA",
+  "kind": "boundary",
+  "projectConfig": { "useSaveFolder": true },
+  "source": "@SYSTEM_TITLE\nSAVEDATA 2147483647, \"\"\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "writeSaveData",
+      "path": "sav/save2147483647.sav",
+      "description": ""
+    }
+  ],
+  "output": ""
+}

@@ -1,0 +1,16 @@
+{
+  "builtin": "DT_ROW_ADD",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nRESULT = DT_CREATE(\"db\")\nPRINTVL DT_ROW_ADD(\"db\")\nPRINTVL DT_ROW_ADD(\"db\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "timePoint",
+      "response": { "type": "integer", "value": 638896320000000000 }
+    },
+    {
+      "kind": "timePoint",
+      "response": { "type": "integer", "value": 638896320000000001 }
+    }
+  ],
+  "output": "638896320000000000\n638896320000000001\n"
+}

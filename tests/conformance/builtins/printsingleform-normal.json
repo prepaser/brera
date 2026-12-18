@@ -1,0 +1,6 @@
+{
+  "builtins": ["PRINTSINGLEFORM", "PRINTSINGLEFORMD", "PRINTSINGLEFORMK"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\n#DIM VALUE = 7\nPRINTSINGLEFORM value={VALUE}\nSETCOLOR 1, 2, 3\nPRINTSINGLEFORMD default={VALUE}\nFORCEKANA 1\nPRINTSINGLEFORMK かな={VALUE}\nRETURN\n",
+  "output": "value=7\ndefault=7\nカナ=7\n"
+}

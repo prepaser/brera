@@ -1,0 +1,6 @@
+{
+  "builtin": "LOADGAME",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nBEGIN TRAIN\n@EVENTTRAIN\nLOADGAME\nRETURN\n@SHOW_STATUS\nRETURN\n@SHOW_USERCOM\nRETURN\n@USERCOM\nRETURN\n",
+  "fault": "E_SAVEGAME_PHASE"
+}

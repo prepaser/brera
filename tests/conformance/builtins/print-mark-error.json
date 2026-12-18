@@ -1,0 +1,6 @@
+{
+  "builtin": "PRINT_MARK",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINT_MARK 0\nRETURN\n",
+  "fault": "E_CHARACTER_RANGE"
+}

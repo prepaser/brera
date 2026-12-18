@@ -1,0 +1,6 @@
+{
+  "builtin": "ASYNCMEMGET",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL ASYNCMEMGET(-1, 0)\nRETURN\n",
+  "fault": "E_ASYNCMEM_RANGE"
+}

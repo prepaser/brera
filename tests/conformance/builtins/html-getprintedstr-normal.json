@@ -1,0 +1,24 @@
+{
+  "builtin": "HTML_GETPRINTEDSTR",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL HTML_GETPRINTEDSTR()\nPRINTSL HTML_GETPRINTEDSTR(2)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "htmlDisplayLine",
+      "index": 0,
+      "response": {
+        "type": "text",
+        "value": "<p align='left'><nobr><b>recent</b></nobr></p>"
+      }
+    },
+    {
+      "kind": "htmlDisplayLine",
+      "index": 2,
+      "response": {
+        "type": "text",
+        "value": "<p align='center'><nobr>older</nobr></p>"
+      }
+    }
+  ],
+  "output": "<p align='left'><nobr><b>recent</b></nobr></p>\n<p align='center'><nobr>older</nobr></p>\n"
+}

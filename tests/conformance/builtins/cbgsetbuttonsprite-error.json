@@ -1,0 +1,32 @@
+{
+  "builtin": "CBGSETBUTTONSPRITE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL CBGSETBUTTONSPRITE(1, \"N\", \"B\", 0, 0, 1)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "spriteCreated",
+      "name": "N",
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    },
+    {
+      "kind": "spriteCreated",
+      "name": "B",
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    },
+    {
+      "kind": "graphics",
+      "command": "cbgSetButtonSprite",
+      "response": {
+        "type": "error",
+        "message": "host failed"
+      }
+    }
+  ],
+  "fault": "E_HOST_REQUEST"
+}

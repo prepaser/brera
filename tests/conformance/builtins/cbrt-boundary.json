@@ -1,0 +1,6 @@
+{
+  "builtin": "CBRT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL CBRT(0)\nRETURN\n",
+  "output": "0\n"
+}

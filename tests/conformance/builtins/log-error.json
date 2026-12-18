@@ -1,0 +1,6 @@
+{
+  "builtin": "LOG",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL LOG(0)\nRETURN\n",
+  "fault": "E_BUILTIN_RANGE"
+}

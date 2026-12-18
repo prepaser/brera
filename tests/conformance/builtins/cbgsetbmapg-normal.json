@@ -1,0 +1,1 @@
+{"builtin":"CBGSETBMAPG","kind":"normal","source":"@SYSTEM_TITLE\nPRINTVL CBGSETBMAPG(10)\nRETURN\n","hosts":[{"kind":"graphics","command":"cbgSetButtonMap","arguments":[{"type":"int","value":10}],"response":{"type":"integer","value":1}}],"output":"1\n"}

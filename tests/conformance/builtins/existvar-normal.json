@@ -1,0 +1,6 @@
+{
+  "builtin": "EXISTVAR",
+  "kind": "normal",
+  "source": "#DIM CONST FLAGS = 1, 2\n@SYSTEM_TITLE\n#DIM MATRIX, 2, 3\n#DIMS LABEL\nPRINTVL EXISTVAR(\"MATRIX\")\nPRINTVL EXISTVAR(\"LABEL\")\nPRINTVL EXISTVAR(\"FLAGS\")\nPRINTVL EXISTVAR(\"RESULT\")\nRETURN\n",
+  "output": "9\n2\n5\n1\n"
+}

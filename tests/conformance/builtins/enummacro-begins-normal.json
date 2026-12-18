@@ -1,0 +1,17 @@
+{
+  "builtin": "ENUMMACROBEGINSWITH",
+  "kind": "normal",
+  "sources": [
+    {
+      "path": "ERB/DEFINES.ERH",
+      "text": "#DEFINE FOO_FIRST\n#DEFINE FOO_SECOND\n#DEFINE LAST_FOO\n",
+      "layer": 0
+    },
+    {
+      "path": "ERB/MAIN.ERB",
+      "text": "@SYSTEM_TITLE\nENUMMACROBEGINSWITH \"foo\"\nPRINTVL RESULT\nPRINTSL RESULTS:0\nPRINTSL RESULTS:1\nRETURN\n",
+      "layer": 0
+    }
+  ],
+  "output": "2\nFOO_FIRST\nFOO_SECOND\n"
+}

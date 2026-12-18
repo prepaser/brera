@@ -1,0 +1,6 @@
+{
+  "builtins": ["SKIPDISP", "ISSKIP", "NOSKIP", "ENDNOSKIP"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nSKIPDISP -9223372036854775808\nNOSKIP\nNOSKIP\nPRINTFORML {ISSKIP()}:{RESULT}\nENDNOSKIP\nENDNOSKIP\nSKIPDISP 0\nPRINTL restored\nRETURN\n",
+  "output": "1:1\nrestored\n"
+}

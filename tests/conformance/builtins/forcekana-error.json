@@ -1,0 +1,6 @@
+{
+  "builtin": "FORCEKANA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nFORCEKANA 4\nRETURN\n",
+  "fault": "E_FORCEKANA_RANGE"
+}

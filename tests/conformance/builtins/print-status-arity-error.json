@@ -1,0 +1,6 @@
+{
+  "builtins": ["PRINT_ITEM", "PRINT_SHOPITEM"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINT_ITEM 1\nPRINT_SHOPITEM 1\nRETURN\n",
+  "diagnostic": "E_PRINT_STATUS_ARGS"
+}

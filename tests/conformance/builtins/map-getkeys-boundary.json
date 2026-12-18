@@ -1,0 +1,6 @@
+{
+  "builtin": "MAP_GETKEYS",
+  "kind": "boundary",
+  "source": "#DIMS KEYS, 1\n@SYSTEM_TITLE\nPRINTFORML [{MAP_GETKEYS(\"missing\")}]\nRESULT = MAP_CREATE(\"empty\")\nRESULTS:0 = \"stale\"\nKEYS:0 = \"kept\"\nPRINTFORML [{MAP_GETKEYS(\"empty\", 1)}]\nPRINTVL RESULT\nPRINTFORML [{MAP_GETKEYS(\"empty\", KEYS, 1)}]\nPRINTVL RESULT\nPRINTSL KEYS:0\nRESULT = 9\nPRINTFORML [{MAP_GETKEYS(\"empty\", 0)}]\nPRINTVL RESULT\nRETURN\n",
+  "output": "[]\n[stale]\n0\n[]\n0\nkept\n[]\n9\n"
+}

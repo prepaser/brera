@@ -1,0 +1,6 @@
+{
+  "builtin": "ADDCHARA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nADDCHARA 404\nRETURN\n",
+  "fault": "E_CHARACTER_TEMPLATE"
+}

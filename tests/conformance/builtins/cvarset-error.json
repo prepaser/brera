@@ -1,0 +1,8 @@
+{
+  "builtins": [
+    "CVARSET"
+  ],
+  "kind": "error",
+  "source": "#DIM A, 1\n@SYSTEM_TITLE\nCVARSET A, 0, 1\nRETURN\n",
+  "diagnostic": "E_CVARSET_TARGET"
+}

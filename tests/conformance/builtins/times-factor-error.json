@@ -1,0 +1,6 @@
+{
+  "builtin": "TIMES",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTIMES VALUE, 1e\nRETURN\n",
+  "diagnostic": "E_TIMES_FACTOR"
+}

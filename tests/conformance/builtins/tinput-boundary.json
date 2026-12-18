@@ -1,0 +1,28 @@
+{
+  "builtins": ["TINPUT", "TINPUTS"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nTINPUT 0, -1, 0, \"late\", 1\nPRINTVL RESULT\nTINPUTS 4294967295, \"\", 0, \"\", 1\nPRINTFORML <{RESULTS}>\nRETURN\n",
+  "inputs": [
+    {
+      "value": 0,
+      "expect": {
+        "kind": "integer",
+        "timeoutMs": null,
+        "displayTimeRemain": false,
+        "timeoutMessage": "late",
+        "canClick": true
+      }
+    },
+    {
+      "action": "timeout",
+      "expect": {
+        "kind": "string",
+        "timeoutMs": 4294967295,
+        "displayTimeRemain": false,
+        "timeoutMessage": null,
+        "canClick": true
+      }
+    }
+  ],
+  "output": "0\n<>\n"
+}

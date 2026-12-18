@@ -1,0 +1,12 @@
+{
+  "builtin": "ASYNCMEMGET",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL ASYNCMEMGET(7, 1)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "sharedMemoryRead",
+      "response": { "type": "integer", "value": 42 }
+    }
+  ],
+  "output": "42\n"
+}

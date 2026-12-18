@@ -1,0 +1,9 @@
+{
+  "builtins": [
+    "FINDELEMENT",
+    "FINDLASTELEMENT"
+  ],
+  "kind": "boundary",
+  "source": "#DIMS S, 2\n@SYSTEM_TITLE\nS:0 = \"ab\"\nS:1 = \"ac\"\nPRINTVL FINDELEMENT(S, \"(?<=a)b\")\nPRINTVL FINDLASTELEMENT(S, \"a(?=c)\")\nRETURN\n",
+  "output": "0\n1\n"
+}

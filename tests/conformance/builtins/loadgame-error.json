@@ -1,0 +1,6 @@
+{
+  "builtin": "LOADGAME",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nLOADGAME 1\nRETURN\n",
+  "diagnostic": "E_SAVEGAME_ARGS"
+}

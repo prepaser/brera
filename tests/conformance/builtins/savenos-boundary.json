@@ -1,0 +1,6 @@
+{
+  "builtin": "SAVENOS",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nSAVENOS LOCAL:99\nPRINTVL LOCAL:99\nPRINTVL SAVENOS()\nRETURN\n",
+  "output": "20\n20\n"
+}

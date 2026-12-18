@@ -1,0 +1,6 @@
+{
+  "builtin": "REGEXPMATCH",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL REGEXPMATCH(1, \"a\")\nRETURN\n",
+  "diagnostic": "E_REGEXPMATCH_TYPE"
+}

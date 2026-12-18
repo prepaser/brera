@@ -1,0 +1,6 @@
+{
+  "builtin": "BAR",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nBAR 2, 10, 10\nPRINTL done\nRETURN\n",
+  "output": "[**........]done\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "DELCHARA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nDELCHARA 0, 0\nRETURN\n",
+  "fault": "E_CHARACTER_DUPLICATE"
+}

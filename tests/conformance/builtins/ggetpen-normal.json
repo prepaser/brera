@@ -1,0 +1,7 @@
+{
+  "builtin": "GGETPEN",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GGETPEN(7)\nRETURN\n",
+  "hosts": [{ "kind": "graphics", "command": "getPen", "arguments": [{ "type": "int", "value": 7 }], "response": { "type": "integer", "value": 4278255360 } }],
+  "output": "4278255360\n"
+}

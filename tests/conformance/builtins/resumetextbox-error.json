@@ -1,0 +1,6 @@
+{
+  "builtin": "RESUMETEXTBOX",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL RESUMETEXTBOX(1)\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

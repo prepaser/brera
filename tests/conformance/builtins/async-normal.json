@@ -1,0 +1,83 @@
+{
+  "builtins": [
+    "ASYNC",
+    "ASYNCSTART",
+    "ASYNCSTATUS",
+    "ASYNCREADY",
+    "ASYNCWAIT",
+    "ASYNCWAITS",
+    "ASYNCCANCEL",
+    "ASYNCERROR"
+  ],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nLOCAL = ASYNC(\"ADD\", 2)\nPRINTVL LOCAL\nPRINTVL ASYNCSTATUS(LOCAL)\nPRINTVL ASYNCREADY(LOCAL)\nPRINTVL ASYNCWAIT(LOCAL)\nPRINTVL RESULT:1\nPRINTVL RESULT:2\nPRINTSL ASYNCERROR(LOCAL)\nASYNCSTART \"TEXT\"\nPRINTVL RESULT\nPRINTSL ASYNCWAITS(RESULT)\nPRINTVL RESULT:1\nPRINTVL RESULT:2\nPRINTSL ASYNCERROR(RESULT)\nPRINTVL ASYNCCANCEL(RESULT)\nASYNCCANCEL RESULT\nPRINTVL RESULT\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "asyncStart",
+      "function": "ADD",
+      "arguments": [{ "type": "int", "value": 2 }],
+      "response": { "type": "integer", "value": 7 }
+    },
+    {
+      "kind": "asyncStatus",
+      "handle": 7,
+      "response": { "type": "integer", "value": 1 }
+    },
+    {
+      "kind": "asyncStatus",
+      "handle": 7,
+      "response": { "type": "integer", "value": 1 }
+    },
+    {
+      "kind": "asyncWait",
+      "handle": 7,
+      "timeoutMs": null,
+      "response": {
+        "type": "asyncTask",
+        "status": 2,
+        "value": { "type": "int", "value": 42 },
+        "error": null,
+        "timedOut": false
+      }
+    },
+    {
+      "kind": "asyncError",
+      "handle": 7,
+      "response": { "type": "text", "value": "" }
+    },
+    {
+      "kind": "asyncStart",
+      "function": "TEXT",
+      "arguments": [],
+      "response": { "type": "integer", "value": 8 }
+    },
+    {
+      "kind": "asyncWait",
+      "handle": 8,
+      "timeoutMs": null,
+      "response": {
+        "type": "asyncTask",
+        "status": 2,
+        "value": { "type": "string", "value": "done" },
+        "error": null,
+        "timedOut": false
+      }
+    },
+    {
+      "kind": "asyncError",
+      "handle": 8,
+      "response": { "type": "text", "value": "" }
+    },
+    {
+      "kind": "asyncCancel",
+      "handle": 8,
+      "response": { "type": "integer", "value": 0 }
+    },
+    {
+      "kind": "asyncCancel",
+      "handle": 8,
+      "response": { "type": "integer", "value": 0 }
+    }
+  ],
+  "output": "7\n1\n0\n42\n0\n2\n\n8\ndone\n0\n2\n\n0\n0\n"
+}

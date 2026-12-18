@@ -1,0 +1,7 @@
+{
+  "builtins": ["SETVAR", "GETVAR", "GETVARS"],
+  "kind": "normal",
+  "entry": "SYSTEM_TITLE",
+  "source": "#DIM A, 2\n#DIMS S, 1\n@SYSTEM_TITLE\nSETVAR \"A:1\", 7\nSETVAR \"S:0\", \"ok\"\nPRINTVL GETVAR(\"A:1\")\nPRINTSL GETVARS(\"S:0\")\nRETURN\n",
+  "output": "7\nok\n"
+}

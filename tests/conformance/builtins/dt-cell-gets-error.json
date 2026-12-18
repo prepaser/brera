@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_CELL_GETS",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\n#DIM id\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_COLUMN_ADD(\"db\", \"value\", \"int64\")\nid = DT_ROW_ADD(\"db\", \"value\", 1)\nPRINTSL DT_CELL_GETS(\"db\", id, \"value\", 1)\nRETURN\n",
+  "fault": "E_DT_VALUE_TYPE"
+}

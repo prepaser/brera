@@ -1,0 +1,6 @@
+{
+  "builtin": "GETMETHS",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL GETMETHS(\"MISSING\")\nRETURN\n",
+  "fault": "E_GETMETH_TARGET"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "LOADDATA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nLOADDATA -1\nRETURN\n",
+  "fault": "E_LOADDATA_SLOT"
+}

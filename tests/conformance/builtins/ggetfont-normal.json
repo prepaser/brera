@@ -1,0 +1,11 @@
+{
+  "builtin": "GGETFONT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL GGETFONT(7)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "getFont",
+    "response": { "type": "text", "value": "Brera Mono" }
+  }],
+  "output": "Brera Mono\n"
+}

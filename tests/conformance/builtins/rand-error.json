@@ -1,0 +1,6 @@
+{
+  "builtin": "RAND",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL RAND(5, 5)\nRETURN\n",
+  "fault": "E_BUILTIN_RANGE"
+}

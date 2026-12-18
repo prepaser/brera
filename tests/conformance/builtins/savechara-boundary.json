@@ -1,0 +1,15 @@
+{
+  "builtin": "SAVECHARA",
+  "kind": "boundary",
+  "source": "#DIMS CHARADATA CHARA_LABEL\n@SYSTEM_TITLE\nADDVOIDCHARA\nADDVOIDCHARA\nCHARA_LABEL:0:0 = \"first\"\nCHARA_LABEL:1:0 = \"second\"\nSAVECHARA \"pair\", \"reverse\", 1, 0\nPRINTL saved pair\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "writeDataFile",
+      "path": "dat/chara_pair.dat",
+      "fileType": 3,
+      "characterCount": 2,
+      "characterVariable": "CHARA_LABEL"
+    }
+  ],
+  "output": "saved pair\n"
+}

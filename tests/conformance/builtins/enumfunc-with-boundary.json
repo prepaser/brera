@@ -1,0 +1,6 @@
+{
+  "builtin": "ENUMFUNCWITH",
+  "kind": "boundary",
+  "source": "#DIMS NAMES, 2\n@SYSTEM_TITLE\nNAMES:0 = \"KEEP\"\nPRINTVL ENUMFUNCWITH(\"EVENT\", NAMES)\nPRINTSL NAMES:0\nRETURN\n@PLAIN_FOO\nRETURN\n@EVENTSHOP\nRETURN\n",
+  "output": "0\nKEEP\n"
+}

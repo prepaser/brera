@@ -1,0 +1,39 @@
+{
+  "builtin": "GDRAWTEXT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GDRAWTEXT(7, \"text\", 3, 4)\nPRINTFORML {RESULT:1},{RESULT:2}\nRETURN\n",
+  "projectConfig": {
+    "foregroundColor": 66051,
+    "fontName": "Project Mono"
+  },
+  "hosts": [{
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 7
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "drawText",
+    "arguments": [
+      { "type": "int", "value": 7 },
+      { "type": "string", "value": "text" },
+      { "type": "int", "value": 3 },
+      { "type": "int", "value": 4 },
+      { "type": "int", "value": 4278256131 },
+      { "type": "string", "value": "Project Mono" },
+      { "type": "int", "value": 0 }
+    ],
+    "response": { "type": "integers", "values": [1, 48, 20] }
+  }],
+  "approximations": [{ "builtin": "GDRAWTEXT", "reason": "canvas-text-metrics", "count": 1 }],
+  "output": "1\n48,20\n"
+}

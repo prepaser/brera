@@ -1,0 +1,6 @@
+{
+  "builtin": "FONTSTYLE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nFONTSTYLE \"bold\"\nRETURN\n",
+  "diagnostic": "E_FONTSTYLE_TYPE"
+}

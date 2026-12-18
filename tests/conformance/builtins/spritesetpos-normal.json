@@ -1,0 +1,24 @@
+{
+  "builtin": "SPRITESETPOS",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL SPRITESETPOS(\"runtime\", 10, -4)\nRETURN\n",
+  "hosts": [{
+    "kind": "spriteCreated",
+    "name": "runtime",
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "spriteSetPosition",
+    "arguments": [
+      { "type": "string", "value": "runtime" },
+      { "type": "int", "value": 10 },
+      { "type": "int", "value": -4 }
+    ],
+    "response": { "type": "integer", "value": 1 }
+  }],
+  "output": "1\n"
+}

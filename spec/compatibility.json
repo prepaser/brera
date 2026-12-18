@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "defaultProfile": "emuee",
+  "profiles": [
+    {
+      "id": "emuee",
+      "wireName": "emuEe",
+      "status": "active",
+      "description": "Canonical EmuEE semantics used by Brera."
+    }
+  ],
+  "featureFaults": {
+    "unknown": {
+      "code": "E_UNKNOWN_COMMAND",
+      "message": "unknown command {name}"
+    },
+    "unsupported": {
+      "code": "E_BUILTIN_UNSUPPORTED",
+      "message": "{name} is unavailable in the browser runtime"
+    },
+    "unimplemented": {
+      "code": "E_BUILTIN_UNIMPLEMENTED",
+      "message": "{name} is not implemented by the runtime"
+    },
+    "dispatchMissing": {
+      "code": "E_BUILTIN_DISPATCH_MISSING",
+      "message": "{name} is rated executable but has no compiler path"
+    }
+  },
+  "faultPolicy": {
+    "sourceSpan": "required",
+    "recovery": "halt"
+  },
+  "rules": [
+    {
+      "id": "trailing-expression-separator",
+      "input": "An expression or condition followed by one trailing comma, including a complete DataTable column/value pair list",
+      "semantics": "Discard the empty final separator before parsing while preserving omitted values that represent DataTable NULL",
+      "approximationReason": "translator-trailing-expression-separator"
+    },
+    {
+      "id": "dynamic-times-ratio",
+      "input": "TIMES target, numerator-expression / positive-integer-literal",
+      "semantics": "Evaluate numerator once, then truncate target * numerator / denominator toward zero",
+      "approximationReason": "patched-runtime-dynamic-times-ratio"
+    },
+    {
+      "id": "parenthesized-variable-target",
+      "input": "A variable target wrapped in one or more redundant balanced parentheses",
+      "semantics": "Remove only parentheses enclosing the complete target before ordinary target parsing",
+      "approximationReason": "translator-parenthesized-variable-target"
+    },
+    {
+      "id": "times-whitespace-separator",
+      "input": "A TIMES target and decimal factor separated by whitespace instead of the final comma",
+      "semantics": "Split at the final whitespace only when the suffix is a finite decimal factor and parse the prefix as an ordinary variable target",
+      "approximationReason": "translator-times-whitespace-separator"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "builtins": ["BINPUTS"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTBUTTON \"integer\", 1\nBINPUTS \"fallback\"\nPRINTSL RESULTS\nPRINTBUTTON \"default\", \"default\"\nBINPUTS \"default\"\nPRINTSL RESULTS\nPRINTBUTTONLC \"gone\", \"x\"\nPRINTL\nCLEARLINE 1\nBINPUTS \"cleared\"\nPRINTSL RESULTS\nRETURN\n",
+  "inputs": [
+    {
+      "value": "1",
+      "expect": {
+        "kind": "string",
+        "acceptButtons": true
+      }
+    },
+    {
+      "value": "",
+      "expect": {
+        "kind": "string",
+        "acceptButtons": true
+      }
+    }
+  ],
+  "output": "\n1\n\ndefault\n\ncleared\n"
+}

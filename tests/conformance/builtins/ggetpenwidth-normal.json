@@ -1,0 +1,7 @@
+{
+  "builtin": "GGETPENWIDTH",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GGETPENWIDTH(7)\nRETURN\n",
+  "hosts": [{ "kind": "graphics", "command": "getPenWidth", "arguments": [{ "type": "int", "value": 7 }], "response": { "type": "integer", "value": 5 } }],
+  "output": "5\n"
+}

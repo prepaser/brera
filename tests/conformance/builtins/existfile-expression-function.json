@@ -1,0 +1,13 @@
+{
+  "builtin": "EXISTFILE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL CHECK()\nRETURN\n@CHECK()\n#FUNCTION\nRETURNF EXISTFILE(\"data/game.dat\")\n",
+  "hosts": [
+    {
+      "kind": "fileExists",
+      "path": "data/game.dat",
+      "response": { "type": "integer", "value": 1 }
+    }
+  ],
+  "output": "1\n"
+}

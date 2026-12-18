@@ -1,0 +1,9 @@
+{
+  "builtins": [
+    "PRINTCLENGTH",
+    "PRINTCPERLINE"
+  ],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTCPERLINE LOCAL:99\nPRINTVL LOCAL:99\nPRINTCPERLINE\nPRINTVL RESULT\nPRINTVL PRINTCPERLINE()\nPRINTVL PRINTCLENGTH()\nRETURN\n",
+  "output": "3\n3\n3\n25\n"
+}

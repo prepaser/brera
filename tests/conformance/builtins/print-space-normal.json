@@ -1,0 +1,6 @@
+{
+  "builtin": "PRINT_SPACE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINT_SPACE 50\nRETURN\n",
+  "output": ""
+}

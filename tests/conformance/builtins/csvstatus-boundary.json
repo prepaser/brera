@@ -1,0 +1,21 @@
+{
+  "builtins": [
+    "CSVBASE",
+    "CSVABL",
+    "CSVTALENT",
+    "CSVMARK",
+    "CSVEXP",
+    "CSVRELATION",
+    "CSVJUEL",
+    "CSVEQUIP",
+    "CSVCFLAG",
+    "CSVCSTR"
+  ],
+  "kind": "boundary",
+  "projectConfig": { "spCharacters": true },
+  "characterTemplates": [
+    { "no": 8, "csvNo": 8, "special": true, "values": [] }
+  ],
+  "source": "@SYSTEM_TITLE\nPRINTVL CSVBASE(8, 0, 1)\nPRINTVL CSVABL(8, 0, 1)\nPRINTVL CSVTALENT(8, 0, 1)\nPRINTVL CSVMARK(8, 0, 1)\nPRINTVL CSVEXP(8, 0, 1)\nPRINTVL CSVRELATION(8, 0, 1)\nPRINTVL CSVJUEL(8, 0, 1)\nPRINTVL CSVEQUIP(8, 0, 1)\nPRINTVL CSVCFLAG(8, 0, 1)\nPRINTSL \"[\" + CSVCSTR(8, -1, 1) + \"]\"\nRETURN\n",
+  "output": "0\n0\n0\n0\n0\n0\n0\n0\n0\n[]\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "VARS",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nVARS MESSAGE = \"a=b\"\nVARS BUFFER, 1\nPRINTSL MESSAGE\nPRINTSL BUFFER:0\nRETURN\n",
+  "output": "a=b\n\n"
+}

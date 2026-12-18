@@ -1,0 +1,14 @@
+{
+  "builtin": "SAVECHARA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nSAVECHARA \"bad\", \"write\", 0\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "writeDataFile",
+      "path": "dat/chara_bad.dat",
+      "fileType": 3,
+      "response": { "type": "error", "message": "write denied" }
+    }
+  ],
+  "fault": "E_HOST_REQUEST"
+}

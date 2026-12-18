@@ -1,0 +1,21 @@
+{
+  "builtin": "GDRAWLINE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GDRAWLINE(7, 2147483648, 0, 0, 0)\nRETURN\n",
+  "hosts": [{
+  "kind": "graphics",
+  "command": "created",
+  "arguments": [
+    {
+      "type": "int",
+      "value": 7
+    }
+  ],
+  "response": {
+    "type": "integer",
+    "value": 1
+  }
+},
+  { "kind": "graphics", "command": "drawLine", "response": { "type": "error", "message": "argument out of range" } }],
+  "fault": "E_HOST_REQUEST"
+}

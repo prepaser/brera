@@ -1,0 +1,6 @@
+{
+  "builtins": ["TRYGOTOLIST", "FUNC", "ENDFUNC"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nTRYGOTOLIST\nFUNC MISSING\nFUNC FOUND\nFUNC WRONG\nENDFUNC\nPRINTL unreachable\n$FOUND\nPRINTL found\nRETURN\n$WRONG\nPRINTL wrong\nRETURN\n",
+  "output": "found\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "SORTCHARA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nADDVOIDCHARA\nSORTCHARA CFLAG:999999\nRETURN\n",
+  "fault": "E_SORTCHARA_INDEX"
+}

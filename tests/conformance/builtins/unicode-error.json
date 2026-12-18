@@ -1,0 +1,6 @@
+{
+  "builtin": "UNICODE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL UNICODE(65536)\nRETURN\n",
+  "fault": "E_BUILTIN_RANGE"
+}

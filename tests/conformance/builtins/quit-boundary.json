@@ -1,0 +1,8 @@
+{
+  "builtin": "QUIT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nCALL OUTER\nPRINTL caller-after\nRETURN\n@OUTER\nPRINTL before\nQUIT\nPRINTL function-after\nRETURN\n",
+  "output": "before\n",
+  "quit": { "restart": false, "confirm": true },
+  "approximations": [{ "builtin": "QUIT", "reason": "host-managed-quit-lifecycle", "count": 1 }]
+}

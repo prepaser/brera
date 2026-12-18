@@ -1,0 +1,6 @@
+{
+  "builtin": "COLOR_FROMNAME",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL COLOR_FROMNAME(\"transparent\")\nRETURN\n",
+  "fault": "E_COLOR_TRANSPARENT"
+}

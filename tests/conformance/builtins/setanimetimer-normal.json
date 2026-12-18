@@ -1,0 +1,13 @@
+{
+  "builtin": "SETANIMETIMER",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL SETANIMETIMER(16)\nINPUT\nRETURN\n",
+  "output": "1\n",
+  "inputs": [
+    {
+      "kind": "integer",
+      "animationIntervalMs": 16,
+      "value": 0
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "builtins": ["TINPUT", "TINPUTS"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nTINPUT 25, 7, 0, \"late\"\nPRINTVL RESULT\nTINPUTS 25, \"fallback\", 0, \"late\"\nPRINTSL RESULTS\nRETURN\n",
+  "inputs": [
+    {
+      "action": "timeout",
+      "expect": {
+        "kind": "integer",
+        "timeoutMs": 25,
+        "displayTimeRemain": false,
+        "timeoutMessage": "late",
+        "canClick": false,
+        "acceptInput": true
+      }
+    },
+    {
+      "action": "timeout",
+      "expect": {
+        "kind": "string",
+        "timeoutMs": 25,
+        "displayTimeRemain": false,
+        "timeoutMessage": "late",
+        "canClick": false,
+        "acceptInput": true
+      }
+    }
+  ],
+  "output": "late\n7\n7\nlate\nfallback\nfallback\n"
+}

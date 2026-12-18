@@ -1,0 +1,6 @@
+{
+  "builtin": "REPLACE",
+  "kind": "normal",
+  "source": "#DIMS ITEMS, 3\n@SYSTEM_TITLE\nITEMS:0 = \"A\"\nITEMS:1 = \"B\"\nITEMS:2 = \"C\"\nPRINTSL REPLACE(\"x1 x2 x3 x4\", \"x[0-9]\", ITEMS, 1)\nPRINTSL REPLACE(\"a[b[c\", \"[\", \"-\", 2)\nPRINTSL REPLACE(\"a1b2\", \"[0-9]\", \"_\", 7)\nRETURN\n",
+  "output": "A B C \na-b-c\na_b_\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "STRJOIN",
+  "kind": "boundary",
+  "source": "#DIMS MATRIX, 2, 3\n#DIMS CHARADATA WORDS, 3\n@SYSTEM_TITLE\nMATRIX:1:0 = \"x\"\nMATRIX:1:1 = \"y\"\nMATRIX:1:2 = \"z\"\nADDVOIDCHARA\nADDVOIDCHARA\nWORDS:1:0 = \"p\"\nWORDS:1:1 = \"q\"\nWORDS:1:2 = \"r\"\nPRINTFORML [{STRJOIN(MATRIX:1:0, , 1, 2)}]\nPRINTFORML [{STRJOIN(WORDS:1:0, \"/\", 0, 3)}]\nPRINTFORML [{STRJOIN(MATRIX:1:0, \"|\", 3, 0)}]\nRETURN\n",
+  "output": "[y,z]\n[p/q/r]\n[]\n"
+}

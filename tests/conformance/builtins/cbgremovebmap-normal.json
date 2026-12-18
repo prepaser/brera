@@ -1,0 +1,1 @@
+{"builtin":"CBGREMOVEBMAP","kind":"normal","source":"@SYSTEM_TITLE\nPRINTVL CBGREMOVEBMAP()\nRETURN\n","hosts":[{"kind":"graphics","command":"cbgRemoveButtonMap","arguments":[],"response":{"type":"integer","value":1}}],"output":"1\n"}

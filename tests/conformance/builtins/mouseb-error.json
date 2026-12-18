@@ -1,0 +1,12 @@
+{
+  "builtin": "MOUSEB",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL MOUSEB()\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "hoveredButton",
+      "response": { "type": "error", "message": "pointer state unavailable" }
+    }
+  ],
+  "fault": "E_HOST_REQUEST"
+}

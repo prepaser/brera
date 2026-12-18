@@ -1,0 +1,6 @@
+{
+  "builtin": "RANDOMIZE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nRANDOMIZE -1\nLOCAL = RAND:1000000\nRANDOMIZE -1\nPRINTVL LOCAL == RAND:1000000\nRETURN\n",
+  "output": "1\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "PRINTSINGLEV",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\n#DIM VALUE = 7\n#DIMS TEXT = \"x\"\nPRINTSINGLEV TEXT, VALUE, \"!\"\nRETURN\n",
+  "output": "x7!\n"
+}

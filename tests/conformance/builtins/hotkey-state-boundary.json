@@ -1,0 +1,6 @@
+{
+  "builtins": ["HOTKEY_STATE", "HOTKEY_STATE_INIT"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL HOTKEY_STATE_INIT(0)\nPRINTVL HOTKEY_STATE_INIT(1)\nPRINTVL HOTKEY_STATE(0, -9223372036854775808)\nRETURN\n",
+  "output": "0\n0\n0\n"
+}

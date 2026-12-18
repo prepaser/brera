@@ -1,0 +1,6 @@
+{
+  "builtin": "BEGIN",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nBEGIN UNKNOWN\nRETURN\n",
+  "diagnostic": "E_BEGIN_PHASE"
+}

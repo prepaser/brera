@@ -1,0 +1,6 @@
+{
+  "builtin": "XML_REPLACE",
+  "kind": "error",
+  "source": "#DIMS XML = \"<root><x /></root>\"\n@SYSTEM_TITLE\nPRINTVL XML_REPLACE(XML, \"count(/root/x)\", \"<x />\")\nRETURN\n",
+  "fault": "E_XML_XPATH_NODESET"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "STOPCALLTRAIN",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nSTOPCALLTRAIN\nPRINTL inactive\nRETURN\n@CALLTRAINEND\nPRINTL wrong\nRETURN\n",
+  "output": "inactive\n"
+}

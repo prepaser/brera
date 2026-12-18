@@ -1,0 +1,6 @@
+{
+  "builtin": "GOTO",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nGOTO MISSING\nRETURN\n",
+  "fault": "E_SOURCE_LINE"
+}

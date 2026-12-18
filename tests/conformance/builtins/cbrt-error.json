@@ -1,0 +1,6 @@
+{
+  "builtin": "CBRT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL CBRT(-1)\nRETURN\n",
+  "fault": "E_BUILTIN_RANGE"
+}

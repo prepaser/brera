@@ -1,0 +1,7 @@
+{
+  "builtins": ["WAIT", "WAITANYKEY"],
+  "kind": "error",
+  "projectConfig": { "runtimeValues": { "SystemAllowFullSpace": { "type": "int", "value": 0 } } },
+  "source": "@SYSTEM_TITLE\nWAIT　\nWAITANYKEY　\nRETURN\n",
+  "diagnostic": "E_FULLWIDTH_SPACE"
+}

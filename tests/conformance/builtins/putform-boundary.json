@@ -1,0 +1,6 @@
+{
+  "builtin": "PUTFORM",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPUTFORM\nPUTFORM literal, commas, stay literal\nPRINTSL SAVEDATA_TEXT\nRETURN\n",
+  "output": "literal, commas, stay literal\n"
+}

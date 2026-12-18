@@ -1,0 +1,6 @@
+{
+  "builtin": "INITRAND",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nRANDOMIZE 1\nDUMPRAND\nRANDDATA:624 = 624\nINITRAND\nPRINTVL RAND:1000000\nRETURN\n",
+  "output": "331407\n"
+}

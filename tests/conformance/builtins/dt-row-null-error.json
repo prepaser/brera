@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_ROW_ADD",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_COLUMN_ADD(\"db\", \"required\", \"string\", 0)\nPRINTVL DT_ROW_ADD(\"db\")\nRETURN\n",
+  "fault": "E_DT_NULL"
+}

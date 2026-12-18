@@ -1,0 +1,71 @@
+{
+  "builtins": [
+    "ASYNCMEM",
+    "ASYNCMEMSIZE",
+    "ASYNCMEMFREE",
+    "ASYNCMEMSET",
+    "ASYNCMEMADD",
+    "ASYNCMEMCAS",
+    "ASYNCRAWGET",
+    "ASYNCRAWSET"
+  ],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL ASYNCMEM(0)\nPRINTVL ASYNCMEMSIZE(4294967295)\nPRINTVL ASYNCMEMSET(4294967295, 4294967295, -9223372036854775808)\nPRINTVL ASYNCMEMADD(4294967295, 4294967295, 9223372036854775807)\nPRINTVL ASYNCMEMCAS(4294967295, 4294967295, -2147483648, 2147483647)\nPRINTVL ASYNCRAWSET(4294967295, 4294967295, -1)\nPRINTVL ASYNCRAWGET(4294967295, 4294967295)\nPRINTVL ASYNCMEMFREE(4294967295)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "sharedMemoryAllocate",
+      "size": 0,
+      "elementType": "i32",
+      "response": { "type": "integer", "value": 4294967295 }
+    },
+    {
+      "kind": "sharedMemorySize",
+      "handle": 4294967295,
+      "response": { "type": "integer", "value": 0 }
+    },
+    {
+      "kind": "sharedMemoryWrite",
+      "handle": 4294967295,
+      "index": 4294967295,
+      "value": -9223372036854775808,
+      "raw": false,
+      "response": { "type": "integer", "value": -2147483648 }
+    },
+    {
+      "kind": "sharedMemoryAdd",
+      "handle": 4294967295,
+      "index": 4294967295,
+      "value": 9223372036854775807,
+      "response": { "type": "integer", "value": 4294967295 }
+    },
+    {
+      "kind": "sharedMemoryCompareExchange",
+      "handle": 4294967295,
+      "index": 4294967295,
+      "expected": -2147483648,
+      "value": 2147483647,
+      "response": { "type": "integer", "value": -2147483648 }
+    },
+    {
+      "kind": "sharedMemoryWrite",
+      "handle": 4294967295,
+      "index": 4294967295,
+      "value": -1,
+      "raw": true,
+      "response": { "type": "integer", "value": -1 }
+    },
+    {
+      "kind": "sharedMemoryRead",
+      "handle": 4294967295,
+      "index": 4294967295,
+      "raw": true,
+      "response": { "type": "integer", "value": -1 }
+    },
+    {
+      "kind": "sharedMemoryFree",
+      "handle": 4294967295,
+      "response": { "type": "integer", "value": 0 }
+    }
+  ],
+  "output": "4294967295\n0\n-2147483648\n4294967295\n-2147483648\n-1\n-1\n0\n"
+}

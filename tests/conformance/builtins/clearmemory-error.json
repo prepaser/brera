@@ -1,0 +1,6 @@
+{
+  "builtin": "CLEARMEMORY",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL CLEARMEMORY(1)\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

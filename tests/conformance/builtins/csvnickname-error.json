@@ -1,0 +1,6 @@
+{
+  "builtin": "CSVNICKNAME",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL CSVNICKNAME(1, 1)\nRETURN\n",
+  "fault": "E_SP_CHARACTER_DISABLED"
+}

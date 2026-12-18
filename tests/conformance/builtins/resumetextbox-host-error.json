@@ -1,0 +1,15 @@
+{
+  "builtin": "RESUMETEXTBOX",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL RESUMETEXTBOX()\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "textBoxPosition",
+      "x": null,
+      "y": null,
+      "width": null,
+      "response": { "type": "error", "message": "unavailable" }
+    }
+  ],
+  "fault": "E_TEXTBOX_HOST"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "STRLENU",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nSTRLENU \"A😀한\"\nPRINTVL RESULT:0\nRETURN\n",
+  "output": "4\n"
+}

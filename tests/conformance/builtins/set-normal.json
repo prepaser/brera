@@ -1,0 +1,6 @@
+{
+  "builtin": "SET",
+  "kind": "normal",
+  "source": "#DIM VALUE\n#DIMS TEXT\n@SYSTEM_TITLE\nVALUE = 10\nVALUE += 5\nVALUE *= 2\nTEXT = value={VALUE}, preserved\nPRINTFORML {VALUE}|%TEXT%\nTEXT '= \"hello\" + \" world\"\nPRINTFORML %TEXT%\nRETURN\n",
+  "output": "30|value=30, preserved\nhello world\n"
+}

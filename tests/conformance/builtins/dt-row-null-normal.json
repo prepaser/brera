@@ -1,0 +1,6 @@
+{
+  "builtins": ["DT_ROW_ADD", "DT_ROW_SET"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_COLUMN_ADD(\"db\", \"value\")\nDT_COLUMN_OPTIONS \"db\", \"value\", DEFAULT, \"default\"\nPRINTVL DT_ROW_ADD(\"db\", \"value\",)\nPRINTVL DT_CELL_ISNULL(\"db\", 0, \"value\")\nPRINTVL DT_CELL_SET(\"db\", 0, \"value\", \"set\")\nPRINTVL DT_CELL_ISNULL(\"db\", 0, \"value\")\nPRINTVL DT_ROW_SET(\"db\", 1, \"value\",)\nPRINTVL DT_CELL_ISNULL(\"db\", 0, \"value\")\nRETURN\n",
+  "output": "1\n1\n1\n0\n1\n1\n"
+}

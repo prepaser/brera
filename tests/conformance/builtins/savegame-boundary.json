@@ -1,0 +1,54 @@
+{
+  "builtin": "SAVEGAME",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nBEGIN FIRST\n@EVENTFIRST\nSAVEGAME\nPRINTL resumed\nRETURN\n",
+  "projectConfig": {
+    "saveDataCount": 1
+  },
+  "hosts": [
+    {
+      "kind": "readSaveHeader",
+      "path": "save00.sav",
+      "response": {
+        "type": "saveData",
+        "document": {
+          "code": 0,
+          "version": 0,
+          "description": "old",
+          "characters": [],
+          "variables": []
+        }
+      }
+    },
+    {
+      "kind": "clock",
+      "response": {
+        "type": "clock",
+        "packed": 20260730123456000,
+        "text": "2026/07/30 12:34:56",
+        "milliseconds": 0
+      }
+    },
+    {
+      "kind": "writeSaveData",
+      "path": "save00.sav",
+      "description": "2026/07/30 12:34:56 "
+    }
+  ],
+  "inputs": [
+    {
+      "value": 0
+    },
+    {
+      "value": 1
+    },
+    {
+      "value": 0
+    },
+    {
+      "value": 0
+    }
+  ],
+  "includeButtonLabels": true,
+  "output": "何番にセーブしますか？\n[ 0] old\n[100] 戻る\n既にデータが存在します。上書きしますか？\n[0] はい\n[1] いいえ\n何番にセーブしますか？\n[ 0] old\n[100] 戻る\n既にデータが存在します。上書きしますか？\n[0] はい\n[1] いいえ\nresumed\n"
+}

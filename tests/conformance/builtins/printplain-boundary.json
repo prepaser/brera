@@ -1,0 +1,6 @@
+{
+  "builtins": ["PRINTPLAIN", "PRINTPLAINFORM"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTPLAIN\nPRINTPLAINFORM\nPRINTL [1] broken [\nBINPUT 7\nPRINTVL RESULT\nRETURN\n",
+  "output": "[1] broken [\n7\n"
+}

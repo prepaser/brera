@@ -1,0 +1,6 @@
+{
+  "builtin": "GETNUM",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETNUM(1, \"Bad\")\nRETURN\n",
+  "diagnostic": "E_GETNUM_VARIABLE"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "TONEINPUT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTONEINPUT 4294967296, 0\nRETURN\n",
+  "fault": "E_TINPUT_RANGE"
+}

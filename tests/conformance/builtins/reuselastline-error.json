@@ -1,0 +1,6 @@
+{
+  "builtin": "REUSELASTLINE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nREUSELASTLINE broken {LOCAL\nRETURN\n",
+  "diagnostic": "E_FORM_UNCLOSED"
+}

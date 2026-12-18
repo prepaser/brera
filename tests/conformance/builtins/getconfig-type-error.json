@@ -1,0 +1,6 @@
+{
+  "builtin": "GETCONFIG",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETCONFIG(\"Font name\")\nRETURN\n",
+  "fault": "E_CONFIG_TYPE"
+}

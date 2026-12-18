@@ -1,0 +1,9 @@
+{
+  "builtins": [
+    "FINDELEMENT",
+    "FINDLASTELEMENT"
+  ],
+  "kind": "normal",
+  "source": "#DIM A, 5\n#DIMS S, 5\n@SYSTEM_TITLE\nA = 4, 7, 4, 9, 4\nS:0 = \"alpha\"\nS:1 = \"beta\"\nS:2 = \"alphabet\"\nS:3 = \"\"\nS:4 = \"beta\"\nPRINTVL FINDELEMENT(A, 4)\nPRINTVL FINDLASTELEMENT(A, 4)\nPRINTVL FINDELEMENT(A, 4, 1, 4)\nPRINTVL FINDLASTELEMENT(A, 4, 1, 4)\nPRINTVL FINDELEMENT(S, \"alpha\")\nPRINTVL FINDLASTELEMENT(S, \"beta\")\nPRINTVL FINDLASTELEMENT(S, \"alpha\", 0, 5, 1)\nPRINTVL FINDELEMENT(S, \"^b.*a$\", 0, 5, 1)\nADDVOIDCHARA\nADDVOIDCHARA\nTARGET = 1\nCFLAG:0:2 = 9\nCFLAG:1:1 = 9\nPRINTVL FINDELEMENT(CFLAG, 9)\nPRINTVL FINDELEMENT(CFLAG:0, 9)\nPRINTVL FINDELEMENT(CFLAG:0:0, 9)\nRETURN\n",
+  "output": "0\n4\n2\n2\n0\n4\n0\n1\n1\n1\n2\n"
+}

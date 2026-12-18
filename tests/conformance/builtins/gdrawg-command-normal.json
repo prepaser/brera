@@ -1,0 +1,39 @@
+{
+  "builtin": "GDRAWG",
+  "kind": "normal",
+  "source": "#DIM CM, 5, 5\n@SYSTEM_TITLE\nGDRAWG 1, 2, 0, 0, 1, 1, 0, 0, 1, 1, CM\nPRINTVL RESULT\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 1
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 2
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "drawGraphics",
+    "response": { "type": "integer", "value": 1 }
+  }],
+  "output": "1\n"
+}

@@ -1,0 +1,9 @@
+{
+  "builtin": "CSVCALLNAME",
+  "kind": "boundary",
+  "characterTemplates": [
+    { "no": -1, "csvNo": -1, "special": false, "values": [] }
+  ],
+  "source": "@SYSTEM_TITLE\nPRINTSL \"[\" + CSVCALLNAME(-1) + \"]\"\nRETURN\n",
+  "output": "[]\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "HTML_TOPLAINTEXT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL HTML_TOPLAINTEXT(\"x<broken\")\nPRINTSL HTML_TOPLAINTEXT(\"<x>y>&NBSP;&quot;&apos;&lt;&gt;\")\nRETURN\n",
+  "output": "x<broken\n \"'<>\n"
+}

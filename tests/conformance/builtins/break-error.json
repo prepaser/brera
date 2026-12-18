@@ -1,0 +1,6 @@
+{
+  "builtin": "BREAK",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nBREAK\nRETURN\n",
+  "diagnostic": "E_BREAK"
+}

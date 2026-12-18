@@ -1,0 +1,23 @@
+{
+  "builtin": "ENUMFILES",
+  "kind": "normal",
+  "source": "#DIMS OUTPUT, 2\n@SYSTEM_TITLE\nRESULTS:0 = \"untouched\"\nCALL FILL(OUTPUT)\nPRINTSL OUTPUT:0\nPRINTSL OUTPUT:1\nPRINTSL RESULTS:0\nRETURN\n@FILL(OUT)\n#DIMS REF OUT, 0\nPRINTVL ENUMFILES(\"csv\", \"*\", 0, OUT)\nRETURN\n",
+  "hosts": [
+    { "kind": "directoryExists", "path": "csv", "response": { "type": "integer", "value": 1 } },
+    {
+      "kind": "listFiles",
+      "path": "csv",
+      "recursive": false,
+      "response": {
+        "type": "paths",
+        "found": true,
+        "paths": [
+          "csv/first.csv",
+          "csv/second.csv",
+          "csv/third.csv"
+        ]
+      }
+    }
+  ],
+  "output": "2\ncsv\\first.csv\ncsv\\second.csv\nuntouched\n"
+}

@@ -1,0 +1,7 @@
+{
+  "builtin": "DATALIST",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTDATA\nDATALIST\nDATA open\nENDDATA\nRETURN\n",
+  "diagnosticStatement": "ENDDATA",
+  "diagnostic": "E_DATALIST_UNCLOSED"
+}

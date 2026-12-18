@@ -1,0 +1,22 @@
+{
+  "builtin": "CHKFONT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL CHKFONT(\"Brera Era Mono\")\nCHKFONT \"Brera Era Mono\"\nPRINTVL RESULT\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "fontAvailable",
+      "name": "Brera Era Mono",
+      "response": { "type": "integer", "value": 1 }
+    },
+    {
+      "kind": "fontAvailable",
+      "name": "Brera Era Mono",
+      "response": { "type": "integer", "value": -1 }
+    }
+  ],
+  "approximations": [
+    { "builtin": "CHKFONT", "reason": "browser-font-discovery", "count": 1 },
+    { "builtin": "CHKFONT", "reason": "browser-font-discovery", "count": 1 }
+  ],
+  "output": "1\n1\n"
+}

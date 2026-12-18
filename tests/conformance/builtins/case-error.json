@@ -1,0 +1,6 @@
+{
+  "builtin": "CASE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSELECTCASE 1\nCASE\nPRINTL bad\nENDSELECT\nRETURN\n",
+  "diagnostic": "E_CASE_CONDITION"
+}

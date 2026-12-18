@@ -1,0 +1,6 @@
+{
+  "builtins": ["XML_REPLACE", "XML_REPLACE_BYNAME"],
+  "kind": "normal",
+  "source": "#DIMS XML = \"<root><x>old</x></root>\"\n@SYSTEM_TITLE\nPRINTVL XML_REPLACE(XML, \"/root/x\", \"<y a='1' />\")\nPRINTSL XML\nRESULT = XML_DOCUMENT(7, \"<root><x /></root>\")\nPRINTVL XML_REPLACE(7, \"/root/x\", \"<z />\")\nPRINTSL XML_TOSTR(7)\nRESULT = XML_DOCUMENT(\"named\", \"<root><x /></root>\")\nPRINTVL XML_REPLACE_BYNAME(\"named\", \"/root/x\", \"<n />\")\nPRINTSL XML_TOSTR(\"named\")\nPRINTVL XML_REPLACE(7, \"<whole a='2' />\")\nPRINTSL XML_TOSTR(7)\nPRINTVL XML_REPLACE(\"named\", \"<done />\")\nPRINTSL XML_TOSTR(\"named\")\nRETURN\n",
+  "output": "1\n<root><y a=\"1\" /></root>\n1\n<root><z /></root>\n1\n<root><n /></root>\n1\n<whole a=\"2\" />\n1\n<done />\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtins": ["DT_COLUMN_ADD", "DT_COLUMN_EXIST", "DT_COLUMN_REMOVE"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL DT_COLUMN_ADD(\"missing\", \"name\")\nPRINTVL DT_COLUMN_EXIST(\"missing\", \"name\")\nPRINTVL DT_COLUMN_REMOVE(\"missing\", \"name\")\nRESULT = DT_CREATE(\"db\")\nPRINTVL DT_COLUMN_ADD(\"db\", \"ID\")\nPRINTVL DT_COLUMN_ADD(\"db\", \"Name\", \"STRING\")\nPRINTVL DT_COLUMN_EXIST(\"db\", \"name\")\nRESULT = DT_NOCASE(\"db\", 1)\nPRINTVL DT_COLUMN_EXIST(\"db\", \"name\")\nPRINTVL DT_COLUMN_ADD(\"db\", \"NAME\")\nPRINTVL DT_COLUMN_REMOVE(\"db\", \"name\")\nPRINTVL DT_COLUMN_LENGTH(\"db\")\nRETURN\n",
+  "output": "-1\n-1\n-1\n0\n1\n5\n5\n0\n1\n1\n"
+}

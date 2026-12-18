@@ -1,0 +1,6 @@
+{
+  "builtin": "SETTEXTBOX",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL SETTEXTBOX()\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

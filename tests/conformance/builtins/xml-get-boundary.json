@@ -1,0 +1,6 @@
+{
+  "builtins": ["XML_GET", "XML_GET_BYNAME"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nRESULTS:0 = \"stale\"\nPRINTVL XML_GET(404, \"/root\")\nPRINTVL XML_GET_BYNAME(\"missing\", \"/root\")\nPRINTVL XML_GET(\"<?xml version='1.0'?><root><!--note--><?go now?><empty /></root>\", \"/root/*\")\nPRINTVL XML_GET(\"<root />\", \"/root/missing\", 1, 1)\nPRINTSL RESULTS:0\nPRINTVL XML_GET(\"<root><!--note--></root>\", \"/root/comment()\", 1)\nPRINTSL RESULTS:0\nPRINTVL XML_GET(\"<root><?go now?></root>\", \"/root/processing-instruction()\", 1, 4)\nPRINTSL RESULTS:0\nRETURN\n",
+  "output": "-1\n-1\n1\n0\nstale\n1\nnote\n1\ngo\n"
+}

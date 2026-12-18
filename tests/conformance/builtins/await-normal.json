@@ -1,0 +1,12 @@
+{
+  "builtin": "AWAIT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTL before\nAWAIT 5\nPRINTL after\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "timer",
+      "milliseconds": 5
+    }
+  ],
+  "output": "before\nafter\n"
+}

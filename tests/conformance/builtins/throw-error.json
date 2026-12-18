@@ -1,0 +1,6 @@
+{
+  "builtin": "THROW",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTHROW unclosed {LOCAL\n",
+  "diagnostic": "E_FORM_UNCLOSED"
+}

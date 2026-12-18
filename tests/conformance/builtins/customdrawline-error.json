@@ -1,0 +1,6 @@
+{
+  "builtin": "CUSTOMDRAWLINE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nCUSTOMDRAWLINE\nRETURN\n",
+  "diagnostic": "E_DRAWLINE_EMPTY"
+}

@@ -1,0 +1,7 @@
+{
+  "builtin": "GGETPENWIDTH",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GGETPENWIDTH(7)\nRETURN\n",
+  "hosts": [{ "kind": "graphics", "command": "getPenWidth", "response": { "type": "error", "message": "GSETPEN required" } }],
+  "fault": "E_HOST_REQUEST"
+}

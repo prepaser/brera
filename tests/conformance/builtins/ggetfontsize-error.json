@@ -1,0 +1,11 @@
+{
+  "builtin": "GGETFONTSIZE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GGETFONTSIZE(7)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "getFontSize",
+    "response": { "type": "error", "message": "GSETFONT required" }
+  }],
+  "fault": "E_HOST_REQUEST"
+}

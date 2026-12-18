@@ -1,0 +1,6 @@
+{
+  "builtin": "TRYGOTOFORM",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nTRYGOTOFORM MISSING_{2}\nPRINTL continued\nRETURN\n",
+  "output": "continued\n"
+}

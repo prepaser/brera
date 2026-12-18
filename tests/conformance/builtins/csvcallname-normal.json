@@ -1,0 +1,14 @@
+{
+  "builtin": "CSVCALLNAME",
+  "kind": "normal",
+  "characterTemplates": [
+    {
+      "no": 8,
+      "csvNo": 8,
+      "special": false,
+      "values": [{ "name": "CALLNAME", "value": { "type": "string", "value": "call" } }]
+    }
+  ],
+  "source": "@SYSTEM_TITLE\nPRINTSL CSVCALLNAME(8)\nCSVCALLNAME 8\nPRINTSL RESULTS\nRETURN\n",
+  "output": "call\ncall\n"
+}

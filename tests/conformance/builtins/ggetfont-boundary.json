@@ -1,0 +1,11 @@
+{
+  "builtin": "GGETFONT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL GGETFONT(2147483647)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "getFont",
+    "response": { "type": "text", "value": "" }
+  }],
+  "output": "\n"
+}

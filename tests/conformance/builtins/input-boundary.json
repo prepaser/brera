@@ -1,0 +1,30 @@
+{
+  "builtins": ["INPUT", "INPUTS"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nINPUT 0, 1, 0\nPRINTVL RESULT\nINPUTS \"\", 1, 0\nPRINTFORML <{RESULTS}>\nRETURN\n",
+  "inputs": [
+    {
+      "value": "not-a-number",
+      "error": "E_INPUT_VALUE",
+      "expect": {
+        "kind": "integer",
+        "canClick": true
+      }
+    },
+    {
+      "value": -9223372036854775808,
+      "expect": {
+        "kind": "integer",
+        "canClick": true
+      }
+    },
+    {
+      "value": "",
+      "expect": {
+        "kind": "string",
+        "canClick": true
+      }
+    }
+  ],
+  "output": "-9223372036854775808\n<>\n"
+}

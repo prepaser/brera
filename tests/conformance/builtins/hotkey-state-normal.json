@@ -1,0 +1,6 @@
+{
+  "builtins": ["HOTKEY_STATE", "HOTKEY_STATE_INIT"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL HOTKEY_STATE_INIT(3)\nPRINTVL HOTKEY_STATE(1, -27)\nRETURN\n",
+  "output": "0\n0\n"
+}

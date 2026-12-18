@@ -1,0 +1,6 @@
+{
+  "builtin": "XML_ADDATTRIBUTE",
+  "kind": "error",
+  "source": "#DIMS XML = \"<root>text</root>\"\n@SYSTEM_TITLE\nPRINTVL XML_ADDATTRIBUTE(XML, \"/root/text()\", \"id\")\nRETURN\n",
+  "fault": "E_XML_ADD_TARGET"
+}

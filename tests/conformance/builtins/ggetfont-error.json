@@ -1,0 +1,11 @@
+{
+  "builtin": "GGETFONT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL GGETFONT(7)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "getFont",
+    "response": { "type": "error", "message": "GSETFONT required" }
+  }],
+  "fault": "E_HOST_REQUEST"
+}

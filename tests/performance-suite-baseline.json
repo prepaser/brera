@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "iterations": 100000,
+  "threshold": 0.05,
+  "environment": { "platform": "linux", "arch": "x64", "cpu": "AMD Ryzen 5 5600X 6-Core Processor" },
+  "workloads": {
+    "scalar": 22.482,
+    "call": 109.501,
+    "indexed": 68.018,
+    "character": 145.000,
+    "expression": 27.509,
+    "output": 4.922
+  }
+}

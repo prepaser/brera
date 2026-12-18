@@ -1,0 +1,6 @@
+{
+  "builtins": ["SETCOLORBYNAME", "SETBGCOLORBYNAME"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nSETCOLORBYNAME red\nSETBGCOLORBYNAME AliceBlue\nPRINTFORML {GETCOLOR()}/{GETBGCOLOR()}\nRETURN\n",
+  "output": "16711680/15792383\n"
+}

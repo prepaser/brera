@@ -1,0 +1,13 @@
+{
+  "builtin": "MOUSEY",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL MOUSEY()\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "mousePosition",
+      "dimension": "y",
+      "response": { "type": "error", "message": "pointer state unavailable" }
+    }
+  ],
+  "fault": "E_HOST_REQUEST"
+}

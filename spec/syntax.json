@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "profile": "emuee",
+  "directives": [
+    {
+      "name": "DIM",
+      "scope": "globalOrFunction"
+    },
+    {
+      "name": "DIMS",
+      "scope": "globalOrFunction"
+    },
+    {
+      "name": "FUNCTION",
+      "scope": "function"
+    },
+    {
+      "name": "FUNCTIONS",
+      "scope": "function"
+    },
+    {
+      "name": "LATER",
+      "scope": "function"
+    },
+    {
+      "name": "LOCALSIZE",
+      "scope": "function"
+    },
+    {
+      "name": "LOCALSSIZE",
+      "scope": "function"
+    },
+    {
+      "name": "ONLY",
+      "scope": "function"
+    },
+    {
+      "name": "PRI",
+      "scope": "function"
+    },
+    {
+      "name": "SINGLE",
+      "scope": "function"
+    }
+  ],
+  "declarationAttributes": [
+    {
+      "name": "CHARADATA",
+      "scopes": ["global"],
+      "conflicts": ["CONST", "DYNAMIC", "GLOBAL", "REF", "STATIC"]
+    },
+    {
+      "name": "CONST",
+      "scopes": ["global", "function"],
+      "conflicts": ["CHARADATA", "DYNAMIC", "GLOBAL", "REF", "SAVEDATA"]
+    },
+    {
+      "name": "DYNAMIC",
+      "scopes": ["function"],
+      "conflicts": ["CHARADATA", "CONST", "STATIC"]
+    },
+    {
+      "name": "GLOBAL",
+      "scopes": ["global"],
+      "conflicts": ["CHARADATA", "CONST", "REF"]
+    },
+    {
+      "name": "REF",
+      "scopes": ["global", "function"],
+      "conflicts": ["CHARADATA", "CONST", "GLOBAL", "SAVEDATA", "STATIC"]
+    },
+    {
+      "name": "SAVEDATA",
+      "scopes": ["global"],
+      "conflicts": ["CONST", "REF"]
+    },
+    {
+      "name": "STATIC",
+      "scopes": ["function"],
+      "conflicts": ["CHARADATA", "DYNAMIC", "REF"]
+    }
+  ],
+  "declarationLimits": {
+    "minimumDimension": 1,
+    "maximumDimension": 1000000,
+    "maximumRank": 3,
+    "maximumCharacterRank": 2,
+    "maximumElements": 1000000,
+    "referencePlaceholder": 0
+  },
+  "preprocessorControls": [
+    {
+      "name": "ELSE",
+      "kind": "conditionalElse",
+      "argument": "none"
+    },
+    {
+      "name": "ELSEIF",
+      "kind": "macroElseIf",
+      "argument": "macroName"
+    },
+    {
+      "name": "ENDIF",
+      "kind": "conditionalEnd",
+      "argument": "none"
+    },
+    {
+      "name": "IF",
+      "kind": "macroConditional",
+      "argument": "macroName"
+    },
+    {
+      "name": "IF_DEBUG",
+      "kind": "debugConditional",
+      "argument": "none"
+    },
+    {
+      "name": "IF_NDEBUG",
+      "kind": "releaseConditional",
+      "argument": "none"
+    },
+    {
+      "name": "SKIPEND",
+      "kind": "skipEnd",
+      "argument": "none"
+    },
+    {
+      "name": "SKIPSTART",
+      "kind": "skipStart",
+      "argument": "none"
+    }
+  ],
+  "macroDirectives": [
+    {
+      "name": "DEFINE",
+      "source": "erh"
+    }
+  ],
+  "operators": [
+    {
+      "token": "++",
+      "precedence": 11,
+      "associativity": "left",
+      "fixity": "both"
+    },
+    {
+      "token": "--",
+      "precedence": 11,
+      "associativity": "left",
+      "fixity": "both"
+    },
+    { "token": "||", "precedence": 1, "associativity": "left" },
+    { "token": "&&", "precedence": 1, "associativity": "left" },
+    { "token": "^^", "precedence": 1, "associativity": "left" },
+    { "token": "!&", "precedence": 1, "associativity": "left" },
+    { "token": "!|", "precedence": 1, "associativity": "left" },
+    { "token": "|", "precedence": 3, "associativity": "left" },
+    { "token": "^", "precedence": 3, "associativity": "left" },
+    { "token": "&", "precedence": 3, "associativity": "left" },
+    { "token": "==", "precedence": 6, "associativity": "left" },
+    { "token": "!=", "precedence": 6, "associativity": "left" },
+    { "token": "<", "precedence": 7, "associativity": "left" },
+    { "token": "<=", "precedence": 7, "associativity": "left" },
+    { "token": ">", "precedence": 7, "associativity": "left" },
+    { "token": ">=", "precedence": 7, "associativity": "left" },
+    { "token": "<<", "precedence": 8, "associativity": "left" },
+    { "token": ">>", "precedence": 8, "associativity": "left" },
+    { "token": "+", "precedence": 9, "associativity": "left" },
+    { "token": "-", "precedence": 9, "associativity": "left" },
+    { "token": "*", "precedence": 10, "associativity": "left" },
+    { "token": "/", "precedence": 10, "associativity": "left" },
+    { "token": "%", "precedence": 10, "associativity": "left" }
+  ]
+}

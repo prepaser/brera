@@ -1,0 +1,6 @@
+{
+  "builtins": ["XML_DOCUMENT", "XML_REMOVENODE_BYNAME", "XML_GET_BYNAME", "XML_ADDNODE_BYNAME", "XML_TOSTR"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL XML_DOCUMENT(\"named\", \"<?xml version='1.0'?><!--before--><?state ready?><root />\")\nPRINTVL XML_REMOVENODE_BYNAME(\"named\", \"/root\")\nPRINTVL XML_GET_BYNAME(\"named\", \"/root\")\nPRINTSL XML_TOSTR(\"named\")\nPRINTVL XML_ADDNODE_BYNAME(\"named\", \"/\", \"<root />\")\nPRINTSL XML_TOSTR(\"named\")\nRETURN\n",
+  "output": "1\n1\n0\n<?xml version=\"1.0\"?><!--before--><?state ready?>\n1\n<?xml version=\"1.0\"?><!--before--><?state ready?><root />\n"
+}

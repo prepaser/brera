@@ -1,0 +1,6 @@
+{
+  "builtin": "GROUPMATCH",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GROUPMATCH(\"A\", \"B\")\nPRINTVL GROUPMATCH(\"A\", \"A\",)\nRETURN\n",
+  "output": "0\n1\n"
+}

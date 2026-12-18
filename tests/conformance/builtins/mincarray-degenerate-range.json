@@ -1,0 +1,6 @@
+{
+  "builtin": "MINCARRAY",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nCFLAG:0:0 = -3\nPRINTVL MINCARRAY(CFLAG:0, 0, 0)\nRETURN\n",
+  "output": "-3\n"
+}

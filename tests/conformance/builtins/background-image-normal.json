@@ -1,0 +1,21 @@
+{
+  "builtins": ["SETBGIMAGE", "REMOVEBGIMAGE", "CLEARBGIMAGE"],
+  "kind": "normal",
+  "source": "#DIM DAY = 2\n@SYSTEM_TITLE\nSETBGIMAGE BACK_{DAY}, -1, 128\nREMOVEBGIMAGE BACK_2\nCLEARBGIMAGE\nRETURN\n",
+  "output": "",
+  "hosts": [
+    {
+      "kind": "setBackgroundImage",
+      "name": "BACK_2",
+      "depth": -1,
+      "opacity": 128
+    },
+    {
+      "kind": "removeBackgroundImage",
+      "name": "BACK_2"
+    },
+    {
+      "kind": "clearBackgroundImage"
+    }
+  ]
+}

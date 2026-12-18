@@ -1,0 +1,6 @@
+{
+  "builtin": "RESTART",
+  "kind": "boundary",
+  "source": "#DIM DATA, 1\n@SYSTEM_TITLE\nCALL LOOP(DATA)\nPRINTVL DATA:0\nRETURN\n@LOOP(DATA)\n#DIM REF DATA\n#DIM COUNT\nCOUNT++\nDATA:0++\nSIF COUNT < 2\nRESTART\nRETURN\n",
+  "output": "2\n"
+}

@@ -1,0 +1,14 @@
+{
+  "builtin": "CSVNICKNAME",
+  "kind": "normal",
+  "characterTemplates": [
+    {
+      "no": 9,
+      "csvNo": 9,
+      "special": false,
+      "values": [{ "name": "NICKNAME", "value": { "type": "string", "value": "nick" } }]
+    }
+  ],
+  "source": "@SYSTEM_TITLE\nPRINTSL CSVNICKNAME(9)\nCSVNICKNAME 9\nPRINTSL RESULTS\nRETURN\n",
+  "output": "nick\nnick\n"
+}

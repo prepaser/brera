@@ -1,0 +1,6 @@
+{
+  "builtin": "HTML_PRINT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nHTML_PRINT \"<shape type='polygon' param='100'>\"\nRETURN\n",
+  "output": "<shape type='polygon' param='100'>\n"
+}

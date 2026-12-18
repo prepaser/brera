@@ -1,0 +1,15 @@
+{
+  "builtin": "SAVEGLOBAL",
+  "kind": "normal",
+  "source": "#DIM GLOBAL SAVEDATA GLOBAL_VALUE = 7\n#DIM GLOBAL ORDINARY_VALUE = 9\n@SYSTEM_TITLE\nSAVEGLOBAL\nPRINTL saved\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "writeDataFile",
+      "path": "global.sav",
+      "fileType": 1,
+      "variable": "GLOBAL_VALUE",
+      "absentVariable": "ORDINARY_VALUE"
+    }
+  ],
+  "output": "saved\n"
+}

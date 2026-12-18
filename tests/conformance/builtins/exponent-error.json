@@ -1,0 +1,6 @@
+{
+  "builtin": "EXPONENT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL EXPONENT(1000)\nRETURN\n",
+  "fault": "E_INTEGER_RANGE"
+}

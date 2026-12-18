@@ -1,0 +1,9 @@
+{
+  "builtins": [
+    "FINDELEMENT",
+    "FINDLASTELEMENT"
+  ],
+  "kind": "error",
+  "source": "#DIM M, 2, 2\n@SYSTEM_TITLE\nPRINTVL FINDELEMENT(M, 0)\nPRINTVL FINDLASTELEMENT(M, 0)\nRETURN\n",
+  "diagnostic": "E_ARRAY_FIND_TYPE"
+}

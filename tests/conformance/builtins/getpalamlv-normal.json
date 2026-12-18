@@ -1,0 +1,6 @@
+{
+  "builtin": "GETPALAMLV",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPALAMLV:0 = 0\nPALAMLV:1 = 100\nPALAMLV:2 = 500\nPALAMLV:3 = 3000\nPRINTVL GETPALAMLV(499, 3)\nPRINTVL GETPALAMLV(3000, 3)\nRETURN\n",
+  "output": "1\n3\n"
+}

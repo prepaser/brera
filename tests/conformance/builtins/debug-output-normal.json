@@ -1,0 +1,18 @@
+{
+  "builtins": ["DEBUGCLEAR", "DEBUGPRINT", "DEBUGPRINTFORM", "DEBUGPRINTFORML", "DEBUGPRINTL"],
+  "kind": "normal",
+  "debugMode": true,
+  "source": "@SYSTEM_TITLE\nDEBUGPRINT alpha\nDEBUGPRINTL beta\nDEBUGPRINTFORM {1 + 1}\nDEBUGPRINTFORML /{2 + 2}\nDEBUGCLEAR\nDEBUGPRINTL final\nRETURN\n",
+  "controlOps": [
+    {"op": "debugText", "text": "alpha"},
+    {"op": "debugText", "text": "beta"},
+    {"op": "debugNewline"},
+    {"op": "debugText", "text": "2"},
+    {"op": "debugText", "text": "/4"},
+    {"op": "debugNewline"},
+    {"op": "debugClear"},
+    {"op": "debugText", "text": "final"},
+    {"op": "debugNewline"}
+  ],
+  "output": ""
+}

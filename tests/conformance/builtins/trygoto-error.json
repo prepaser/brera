@@ -1,0 +1,6 @@
+{
+  "builtin": "TRYGOTO",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTRYGOTO\nRETURN\n",
+  "diagnostic": "E_GOTO_LABEL"
+}

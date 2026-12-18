@@ -1,0 +1,24 @@
+{
+  "builtin": "SPRITEANIMECREATE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL SPRITEANIMECREATE(\"walk\", 32, 48)\nRETURN\n",
+  "hosts": [{
+    "kind": "spriteCreated",
+    "name": "walk",
+    "response": {
+      "type": "integer",
+      "value": 0
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "spriteAnimeCreate",
+    "arguments": [
+      { "type": "string", "value": "walk" },
+      { "type": "int", "value": 32 },
+      { "type": "int", "value": 48 }
+    ],
+    "response": { "type": "integer", "value": 1 }
+  }],
+  "output": "1\n"
+}

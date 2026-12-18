@@ -1,0 +1,13 @@
+{
+  "builtin": "GETLINESTR",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL GETLINESTR(\"界-\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "lineString",
+      "pattern": "界-",
+      "response": { "type": "text", "value": "界-界-" }
+    }
+  ],
+  "output": "界-界-\n"
+}

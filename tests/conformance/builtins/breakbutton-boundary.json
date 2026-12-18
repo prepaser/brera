@@ -1,0 +1,6 @@
+{
+  "builtins": ["BREAKBUTTON"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTBUTTON \"old\", 1\nBREAKBUTTON\nBINPUT 7\nPRINTVL RESULT\nRETURN\n",
+  "output": "\n7\n"
+}

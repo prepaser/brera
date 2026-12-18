@@ -1,0 +1,10 @@
+{
+  "builtins": ["REDRAW", "CURRENTREDRAW"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL CURRENTREDRAW()\nREDRAW 0\nPRINTVL CURRENTREDRAW()\nREDRAW 1\nPRINTVL CURRENTREDRAW()\nRETURN\n",
+  "controlOps": [
+    { "op": "redraw", "mode": 0 },
+    { "op": "redraw", "mode": 1 }
+  ],
+  "output": "1\n0\n1\n"
+}

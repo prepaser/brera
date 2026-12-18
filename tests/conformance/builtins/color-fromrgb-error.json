@@ -1,0 +1,6 @@
+{
+  "builtin": "COLOR_FROMRGB",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL COLOR_FROMRGB(256, 0, 0)\nRETURN\n",
+  "fault": "E_BUILTIN_RANGE"
+}

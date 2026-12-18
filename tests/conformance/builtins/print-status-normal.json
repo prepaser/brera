@@ -1,0 +1,36 @@
+{
+  "builtins": [
+    "PRINT_ABL",
+    "PRINT_TALENT",
+    "PRINT_MARK",
+    "PRINT_EXP",
+    "PRINT_PALAM",
+    "PRINT_ITEM",
+    "PRINT_SHOPITEM"
+  ],
+  "kind": "normal",
+  "includeButtonLabels": true,
+  "projectConfig": {
+    "printCLength": 25,
+    "printCPerLine": 3,
+    "moneyLabel": "yen",
+    "moneyFirst": false
+  },
+  "initialVariables": [
+    { "name": "PALAMLV", "indices": [1], "value": { "type": "int", "value": 10 } },
+    { "name": "PALAMLV", "indices": [2], "value": { "type": "int", "value": 20 } },
+    { "name": "PALAMLV", "indices": [3], "value": { "type": "int", "value": 30 } },
+    { "name": "PALAMLV", "indices": [4], "value": { "type": "int", "value": 40 } },
+    { "name": "ITEMPRICE", "indices": [0], "value": { "type": "int", "value": 50 } }
+  ],
+  "indexNames": [
+    { "variable": "ABL", "dimension": 0, "name": "Skill", "index": 0 },
+    { "variable": "TALENT", "dimension": 0, "name": "Gift", "index": 0 },
+    { "variable": "MARK", "dimension": 0, "name": "Mark", "index": 0 },
+    { "variable": "EXP", "dimension": 0, "name": "Experience", "index": 0 },
+    { "variable": "PALAM", "dimension": 0, "name": "Desire", "index": 0 },
+    { "variable": "ITEM", "dimension": 0, "name": "Potion", "index": 0 }
+  ],
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nABL:0:0 = 2\nTALENT:0:0 = 1\nMARK:0:0 = 3\nEXP:0:0 = 10\nPALAM:0:0 = 5\nITEM:0 = 2\nITEMSALES:0 = 1\nPRINT_ABL 0\nPRINT_TALENT 0\nPRINT_MARK 0\nPRINT_EXP 0\nPRINT_PALAM 0\nPRINT_ITEM\nPRINT_SHOPITEM\nRETURN\n",
+  "output": "SkillLV2 \n[Gift]\nMarkLV3 \nExperience10 \n Desire[-----.....]     5\n所持アイテム：Potion(2) \n[0] Potion(50yen)        \n"
+}

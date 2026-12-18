@@ -1,0 +1,6 @@
+{
+  "builtin": "PUTFORM",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\n#DIM DAY\n#DIM MONEY\nDAY = 3\nMONEY = 1200\nPUTFORM Day {DAY} /\nPUTFORM Money {MONEY}\nPRINTSL SAVEDATA_TEXT\nRETURN\n",
+  "output": "Day 3 /Money 1200\n"
+}

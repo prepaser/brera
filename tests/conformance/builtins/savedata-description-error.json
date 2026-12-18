@@ -1,0 +1,6 @@
+{
+  "builtin": "SAVEDATA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSAVEDATA 0, \"line\\nnext\"\nRETURN\n",
+  "fault": "E_SAVEDATA_DESCRIPTION"
+}

@@ -1,0 +1,33 @@
+{
+  "builtin": "OUTPUTLOG",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL OUTPUTLOG()\nPRINTVL OUTPUTLOG(\"visible.log\", 0)\nPRINTVL OUTPUTLOG(\"exact.log\", 2)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "outputLog",
+      "path": "",
+      "hideInfo": false,
+      "title": "",
+      "version": "0.00"
+    },
+    {
+      "kind": "outputLog",
+      "path": "visible.log",
+      "hideInfo": false,
+      "title": "",
+      "version": "0.00"
+    },
+    {
+      "kind": "outputLog",
+      "path": "exact.log",
+      "hideInfo": false,
+      "title": "",
+      "version": "0.00",
+      "response": {
+        "type": "error",
+        "message": "write denied"
+      }
+    }
+  ],
+  "output": "1\n1\n1\n"
+}

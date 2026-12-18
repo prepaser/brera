@@ -1,0 +1,30 @@
+{
+  "builtin": "HTML_STRINGLEN",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL HTML_STRINGLEN(\"<b>AB</b>\")\nPRINTVL HTML_STRINGLEN(\"AB\", 1)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "htmlLayout",
+      "html": "<b>AB</b>",
+      "operation": "length",
+      "argument": 0,
+      "response": {
+        "type": "htmlLayout",
+        "integer": 2,
+        "strings": []
+      }
+    },
+    {
+      "kind": "htmlLayout",
+      "html": "AB",
+      "operation": "length",
+      "argument": 1,
+      "response": {
+        "type": "htmlLayout",
+        "integer": 16,
+        "strings": []
+      }
+    }
+  ],
+  "output": "2\n16\n"
+}

@@ -1,0 +1,225 @@
+# Development
+
+Start with [Setup](#setup), then choose a [build](#builds) or run the [tests](#tests). See [Runtime architecture](runtime.md) for runtime behavior and ownership contracts.
+
+## Source Layout
+
+```text
+cmd/brera-gen/          HTML asset loading, locking, generation, and publication
+cmd/brera/              desktop app entry point
+cmd/brera-player/       game-local player entry point
+runtime/
+  index.html
+  style.css
+  fonts/
+    brera-era-mono.woff2
+web/runtime/            strict TypeScript host, UI, and Worker
+crates/                Rust compiler, VM, codecs, Wasm ABI, CLI, and binding tool
+spec/                   executable registries
+build/runtime/          generated Wasm and browser bundles
+build/app/              desktop app binaries
+build/player/           player binaries and generated player HTML
+build/generators/       registry generator publication locks and journals
+build/locks/            shared desktop publication locks
+brera.html             generated distribution
+```
+
+### Rust Workspace
+
+| Crate | Responsibility |
+|-------|----------------|
+| `brera-string` | Lossless UTF-8/UTF-16 ERA strings and wire serialization |
+| `brera-regex` | .NET-compatible UTF-16 regex engine and capture/replacement API |
+| `brera-model` | Program, instruction, expression data, layouts, verifier, diagnostics, and generated language registries |
+| `brera-core` | Preprocessing, parser, HIR, compiler, linker, dynamic expression/form compilation, and compatibility facade |
+| `brera-vm` | Deterministic execution, variables, characters, input, output, host suspension, RNG, and snapshots |
+| `brera-codec` | Project CSV parsing and DAT/ESAV/rsav codecs |
+| `brera-wasm` | Versioned Worker ABI |
+| `brera-cli` | Native conformance and performance harness |
+| `brera-build` | Wasm binding generation |
+
+`brera-string` has no workspace dependencies. Both `brera-model` and `brera-regex` depend only on it, and `brera-core` consumes all three. Codecs and VM retain the `brera-core` facade, including the expression/form compilers used during execution.
+
+## Setup
+
+Install [Go 1.27.0 or later](../go.mod), [Rust 1.91 or later](../Cargo.toml), Node.js and npm. Use Node.js 22 or later for the tests, which use `Promise.withResolvers()`. Run all commands from the repository root.
+
+```sh
+rustup target add wasm32-unknown-unknown
+npm install
+```
+
+npm installs TypeScript, esbuild, Binaryen, and Playwright. For browser tests, also [install Chromium](../tests/README.md#visual-regression).
+
+Release checks also require [nightly Rust and cargo-fuzz](../tests/README.md#fuzzing).
+
+## Builds
+
+### Browser
+
+```sh
+npm run build          # readable development build
+npm run build:min      # minified distribution
+```
+
+Both commands compile TypeScript and generate `brera.html`. The distribution build minifies CSS and JavaScript. Run the generator directly with `go run ./cmd/brera-gen`, or use `npm run build:core` to produce only the Wasm and browser bundles under `build/runtime/`.
+
+### Native Applications
+
+Both desktop builds stage their embedded HTML separately from the source tree. To run either executable, Linux needs WebKitGTK 4.1 or 6.0, Windows needs the WebView2 Runtime, and macOS uses its built-in WebKit framework.
+
+#### Desktop app
+
+```sh
+npm run build:app
+./build/app/brera
+```
+
+On Windows, run `build/app/brera.exe`. The app opens the standard Brera project picker in a native WebView. Use the system directory dialog to grant read/write access to local project and extension folders. The app remembers their absolute paths in `brera/directories.json` under the operating system's user configuration directory so you can reopen them after a restart.
+
+#### Standalone player
+
+```sh
+npm run build:player
+cp build/player/brera-player /path/to/game/
+```
+
+On Windows, copy `build/player/brera-player.exe` instead. Run the copy from the game folder. The player embeds the complete runtime and treats the executable's directory as the game root. It starts a private loopback server, opens the game in a native WebView, and exits when the window closes.
+
+#### Cross-platform builds
+
+Use `npm run build:app:all` or `npm run build:player:all` to build the corresponding executable for Linux, Windows, and macOS on both amd64 and arm64.
+
+### Third-party notices
+
+The generator embeds the JavaScript and data notices from `runtime/THIRD_PARTY_NOTICES` and the font license from `runtime/fonts/OFL-1.1.txt`. App and Player embed their generated HTML unchanged.
+
+### Pipeline
+
+1. Cargo builds `brera-wasm` for `wasm32-unknown-unknown`.
+2. `wasm-opt -O3` optimizes the module and `brera-build` generates its JS ABI. `BRERA_WASM_OPT_LEVEL` accepts `-Oz`, `-O2`, or `-O3` for reproducible size and speed comparisons.
+3. esbuild bundles the Worker without the Wasm payload and bundles the main-thread UI.
+4. The Go generator embeds both bundles, HTML, CSS, WOFF2, and the validated final wasm-bindgen Wasm as deterministic gzip bytes encoded in base64 inside the inert `#brera-wasm` asset script. The `.wasm` build artifact itself remains uncompressed.
+
+`brera-build` uses the workspace's pinned wasm-bindgen support libraries; the build invokes it through Cargo. Wasm optimization uses the Binaryen executable installed by npm.
+
+Wasm builds remap the workspace, Cargo home, target directory and Rust sysroot to `/brera`, `/cargo`, `/brera-target` and `/rust`, respectively. The build queries `rustc --print sysroot` so standard library paths omit the local toolchain directory. The mappings preserve the target's stack-size setting and the precedence of explicit environment flags. Reproducible artifact comparisons require the same toolchain and compiler options.
+
+### Publication and Recovery
+
+Build supervisors hold a kernel lock while their children run. An old timestamp does not authorize stealing a live lock. Missing, malformed, or unverifiable owner identity requires manual recovery. Go caches and temporary files default to the workspace's `build/` directory, while explicit environment settings take precedence. Desktop compilation uses its staging directory for temporary files.
+
+Publication journals record artifact digests and rollback progress. Recovery validates backups before removing published files and preserves conflicting outputs for manual recovery. If cancellation cannot confirm subprocess termination, staging is retained and its path is reported. Runtime staging has a `.runtime-undrained.json` marker in this case.
+
+### Custom HTML Templates
+
+Custom `-src` templates are parsed with Go's `html/template` and should retain the `.BuildTime`, `.CSS`, `.JS`, and `.WASM` placeholders. `.WASM` contains the validated base64 gzip payload for the final wasm-bindgen artifact, not the pre-bindgen optimization intermediate. Place it before the executable JavaScript:
+
+```html
+<script id="brera-wasm" type="application/octet-stream">{{ .WASM }}</script>
+```
+
+The generator validates the rendered HTML before replacing the output file. The asset must be a unique HTML script outside inert template content, with the ID and type above and the exact generated payload. The rendered `.JS` must also appear in an executable inline script outside inert template content. Comments, missing or conditional payloads, duplicate IDs, and stale Wasm bytes are rejected.
+
+### Build Storage
+
+Rust development and test profiles keep line tables but disable incremental artifacts to limit `target/` growth. The fuzz suite uses and removes an isolated temporary build target while preserving `fuzz/corpus/` and ordinary Cargo targets. To reclaim Rust build storage explicitly:
+
+```sh
+npm run clean:rust
+```
+
+## Source Ownership and Generated Contracts
+
+- edit Rust in `crates/`, browser modules in `web/runtime/`, and shared assets in `runtime/`;
+- edit builtin, variable, and compatibility contracts in `spec/` and the runtime sources;
+- do not hand-edit `build/runtime/` or `brera.html`.
+
+`spec/builtins.json` owns builtin signatures, profiles, and implementation status, including Brera extensions and expression functions' command forms. `npm run gen:builtins` preserves explicit status and enabled command forms while rebuilding fixture links and derived command metadata. Registry validation checks status, fixture identities, and declared errors. The lowering check inspects compiler wiring. The VM conformance suite verifies execution and covers the registered normal fixtures for supported builtins.
+
+Compiler cache invalidation and continuation compatibility are separate concerns. Change the compiler semantic version when compiled source semantics change; change the continuation ABI only when the suspended-state contract changes.
+
+## Project Source Indexes
+
+Use the browser's project source scanner as a read-only preflight against an unpacked folder or an existing HTTP build input.
+
+```sh
+npm run check:project -- /path/to/era --target browser-loose
+npm run check:project -- /path/to/era --target http-index
+npm run check:project -- /path/to/era --target http-pack
+```
+
+The default is `browser-loose`. Index and pack checks require the corresponding artifact in the folder and use the browser's artifact parsers without requesting the server. These checks cover source discovery, decoding, and admission limits. A project needs at least one admitted ERB or ERH source, and indexed project files selected by the scan policy must exist. To check excluded startup functions after native compilation, use `brera-cli check <project> --require-startup`.
+
+Generate static HTTP source packs and indexes before publishing a project:
+
+```sh
+npm run gen:project-index -- /path/to/era
+```
+
+Pack generation checks source identities and revisions throughout discovery, packing, and verification. Changes reject the staged pack and preserve existing artifacts. Avoid editing the project during generation because it is not an atomic snapshot. Source-file symlinks are rejected and directory symlinks are not followed. Generated artifacts follow UTF-16 ordinal loose discovery order. When `SortWithFilename` is disabled, regenerating older packs and indexes may change duplicate-definition precedence. Hand-ordered existing manifests retain their supplied order.
+
+The generator uses the runtime's file admission and full-path configuration selection across directory spellings. It applies the 20,000 admitted-file limit before publishing either artifact.
+
+Generated file sets use same-directory hard links to publish staged files without replacing a concurrently created destination. The output filesystem must support hard links. Recovery retains the journal and backups when repairs would combine outputs from different generations.
+
+The HTTP index generator coordinates publication through `.brera-generator` in the canonical project root. Exclude this directory from files served to clients because its lock contains process metadata. A canceled publication attempts rollback. On startup, the generator also recovers matching journals from the current workspace's previous journal directory. If a backup from another workspace remains, rerun its generator there to recover it before publishing again.
+
+Source-pack staging and its process ownership records also stay under `.brera-generator`. Later runs remove stages whose same-host owners are confirmed dead, while preserving active and unowned files.
+
+## Tests
+
+| Command | When to use it |
+|---|---|
+| `npm test` | Run fast checks and suites selected for staged, unstaged, and untracked changes. A clean worktree runs the precommit suite. |
+| `npm run test:affected:list` | Preview which suites the current changes select. |
+| `npm run test:precommit` | Run the full precommit suite, including Go tests and the generated HTML freshness check. |
+| `npm run test:release` | Run both [release stages](#release), including performance checks on the reference host. |
+
+See the [Test guide](../tests/README.md) for suite boundaries, environment settings, and reproduction commands.
+
+### Test Layers
+
+The test layers are:
+
+1. parser and expression semantics;
+2. VM commands, events, arrays, and int64 behavior;
+3. save codec round trips and malformed input;
+4. project discovery, overlays, and hot reload;
+5. worker/host protocol;
+6. DOM, layout, graphics, and input smoke tests;
+7. synthetic soak and performance regressions.
+
+Observed target-runtime behavior establishes compatibility expectations; focused test fixtures establish Brera's independent implementation.
+
+### Fixtures
+
+Use focused, self-contained fixtures where they protect reproducible bugs, nontrivial logic, or important failure paths.
+
+### Parser and VM
+
+- Check string/numeric type inference and signed int64 boundaries.
+- Verify command and expression forms separately, including failure paths relevant to the change.
+- Check affected caches and hot-reload invalidation.
+
+### Console and UI
+
+- Test with Auto Choices both enabled and disabled.
+- Check alignment, colors, font metrics, history, and redraw replacement.
+- Verify keyboard, pointer, touch, and value-less waits.
+- Capture desktop and mobile screenshots for visual changes.
+
+### Saves
+
+- Test affected writable, read-only, WebDAV, memory-only, and browser-storage paths.
+- Check persistence and backend fallback order.
+- Verify exact continuation validation and incompatible-load rejection.
+
+## Release
+
+```sh
+npm run build:min
+npm run test:release
+```
+
+This rebuilds the minified distribution, then runs `test:release:portable` followed by `test:release:performance`. The portable stage runs precommit, fuzz, size, visual, and whitespace checks. The performance stage runs the absolute gates on the configured reference host. Both stages are required for release and may be run independently. `npm run test:acceptance` is an alias for the same release gate.

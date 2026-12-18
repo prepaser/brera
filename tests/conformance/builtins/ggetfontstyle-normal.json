@@ -1,0 +1,11 @@
+{
+  "builtin": "GGETFONTSTYLE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GGETFONTSTYLE(7)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "getFontStyle",
+    "response": { "type": "integer", "value": 9 }
+  }],
+  "output": "9\n"
+}

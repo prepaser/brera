@@ -1,0 +1,6 @@
+{
+  "builtin": "ALIGNMENT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nALIGNMENT MIDDLE\nRETURN\n",
+  "diagnostic": "E_ALIGNMENT"
+}

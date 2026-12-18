@@ -1,0 +1,6 @@
+{
+  "builtin": "GETNUMB",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETNUMB(\"ABL\", \"Missing\")\nRETURN\n",
+  "output": "-1\n"
+}

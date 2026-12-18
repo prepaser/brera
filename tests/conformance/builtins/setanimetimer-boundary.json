@@ -1,0 +1,18 @@
+{
+  "builtin": "SETANIMETIMER",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nX = SETANIMETIMER(1)\nINPUT\nX = SETANIMETIMER(0)\nINPUT\nRETURN\n",
+  "output": "",
+  "inputs": [
+    {
+      "kind": "integer",
+      "animationIntervalMs": 10,
+      "value": 0
+    },
+    {
+      "kind": "integer",
+      "animationIntervalMs": null,
+      "value": 0
+    }
+  ]
+}

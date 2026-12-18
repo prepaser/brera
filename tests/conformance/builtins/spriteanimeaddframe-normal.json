@@ -1,0 +1,77 @@
+{
+  "builtin": "SPRITEANIMEADDFRAME",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL SPRITEANIMEADDFRAME(\"walk\", 7, 1, 2, 16, 20, -3, 4, 100)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "spriteCreated",
+      "name": "walk",
+      "response": {
+        "type": "integer",
+        "value": 1
+      },
+      "animationOnly": true
+    },
+    {
+      "kind": "graphics",
+      "command": "created",
+      "arguments": [
+        {
+          "type": "int",
+          "value": 7
+        }
+      ],
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    },
+    {
+      "kind": "graphics",
+      "command": "spriteAnimeAddFrame",
+      "arguments": [
+        {
+          "type": "string",
+          "value": "walk"
+        },
+        {
+          "type": "int",
+          "value": 7
+        },
+        {
+          "type": "int",
+          "value": 1
+        },
+        {
+          "type": "int",
+          "value": 2
+        },
+        {
+          "type": "int",
+          "value": 16
+        },
+        {
+          "type": "int",
+          "value": 20
+        },
+        {
+          "type": "int",
+          "value": -3
+        },
+        {
+          "type": "int",
+          "value": 4
+        },
+        {
+          "type": "int",
+          "value": 100
+        }
+      ],
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    }
+  ],
+  "output": "1\n"
+}

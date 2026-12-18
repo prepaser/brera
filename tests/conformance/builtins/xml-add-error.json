@@ -1,0 +1,6 @@
+{
+  "builtin": "XML_ADDNODE",
+  "kind": "error",
+  "source": "#DIMS XML = \"<root />\"\n@SYSTEM_TITLE\nPRINTVL XML_ADDNODE(XML, \"/root\", \"<broken>\")\nRETURN\n",
+  "fault": "E_XML_PARSE"
+}

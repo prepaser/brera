@@ -1,0 +1,22 @@
+{
+  "builtin": "RESUMETEXTBOX",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL MOVETEXTBOX(0, 0, 50)\nPRINTVL RESUMETEXTBOX()\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "textBoxPosition",
+      "x": 0,
+      "y": 0,
+      "width": 50,
+      "response": { "type": "integer", "value": 1 }
+    },
+    {
+      "kind": "textBoxPosition",
+      "x": null,
+      "y": null,
+      "width": null,
+      "response": { "type": "integer", "value": 1 }
+    }
+  ],
+  "output": "1\n1\n"
+}

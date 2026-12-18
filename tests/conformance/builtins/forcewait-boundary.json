@@ -1,0 +1,14 @@
+{
+  "builtin": "FORCEWAIT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nFORCEWAIT\nRETURN\n",
+  "inputs": [
+    {
+      "value": null,
+      "expect": {
+        "kind": "enterKey"
+      }
+    }
+  ],
+  "output": ""
+}

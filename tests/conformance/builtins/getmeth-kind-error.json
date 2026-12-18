@@ -1,0 +1,11 @@
+{
+  "builtins": [
+    "GETMETH"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETMETH(\"STRING_VALUE\", 0)\nRETURN\n@STRING_VALUE()\n#FUNCTIONS\nRETURNF \"wrong\"\n",
+  "fault": "E_GETMETH_KIND",
+  "relatedBuiltins": [
+    "GETMETHS"
+  ]
+}

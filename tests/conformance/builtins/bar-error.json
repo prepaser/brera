@@ -1,0 +1,6 @@
+{
+  "builtin": "BAR",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nBAR 1, 0, 10\nRETURN\n",
+  "fault": "E_BAR_RANGE"
+}

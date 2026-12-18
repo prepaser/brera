@@ -1,0 +1,6 @@
+{
+  "builtin": "GETEXPLV",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nEXPLV:0 = 0\nEXPLV:1 = 1\nEXPLV:2 = 4\nEXPLV:3 = 20\nPRINTVL GETEXPLV(7, 3)\nPRINTVL GETEXPLV(20, 3)\nRETURN\n",
+  "output": "2\n3\n"
+}

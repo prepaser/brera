@@ -1,0 +1,8 @@
+{
+  "builtin": "GETMEMORYUSAGE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETMEMORYUSAGE()\nRETURN\n",
+  "hosts": [{ "kind": "memoryUsage", "response": { "type": "integer", "value": 123456789 } }],
+  "approximations": [{ "builtin": "GETMEMORYUSAGE", "reason": "native-owned-process-working-set", "count": 1 }],
+  "output": "123456789\n"
+}

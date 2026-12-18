@@ -1,0 +1,6 @@
+{
+  "builtins": ["INPUT", "INPUTS"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nINPUT 1, 1, 0, 0\nRETURN\n",
+  "diagnostic": "E_INPUT_ARGS"
+}

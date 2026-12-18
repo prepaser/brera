@@ -1,0 +1,39 @@
+{
+  "builtin": "GDRAWG",
+  "kind": "boundary",
+  "source": "#DIM CHARADATA CM, 5, 5\n@SYSTEM_TITLE\nADDVOIDCHARA\nCM:0:0:0 = 256\nCM:0:1:1 = 256\nCM:0:2:2 = 256\nCM:0:3:3 = 256\nCM:0:4:4 = 256\nGDRAWG 1, 2, 0, 0, 1, 1, 0, 0, 1, 1, CM:0\nPRINTVL RESULT\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 1
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 2
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "drawGraphics",
+    "response": { "type": "integer", "value": 1 }
+  }],
+  "output": "1\n"
+}

@@ -1,0 +1,14 @@
+{
+  "builtin": "CSVMASTERNAME",
+  "kind": "normal",
+  "characterTemplates": [
+    {
+      "no": 10,
+      "csvNo": 10,
+      "special": false,
+      "values": [{ "name": "MASTERNAME", "value": { "type": "string", "value": "master" } }]
+    }
+  ],
+  "source": "@SYSTEM_TITLE\nPRINTSL CSVMASTERNAME(10)\nCSVMASTERNAME 10\nPRINTSL RESULTS\nRETURN\n",
+  "output": "master\nmaster\n"
+}

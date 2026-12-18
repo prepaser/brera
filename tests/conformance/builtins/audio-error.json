@@ -1,0 +1,13 @@
+{
+  "builtins": [
+    "PLAYBGM",
+    "PLAYSOUND",
+    "SETBGMVOLUME",
+    "SETSOUNDVOLUME",
+    "STOPBGM",
+    "STOPSOUND"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPLAYBGM\nPLAYSOUND\nSETBGMVOLUME\nSETSOUNDVOLUME\nSTOPBGM 1\nSTOPSOUND 1\nRETURN\n",
+  "diagnostic": "E_AUDIO_ARGS"
+}

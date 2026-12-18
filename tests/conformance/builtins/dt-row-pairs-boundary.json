@@ -1,0 +1,6 @@
+{
+  "builtins": ["DT_ROW_ADD", "DT_ROW_SET"],
+  "kind": "boundary",
+  "source": "#DIM SIDE\n@SYSTEM_TITLE\nPRINTVL DT_ROW_ADD(\"missing\", TOUCHS(), TOUCH())\nPRINTVL SIDE\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_COLUMN_ADD(\"db\", \"value\")\nPRINTVL DT_ROW_ADD(\"db\", \"value\", \"ok\")\nSIDE = 0\nPRINTVL DT_ROW_SET(\"db\", 99, TOUCHS(), TOUCH())\nPRINTVL SIDE\nRETURN\n@TOUCH()\n#FUNCTION\nSIDE++\nRETURNF 1\n@TOUCHS()\n#FUNCTIONS\nSIDE++\nRETURNF \"value\"\n",
+  "output": "-1\n0\n1\n-2\n0\n"
+}

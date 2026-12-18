@@ -1,0 +1,6 @@
+{
+  "builtin": "RETURNFORM",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nCALL BROKEN\nRETURN\n@BROKEN\nRETURNFORM 1 +\n",
+  "fault": "E_RETURNFORM_SYNTAX"
+}

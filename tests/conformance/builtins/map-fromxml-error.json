@@ -1,0 +1,6 @@
+{
+  "builtin": "MAP_FROMXML",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nRESULT = MAP_CREATE(\"map\")\nPRINTVL MAP_FROMXML(\"map\", \"<map><p></map>\")\nRETURN\n",
+  "fault": "E_MAP_XML"
+}

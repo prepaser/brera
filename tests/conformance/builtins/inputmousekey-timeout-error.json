@@ -1,0 +1,6 @@
+{
+  "builtin": "INPUTMOUSEKEY",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nINPUTMOUSEKEY 2147483648\nRETURN\n",
+  "fault": "E_INPUTMOUSEKEY_TIMEOUT"
+}

@@ -1,0 +1,2568 @@
+{
+  "version": 1,
+  "enumerationOrder": [
+    "DAY",
+    "MONEY",
+    "ITEM",
+    "FLAG",
+    "TFLAG",
+    "UP",
+    "PALAMLV",
+    "EXPLV",
+    "EJAC",
+    "DOWN",
+    "RESULT",
+    "COUNT",
+    "TARGET",
+    "ASSI",
+    "MASTER",
+    "NOITEM",
+    "LOSEBASE",
+    "SELECTCOM",
+    "ASSIPLAY",
+    "PREVCOM",
+    "TIME",
+    "ITEMSALES",
+    "PLAYER",
+    "NEXTCOM",
+    "PBAND",
+    "BOUGHT",
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z",
+    "GLOBAL",
+    "RANDDATA",
+    "SAVESTR",
+    "TSTR",
+    "STR",
+    "RESULTS",
+    "GLOBALS",
+    "SAVEDATA_TEXT",
+    "ISASSI",
+    "NO",
+    "BASE",
+    "MAXBASE",
+    "ABL",
+    "TALENT",
+    "EXP",
+    "MARK",
+    "PALAM",
+    "SOURCE",
+    "EX",
+    "CFLAG",
+    "JUEL",
+    "RELATION",
+    "EQUIP",
+    "TEQUIP",
+    "STAIN",
+    "GOTJUEL",
+    "NOWEX",
+    "DOWNBASE",
+    "CUP",
+    "CDOWN",
+    "TCVAR",
+    "NAME",
+    "CALLNAME",
+    "NICKNAME",
+    "MASTERNAME",
+    "CSTR",
+    "CDFLAG",
+    "DITEMTYPE",
+    "DA",
+    "DB",
+    "DC",
+    "DD",
+    "DE",
+    "TA",
+    "TB",
+    "ITEMPRICE",
+    "ABLNAME",
+    "TALENTNAME",
+    "EXPNAME",
+    "MARKNAME",
+    "PALAMNAME",
+    "ITEMNAME",
+    "TRAINNAME",
+    "BASENAME",
+    "SOURCENAME",
+    "EXNAME",
+    "EQUIPNAME",
+    "TEQUIPNAME",
+    "FLAGNAME",
+    "TFLAGNAME",
+    "CFLAGNAME",
+    "TCVARNAME",
+    "CSTRNAME",
+    "STAINNAME",
+    "CDFLAGNAME1",
+    "CDFLAGNAME2",
+    "STRNAME",
+    "TSTRNAME",
+    "SAVESTRNAME",
+    "GLOBALNAME",
+    "GLOBALSNAME",
+    "DAYNAME",
+    "TIMENAME",
+    "MONEYNAME",
+    "GAMEBASE_AUTHER",
+    "GAMEBASE_AUTHOR",
+    "GAMEBASE_INFO",
+    "GAMEBASE_YEAR",
+    "GAMEBASE_TITLE",
+    "GAMEBASE_URL",
+    "GAMEBASE_VERSIONNAME",
+    "GAMEBASE_GAMECODE",
+    "GAMEBASE_VERSION",
+    "GAMEBASE_ALLOWVERSION",
+    "GAMEBASE_DEFAULTCHARA",
+    "GAMEBASE_NOITEM",
+    "RAND",
+    "CHARANUM",
+    "LASTLOAD_TEXT",
+    "LASTLOAD_VERSION",
+    "LASTLOAD_NO",
+    "LINECOUNT",
+    "ISTIMEOUT",
+    "__INT_MAX__",
+    "__INT_MIN__",
+    "EMUERA_VERSION",
+    "WINDOW_TITLE",
+    "MONEYLABEL",
+    "DRAWLINESTR",
+    "__FILE__",
+    "__FUNCTION__",
+    "__LINE__"
+  ],
+  "variables": [
+    {
+      "name": "A",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "ABL",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "ABLNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "ASSI",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "ASSIPLAY",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "B",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "BASE",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "BASENAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "BOUGHT",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "C",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "CALLNAME",
+      "string": true,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "name": "CDFLAG",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1,
+        1
+      ]
+    },
+    {
+      "computed": "none",
+      "name": "CDFLAGNAME1",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1
+      ]
+    },
+    {
+      "computed": "none",
+      "name": "CDFLAGNAME2",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1
+      ]
+    },
+    {
+      "name": "CDOWN",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "CFLAG",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        10000
+      ]
+    },
+    {
+      "name": "CFLAGNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        10000
+      ]
+    },
+    {
+      "computed": "characterCount",
+      "name": "CHARANUM",
+      "string": false,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "name": "COUNT",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "CSTR",
+      "string": true,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "CSTRNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "CUP",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "D",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "DA",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000,
+        1000
+      ]
+    },
+    {
+      "name": "DAY",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "computed": "none",
+      "name": "DAYNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "DB",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000,
+        1000
+      ]
+    },
+    {
+      "name": "DC",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000,
+        1000
+      ]
+    },
+    {
+      "name": "DD",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000,
+        1000
+      ]
+    },
+    {
+      "name": "DE",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000,
+        1000
+      ]
+    },
+    {
+      "name": "DITEMTYPE",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000,
+        1000
+      ]
+    },
+    {
+      "name": "DOWN",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "DOWNBASE",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "computed": "none",
+      "name": "DRAWLINESTR",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "name": "E",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "EJAC",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "computed": "runtimeVersion",
+      "name": "EMUERA_VERSION",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "name": "EQUIP",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "EQUIPNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "EX",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "EXNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "EXP",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "EXPLV",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "EXPNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "F",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "FLAG",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        10000
+      ]
+    },
+    {
+      "name": "FLAGNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        10000
+      ]
+    },
+    {
+      "name": "G",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "computed": "none",
+      "name": "GAMEBASE_ALLOWVERSION",
+      "string": false,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "computed": "none",
+      "name": "GAMEBASE_AUTHER",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "computed": "none",
+      "name": "GAMEBASE_AUTHOR",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "computed": "none",
+      "name": "GAMEBASE_DEFAULTCHARA",
+      "string": false,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": -1,
+      "dimensions": []
+    },
+    {
+      "computed": "none",
+      "name": "GAMEBASE_GAMECODE",
+      "string": false,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "computed": "none",
+      "name": "GAMEBASE_INFO",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "computed": "none",
+      "name": "GAMEBASE_NOITEM",
+      "string": false,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "computed": "none",
+      "name": "GAMEBASE_TITLE",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "computed": "none",
+      "name": "GAMEBASE_URL",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "computed": "none",
+      "name": "GAMEBASE_VERSION",
+      "string": false,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "computed": "none",
+      "name": "GAMEBASE_VERSIONNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "computed": "none",
+      "name": "GAMEBASE_YEAR",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "name": "GLOBAL",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": true,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "GLOBALNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "GLOBALS",
+      "string": true,
+      "character": false,
+      "constant": false,
+      "global": true,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "GLOBALSNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "GOTJUEL",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "H",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "I",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "ISASSI",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "computed": "isTimeout",
+      "name": "ISTIMEOUT",
+      "string": false,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "name": "ITEM",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "ITEMNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "ITEMPRICE",
+      "string": false,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "ITEMSALES",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "J",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "JUEL",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        200
+      ]
+    },
+    {
+      "name": "K",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "L",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "computed": "lastLoadNo",
+      "name": "LASTLOAD_NO",
+      "string": false,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "computed": "lastLoadText",
+      "name": "LASTLOAD_TEXT",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "computed": "lastLoadVersion",
+      "name": "LASTLOAD_VERSION",
+      "string": false,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "computed": "lineCount",
+      "name": "LINECOUNT",
+      "string": false,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "name": "LOSEBASE",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "M",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "MARK",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "MARKNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "MASTER",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "MASTERNAME",
+      "string": true,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "name": "MAXBASE",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "MONEY",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "computed": "none",
+      "name": "MONEYLABEL",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "computed": "none",
+      "name": "MONEYNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "N",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "NAME",
+      "string": true,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "name": "NEXTCOM",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "NICKNAME",
+      "string": true,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "name": "NO",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "name": "NOITEM",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "NOWEX",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "O",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "P",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "PALAM",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        200
+      ]
+    },
+    {
+      "name": "PALAMLV",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "PALAMNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        200
+      ]
+    },
+    {
+      "name": "PBAND",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "PLAYER",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "PREVCOM",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "Q",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "R",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "computed": "random",
+      "name": "RAND",
+      "string": false,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": [
+        1
+      ]
+    },
+    {
+      "name": "RANDDATA",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": [
+        625
+      ]
+    },
+    {
+      "name": "RELATION",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "RESULT",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "RESULTS",
+      "string": true,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "S",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "SAVEDATA_TEXT",
+      "string": true,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "name": "SAVESTR",
+      "string": true,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "SAVESTRNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "SELECTCOM",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "SOURCE",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "SOURCENAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "STAIN",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "STAINNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "STR",
+      "string": true,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        20000
+      ]
+    },
+    {
+      "name": "STRNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        20000
+      ]
+    },
+    {
+      "name": "T",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "TA",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100,
+        100,
+        100
+      ]
+    },
+    {
+      "name": "TALENT",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "TALENTNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "TARGET",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "TB",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100,
+        100,
+        100
+      ]
+    },
+    {
+      "name": "TCVAR",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        10000
+      ]
+    },
+    {
+      "name": "TCVARNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "TEQUIP",
+      "string": false,
+      "character": true,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "TEQUIPNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "TFLAG",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        10000
+      ]
+    },
+    {
+      "computed": "none",
+      "name": "TFLAGNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "TIME",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "computed": "none",
+      "name": "TIMENAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "TRAINNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "TSTR",
+      "string": true,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "TSTRNAME",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "U",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "UP",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        100
+      ]
+    },
+    {
+      "name": "V",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "W",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "WINDOW_TITLE",
+      "string": true,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "name": "X",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "Y",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "name": "Z",
+      "string": false,
+      "character": false,
+      "constant": false,
+      "global": false,
+      "reference": false,
+      "saveData": true,
+      "dynamic": false,
+      "computed": "none",
+      "canForbid": true,
+      "defaultInt": 0,
+      "dimensions": [
+        1000
+      ]
+    },
+    {
+      "computed": "sourceFile",
+      "name": "__FILE__",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "computed": "function",
+      "name": "__FUNCTION__",
+      "string": true,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "computed": "intMax",
+      "name": "__INT_MAX__",
+      "string": false,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "computed": "intMin",
+      "name": "__INT_MIN__",
+      "string": false,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    },
+    {
+      "computed": "sourceLine",
+      "name": "__LINE__",
+      "string": false,
+      "character": false,
+      "constant": true,
+      "global": false,
+      "reference": false,
+      "saveData": false,
+      "dynamic": false,
+      "canForbid": false,
+      "defaultInt": 0,
+      "dimensions": []
+    }
+  ]
+}

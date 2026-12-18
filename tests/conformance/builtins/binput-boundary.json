@@ -1,0 +1,30 @@
+{
+  "builtins": ["BINPUT"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTBUTTON \"string\", \"x\"\nBINPUT 7\nPRINTVL RESULT\nPRINTBUTTON \"three\", 3\nBINPUT 9\nPRINTVL RESULT\nPRINTBUTTONLC \"gone\", 4\nPRINTL\nCLEARLINE 1\nBINPUT 5\nPRINTVL RESULT\nREDRAW 1\nPRINTBUTTONLC \"transient\", 6\nPRINTL\nREDRAW 0\nBINPUT 2\nPRINTVL RESULT\nRETURN\n",
+  "inputs": [
+    {
+      "value": 4,
+      "error": "E_BINPUT_VALUE",
+      "expect": {
+        "kind": "integer",
+        "acceptButtons": true
+      }
+    },
+    {
+      "value": 3,
+      "expect": {
+        "kind": "integer",
+        "acceptButtons": true
+      }
+    },
+    {
+      "value": 6,
+      "expect": {
+        "kind": "integer",
+        "acceptButtons": true
+      }
+    }
+  ],
+  "output": "\n7\n\n3\n\n5\n\n6\n"
+}

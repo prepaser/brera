@@ -1,0 +1,21 @@
+{
+  "builtins": [
+    "PLAYBGM",
+    "PLAYSOUND",
+    "SETBGMVOLUME",
+    "SETSOUNDVOLUME",
+    "STOPBGM",
+    "STOPSOUND"
+  ],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nRESULT = 41\nPLAYBGM \"title.ogg\"\nPLAYSOUND \"click.wav\", 3\nSETBGMVOLUME 75\nSETSOUNDVOLUME 25\nSTOPBGM\nSTOPSOUND\nPRINTVL RESULT\nRETURN\n",
+  "hosts": [
+    { "kind": "audio", "command": "playBgm", "path": "title.ogg" },
+    { "kind": "audio", "command": "playSound", "path": "click.wav", "value": 3 },
+    { "kind": "audio", "command": "setBgmVolume", "value": 75 },
+    { "kind": "audio", "command": "setSoundVolume", "value": 25 },
+    { "kind": "audio", "command": "stopBgm" },
+    { "kind": "audio", "command": "stopSound" }
+  ],
+  "output": "41\n"
+}

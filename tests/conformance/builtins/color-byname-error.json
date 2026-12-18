@@ -1,0 +1,6 @@
+{
+  "builtins": ["SETCOLORBYNAME", "SETBGCOLORBYNAME"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSETCOLORBYNAME RebeccaPurple\nRETURN\n",
+  "diagnostic": "E_COLOR_NAME"
+}

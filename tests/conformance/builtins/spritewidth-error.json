@@ -1,0 +1,9 @@
+{
+  "builtin": "SPRITEWIDTH",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL SPRITEWIDTH(\"face\")\nRETURN\n",
+  "hosts": [
+    { "kind": "spriteState", "name": "face", "property": "width", "response": { "type": "error", "message": "sprite registry unavailable" } }
+  ],
+  "fault": "E_HOST_REQUEST"
+}

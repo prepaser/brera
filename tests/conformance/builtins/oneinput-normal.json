@@ -1,0 +1,24 @@
+{
+  "builtins": ["ONEINPUT", "ONEINPUTS"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nONEINPUT\nPRINTVL RESULT\nONEINPUTS\nPRINTSL RESULTS\nRETURN\n",
+  "inputs": [
+    {
+      "value": 42,
+      "expect": {
+        "kind": "integer",
+        "one": true,
+        "acceptButtons": true
+      }
+    },
+    {
+      "value": "世界",
+      "expect": {
+        "kind": "string",
+        "one": true,
+        "acceptButtons": true
+      }
+    }
+  ],
+  "output": "4\n世\n"
+}

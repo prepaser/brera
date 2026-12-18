@@ -1,0 +1,6 @@
+{
+  "builtin": "STRDATA",
+  "kind": "boundary",
+  "source": "#DIMS OUT = \"keep\"\n@SYSTEM_TITLE\nSTRDATA OUT\nENDDATA\nPRINTSL OUT\nSTRDATA OUT\nDATALIST\nENDLIST\nENDDATA\nPRINTFORML <{OUT}>\nSTRDATA\nDATA default\nENDDATA\nPRINTSL RESULTS\nRETURN\n",
+  "output": "keep\n<>\ndefault\n"
+}

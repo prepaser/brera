@@ -1,0 +1,11 @@
+{
+  "builtin": "DOTRAIN",
+  "kind": "boundary",
+  "source": "#DIMS TRAINNAME, 1\n@SYSTEM_TITLE\nBEGIN TRAIN\n@EVENTTRAIN\nIF TFLAG:0 == 0\nTFLAG:0 = 1\nDOTRAIN 0\nENDIF\nRETURN\n@SHOW_STATUS\nRETURN\n@SHOW_USERCOM\nRETURN\n@USERCOM\nBEGIN AFTERTRAIN\n@EVENTEND\nRETURN\n@COM0\nPRINTL zero\nRETURN 0\n",
+  "inputs": [
+    {
+      "value": 99
+    }
+  ],
+  "output": "zero\n"
+}

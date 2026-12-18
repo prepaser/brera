@@ -1,0 +1,6 @@
+{
+  "builtin": "CONVERT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL CONVERT(10, 3)\nRETURN\n",
+  "fault": "E_BUILTIN_RANGE"
+}

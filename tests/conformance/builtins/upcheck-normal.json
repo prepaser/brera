@@ -1,0 +1,9 @@
+{
+  "builtins": ["UPCHECK", "CUPCHECK"],
+  "kind": "normal",
+  "initialVariables": [
+    { "name": "PALAMNAME", "indices": [0], "value": { "type": "string", "value": "Pleasure" } }
+  ],
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nTARGET = 0\nPALAM:0:0 = 10\nUP:0 = 5\nDOWN:0 = 2\nUPCHECK\nCUP:0:0 = 4\nCDOWN:0:0 = 1\nCUPCHECK 0\nPRINTFORML {PALAM:0:0}:{UP:0}:{DOWN:0}:{CUP:0:0}:{CDOWN:0:0}\nRETURN\n",
+  "output": "Pleasure 10+5-2=13\nPleasure 13+4-1=16\n16:0:0:0:0\n"
+}

@@ -1,0 +1,22 @@
+{
+  "builtins": ["MOUSEX", "MOUSEY", "MOUSEB"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL MOUSEX()\nPRINTVL MOUSEY()\nPRINTSL MOUSEB()\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "mousePosition",
+      "dimension": "x",
+      "response": { "type": "integer", "value": -25 }
+    },
+    {
+      "kind": "mousePosition",
+      "dimension": "y",
+      "response": { "type": "integer", "value": 10 }
+    },
+    {
+      "kind": "hoveredButton",
+      "response": { "type": "text", "value": "" }
+    }
+  ],
+  "output": "-25\n10\n\n"
+}

@@ -1,0 +1,13 @@
+{
+  "builtin": "EXISTSOUND",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL EXISTSOUND(\"missing.wav\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "fileExists",
+      "path": "sound/missing.wav",
+      "response": { "type": "integer", "value": 0 }
+    }
+  ],
+  "output": "0\n"
+}

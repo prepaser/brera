@@ -1,0 +1,6 @@
+{
+  "builtin": "JUMP",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nJUMP MISSING\nRETURN\n",
+  "fault": "E_CALL_TARGET"
+}

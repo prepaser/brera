@@ -1,0 +1,6 @@
+{
+  "builtins": ["XML_SET", "XML_REMOVEATTRIBUTE", "XML_ADDATTRIBUTE", "XML_REPLACE"],
+  "kind": "boundary",
+  "source": "#DIMS CHARADATA XMLS, 2\n@SYSTEM_TITLE\nADDVOIDCHARA\nXMLS:0:1 = \"<root id='old'><x /></root>\"\nPRINTVL XML_SET(XMLS:0:1, \"/root/@id\", \"new\")\nPRINTVL XML_REMOVEATTRIBUTE(XMLS:0:1, \"/root/@id\")\nPRINTVL XML_ADDATTRIBUTE(XMLS:0:1, \"/root\", \"flag\", \"yes\")\nPRINTVL XML_REPLACE(XMLS:0:1, \"/root/x\", \"<y />\")\nPRINTSL XMLS:0:1\nRETURN\n",
+  "output": "1\n1\n1\n1\n<root flag=\"yes\"><y /></root>\n"
+}

@@ -1,0 +1,20 @@
+{
+  "builtins": ["ASYNCWAIT", "ASYNCWAITS"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL ASYNCWAIT(1)\nPRINTSL ASYNCWAITS(1)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "asyncWait",
+      "handle": 1,
+      "timeoutMs": null,
+      "response": {
+        "type": "asyncTask",
+        "status": 2,
+        "value": { "type": "string", "value": "wrong" },
+        "error": null,
+        "timedOut": false
+      }
+    }
+  ],
+  "fault": "E_ASYNC_RESULT_TYPE"
+}

@@ -1,0 +1,21 @@
+{
+  "builtins": [
+    "CLIENTWIDTH"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL CLIENTWIDTH()\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "clientSize",
+      "dimension": "width",
+      "response": {
+        "type": "error",
+        "message": "console unavailable"
+      }
+    }
+  ],
+  "fault": "E_HOST_REQUEST",
+  "relatedBuiltins": [
+    "CLIENTHEIGHT"
+  ]
+}

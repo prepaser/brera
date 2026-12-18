@@ -1,0 +1,30 @@
+{
+  "builtin": "GCREATE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GCREATE(7, 32, 16)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 7
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 0
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "create",
+    "arguments": [
+      { "type": "int", "value": 7 },
+      { "type": "int", "value": 32 },
+      { "type": "int", "value": 16 }
+    ],
+    "response": { "type": "integer", "value": 1 }
+  }],
+  "output": "1\n"
+}

@@ -1,0 +1,35 @@
+{
+  "builtin": "CHKCHARADATA",
+  "kind": "normal",
+  "gamebaseVersionDefined": true,
+  "initialVariables": [
+    { "name": "GAMEBASE_GAMECODE", "value": { "type": "int", "value": 42 } },
+    { "name": "GAMEBASE_VERSION", "value": { "type": "int", "value": 1200 } },
+    { "name": "GAMEBASE_ALLOWVERSION", "value": { "type": "int", "value": 1000 } }
+  ],
+  "source": "@SYSTEM_TITLE\nLOCAL = CHKCHARADATA(\"party\")\nPRINTFORML {LOCAL}:[%RESULTS%]\nLOCAL = CHKCHARADATA(\"missing\")\nPRINTFORML {LOCAL}:[%RESULTS%]\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "readDataFile",
+      "path": "dat/chara_party.dat",
+      "fileType": 3,
+      "response": {
+        "type": "saveData",
+        "document": {
+          "code": 42,
+          "version": 1200,
+          "description": "character data",
+          "characters": [],
+          "variables": []
+        }
+      }
+    },
+    {
+      "kind": "readDataFile",
+      "path": "dat/chara_missing.dat",
+      "fileType": 3,
+      "response": { "type": "saveData", "document": null }
+    }
+  ],
+  "output": "0:[character data]\n1:[----]\n"
+}

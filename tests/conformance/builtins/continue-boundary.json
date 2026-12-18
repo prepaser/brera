@@ -1,0 +1,6 @@
+{
+  "builtin": "CONTINUE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nFOR LOCAL, 0, 1\nCONTINUE\nPRINT bad\nNEXT\nDO\nLOCAL += 1\nCONTINUE\nPRINT bad\nLOOP LOCAL < 2\nPRINTVL LOCAL\nRETURN\n",
+  "output": "2\n"
+}

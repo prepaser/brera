@@ -1,0 +1,6 @@
+{
+  "builtin": "COPYCHARA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nCOPYCHARA 0, 1\nRETURN\n",
+  "fault": "E_CHARACTER_RANGE"
+}

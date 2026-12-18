@@ -1,0 +1,6 @@
+{
+  "builtin": "SET",
+  "kind": "boundary",
+  "source": "#DIM VALUES, 4\n#DIMS TEXTS, 4\n#DIMS REPEATED\n@SYSTEM_TITLE\nVALUES:1 = 2, 3, 4\nTEXTS:1 '= \"a\", \"b\", \"c\"\nREPEATED '= \"x\"\nREPEATED *= 3\nVALUE == 7\nPRINTFORML {VALUES:1},{VALUES:2},{VALUES:3}|%TEXTS:1%%TEXTS:2%%TEXTS:3%|%REPEATED%|{VALUE}\nRETURN\n",
+  "output": "2,3,4|abc|xxx|7\n"
+}

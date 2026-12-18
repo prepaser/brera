@@ -1,0 +1,30 @@
+{
+  "builtin": "GCREATEFROMFILE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GCREATEFROMFILE(7, \"images/bg.png\", 1)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 7
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 0
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "createFromFile",
+    "arguments": [
+      { "type": "int", "value": 7 },
+      { "type": "string", "value": "images/bg.png" },
+      { "type": "int", "value": 1 }
+    ],
+    "response": { "type": "integer", "value": 0 }
+  }],
+  "output": "0\n"
+}

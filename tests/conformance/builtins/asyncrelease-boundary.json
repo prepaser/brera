@@ -1,0 +1,16 @@
+{
+  "builtin": "ASYNCRELEASE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL ASYNCRELEASE(4294967295)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "asyncRelease",
+      "handle": 4294967295,
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    }
+  ],
+  "output": "1\n"
+}

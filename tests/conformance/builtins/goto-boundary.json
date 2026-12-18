@@ -1,0 +1,6 @@
+{
+  "builtin": "GOTO",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nGOTO $target, 123\nPRINTL wrong\n$TARGET\nPRINTL reached\nRETURN\n",
+  "output": "reached\n"
+}

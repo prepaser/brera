@@ -1,0 +1,16 @@
+{
+  "builtins": [
+    "PRINTDATA",
+    "PRINTDATAD",
+    "PRINTDATADL",
+    "PRINTDATADW",
+    "PRINTDATAK",
+    "PRINTDATAKL",
+    "PRINTDATAKW",
+    "PRINTDATAL",
+    "PRINTDATAW"
+  ],
+  "kind": "error",
+  "source": "#DIMS PICK\n@SYSTEM_TITLE\nPRINTDATA PICK\nDATA invalid\nENDDATA\nRETURN\n",
+  "diagnostic": "E_PRINTDATA_TARGET_TYPE"
+}

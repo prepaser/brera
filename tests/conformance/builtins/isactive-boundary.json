@@ -1,0 +1,16 @@
+{
+  "builtin": "ISACTIVE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL ISACTIVE()\nPRINTVL ISACTIVE()\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "activeState",
+      "response": { "type": "integer", "value": 0 }
+    },
+    {
+      "kind": "activeState",
+      "response": { "type": "integer", "value": -1 }
+    }
+  ],
+  "output": "0\n1\n"
+}

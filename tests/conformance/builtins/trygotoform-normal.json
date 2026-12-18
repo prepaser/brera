@@ -1,0 +1,6 @@
+{
+  "builtin": "TRYGOTOFORM",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nTRYGOTOFORM ROUTE_{2}\nPRINTL wrong\n$ROUTE_2\nPRINTL reached\nRETURN\n",
+  "output": "reached\n"
+}

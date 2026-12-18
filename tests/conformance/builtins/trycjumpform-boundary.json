@@ -1,0 +1,6 @@
+{
+  "builtins": ["TRYCJUMPFORM", "CATCH", "ENDCATCH"],
+  "kind": "boundary",
+  "source": "#DIMS NAME = \"MISSING\"\n@SYSTEM_TITLE\nTRYCJUMPFORM %NAME%\nCATCH\nPRINTL form-missing\nENDCATCH\nNAME = \"TARGET\"\nTRYCJUMPFORM %NAME%, 9\nCATCH\nPRINTL wrong\nENDCATCH\nPRINTL unreachable\nRETURN\n@TARGET(ARG:0)\nPRINTFORML form-target={ARG:0}\nRETURN\n",
+  "output": "form-missing\nform-target=9\n"
+}

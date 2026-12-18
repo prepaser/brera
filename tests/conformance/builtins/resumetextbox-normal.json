@@ -1,0 +1,15 @@
+{
+  "builtin": "RESUMETEXTBOX",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL RESUMETEXTBOX()\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "textBoxPosition",
+      "x": null,
+      "y": null,
+      "width": null,
+      "response": { "type": "integer", "value": 1 }
+    }
+  ],
+  "output": "1\n"
+}

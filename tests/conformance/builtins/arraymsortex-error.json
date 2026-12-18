@@ -1,0 +1,6 @@
+{
+  "builtin": "ARRAYMSORTEX",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\n#DIM KEY, 2\n#DIMS TARGETS, 1\nKEY:0 = 1\nTARGETS:0 = \"MISSING\"\nPRINTVL ARRAYMSORTEX(KEY, TARGETS)\nRETURN\n",
+  "fault": "E_ARRAYMSORTEX_VARIABLE"
+}

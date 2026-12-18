@@ -1,0 +1,6 @@
+{
+  "builtin": "STRLEN",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nSTRLEN\nPRINTVL RESULT:0\nRETURN\n",
+  "output": "0\n"
+}

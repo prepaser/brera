@@ -1,0 +1,6 @@
+{
+  "builtin": "HOTKEY_STATE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL HOTKEY_STATE(0, 1)\nRETURN\n",
+  "fault": "E_HOTKEY_UNINITIALIZED"
+}

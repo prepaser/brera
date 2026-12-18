@@ -1,0 +1,6 @@
+{
+  "builtin": "SWAPCHARA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nSWAPCHARA 0, 1\nRETURN\n",
+  "fault": "E_CHARACTER_RANGE"
+}

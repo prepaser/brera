@@ -1,0 +1,26 @@
+{
+  "builtin": "INPUTMOUSEKEY",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nINPUTMOUSEKEY\nPRINTFORML {RESULT:0}|{RESULT:1}|{RESULT:2}|{RESULT:3}|{RESULT:4}|{RESULT:5}\nINPUTMOUSEKEY -1\nPRINTFORML {RESULT:0}|{RESULT:1}|{RESULT:2}|{RESULT:3}|{RESULT:4}|{RESULT:5}\nRETURN\n",
+  "inputs": [
+    {
+      "expect": {
+        "kind": "primitiveMouseKey",
+        "timeoutMs": null
+      },
+      "action": "primitive",
+      "eventType": 2,
+      "value": -120,
+      "x": 0,
+      "y": -1
+    },
+    {
+      "expect": {
+        "kind": "primitiveMouseKey",
+        "timeoutMs": null
+      },
+      "action": "timeout"
+    }
+  ],
+  "output": "2|-120|0|-1|0|0\n4|0|0|0|0|0\n"
+}

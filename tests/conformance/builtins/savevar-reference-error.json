@@ -1,0 +1,6 @@
+{
+  "builtin": "SAVEVAR",
+  "kind": "error",
+  "source": "#DIM REF ALIAS, 0\n@SYSTEM_TITLE\nSAVEVAR \"preset\", \"memo\", ALIAS\nRETURN\n",
+  "diagnostic": "E_SAVEVAR_REFERENCE"
+}

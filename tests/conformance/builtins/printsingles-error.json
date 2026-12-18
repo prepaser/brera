@@ -1,0 +1,6 @@
+{
+  "builtins": ["PRINTSINGLES", "PRINTSINGLESD", "PRINTSINGLESK"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSINGLES 1\nRETURN\n",
+  "diagnostic": "E_PRINT_TYPE"
+}

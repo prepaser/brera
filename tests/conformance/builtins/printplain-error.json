@@ -1,0 +1,7 @@
+{
+  "builtins": ["PRINTPLAIN", "PRINTPLAINFORM"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTPLAINL invalid\nRETURN\n",
+  "diagnosticStatement": "PRINTPLAINL invalid",
+  "diagnostic": "E_UNKNOWN_COMMAND"
+}

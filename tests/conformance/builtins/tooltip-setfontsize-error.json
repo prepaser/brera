@@ -1,0 +1,6 @@
+{
+  "builtin": "TOOLTIP_SETFONTSIZE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTOOLTIP_SETFONTSIZE \"x\"\nRETURN\n",
+  "diagnostic": "E_TOOLTIP_TYPE"
+}

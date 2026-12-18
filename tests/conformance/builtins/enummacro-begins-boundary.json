@@ -1,0 +1,17 @@
+{
+  "builtin": "ENUMMACROBEGINSWITH",
+  "kind": "boundary",
+  "sources": [
+    {
+      "path": "ERB/DEFINES.ERH",
+      "text": "#DIMS NAMES, 1\n#DEFINE FOO_FIRST\n#DEFINE FOO_SECOND\n",
+      "layer": 0
+    },
+    {
+      "path": "ERB/MAIN.ERB",
+      "text": "@SYSTEM_TITLE\nPRINTVL ENUMMACROBEGINSWITH(\"FOO\", NAMES)\nPRINTSL NAMES:0\nRETURN\n",
+      "layer": 0
+    }
+  ],
+  "output": "1\nFOO_FIRST\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "ADDDEFCHARA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nCALL OTHER\nRETURN\n@OTHER\nADDDEFCHARA\nRETURN\n",
+  "fault": "E_ADDDEFCHARA_CONTEXT"
+}

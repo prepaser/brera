@@ -1,0 +1,6 @@
+{
+  "builtin": "XML_GET_BYNAME",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL XML_GET_BYNAME(1, \"/root\")\nRETURN\n",
+  "diagnostic": "E_XML_GET_TYPE"
+}

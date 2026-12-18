@@ -1,0 +1,6 @@
+{
+  "builtin": "COLOR_FROMRGB",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL COLOR_FROMRGB(18, 52, 86)\nRETURN\n",
+  "output": "1193046\n"
+}

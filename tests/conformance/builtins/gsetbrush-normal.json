@@ -1,0 +1,29 @@
+{
+  "builtin": "GSETBRUSH",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GSETBRUSH(7, 0xFFFFFFFF)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 7
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "setBrush",
+    "arguments": [
+      { "type": "int", "value": 7 },
+      { "type": "int", "value": 4294967295 }
+    ],
+    "response": { "type": "integer", "value": 1 }
+  }],
+  "output": "1\n"
+}

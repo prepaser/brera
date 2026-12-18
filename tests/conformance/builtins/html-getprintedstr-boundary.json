@@ -1,0 +1,13 @@
+{
+  "builtin": "HTML_GETPRINTEDSTR",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL HTML_GETPRINTEDSTR(999999)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "htmlDisplayLine",
+      "index": 999999,
+      "response": { "type": "text", "value": "" }
+    }
+  ],
+  "output": "\n"
+}

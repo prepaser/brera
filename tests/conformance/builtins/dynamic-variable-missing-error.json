@@ -1,0 +1,12 @@
+{
+  "builtins": [
+    "GETVAR"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETVAR(\"MISSING\")\nRETURN\n",
+  "fault": "E_DYNAMIC_VARIABLE",
+  "relatedBuiltins": [
+    "GETVARS",
+    "SETVAR"
+  ]
+}

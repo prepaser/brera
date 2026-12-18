@@ -1,0 +1,17 @@
+{
+  "builtins": ["TWAIT", "SKIPLOG"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nSKIPLOG 1\nTWAIT 0, 0\nTWAIT 4294967295, 1\nPRINTVL MESSKIP()\nRETURN\n",
+  "inputs": [
+    {
+      "action": "timeout",
+      "expect": {
+        "kind": "enterKey",
+        "timeoutMs": 4294967295,
+        "canClick": false,
+        "acceptInput": false
+      }
+    }
+  ],
+  "output": "1\n"
+}

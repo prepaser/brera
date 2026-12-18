@@ -1,0 +1,7 @@
+{
+  "builtin": "GGETBRUSH",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GGETBRUSH(7)\nRETURN\n",
+  "hosts": [{ "kind": "graphics", "command": "getBrush", "arguments": [{ "type": "int", "value": 7 }], "response": { "type": "integer", "value": 4279312947 } }],
+  "output": "4279312947\n"
+}

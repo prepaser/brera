@@ -1,0 +1,6 @@
+{
+  "builtin": "SWAP",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\n#DIMS TEXT\nSWAP RESULT, TEXT\nRETURN\n",
+  "diagnostic": "E_SWAP_TYPE"
+}

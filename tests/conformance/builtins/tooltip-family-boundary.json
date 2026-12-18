@@ -1,0 +1,43 @@
+{
+  "builtins": [
+    "TOOLTIP_CUSTOM",
+    "TOOLTIP_FORMAT",
+    "TOOLTIP_IMG",
+    "TOOLTIP_SETCOLOR",
+    "TOOLTIP_SETDELAY",
+    "TOOLTIP_SETDURATION",
+    "TOOLTIP_SETFONT",
+    "TOOLTIP_SETFONTSIZE"
+  ],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nTOOLTIP_CUSTOM 0\nTOOLTIP_FORMAT -1\nTOOLTIP_IMG 0\nTOOLTIP_SETCOLOR 0, 16777215\nTOOLTIP_SETDELAY 2147483647\nTOOLTIP_SETDURATION 2147483647\nTOOLTIP_SETFONT \"\"\nTOOLTIP_SETFONTSIZE 0\nHTML_PRINT \"<nonbutton title='tip'>A</nonbutton>\"\nRETURN\n",
+  "controlOps": [
+    {
+      "op": "tooltip",
+      "content": "tip",
+      "image": false,
+      "custom": false,
+      "foreground": 0,
+      "background": 16777215,
+      "delay": 2147483647,
+      "duration": 32767,
+      "font": "",
+      "fontSize": 0,
+      "format": -1
+    },
+    {
+      "op": "tooltip",
+      "content": null,
+      "image": false,
+      "custom": false,
+      "foreground": 0,
+      "background": 16777215,
+      "delay": 2147483647,
+      "duration": 32767,
+      "font": "",
+      "fontSize": 0,
+      "format": -1
+    }
+  ],
+  "output": "A\n"
+}

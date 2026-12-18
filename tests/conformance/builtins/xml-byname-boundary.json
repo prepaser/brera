@@ -1,0 +1,6 @@
+{
+  "builtins": ["XML_ADDNODE_BYNAME", "XML_REMOVEATTRIBUTE_BYNAME", "XML_REMOVENODE_BYNAME"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL XML_ADDNODE_BYNAME(\"missing\", \"/root\", \"<x />\")\nPRINTVL XML_REMOVEATTRIBUTE_BYNAME(\"missing\", \"/root/@id\")\nPRINTVL XML_REMOVENODE_BYNAME(\"missing\", \"/root/x\")\nRETURN\n",
+  "output": "-1\n-1\n-1\n"
+}

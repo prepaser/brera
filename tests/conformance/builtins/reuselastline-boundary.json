@@ -1,0 +1,7 @@
+{
+  "builtin": "REUSELASTLINE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTL old\nREUSELASTLINE\nRETURN\n",
+  "output": "old\n",
+  "controlOps": []
+}

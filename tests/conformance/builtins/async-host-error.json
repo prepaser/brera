@@ -1,0 +1,14 @@
+{
+  "builtins": ["ASYNC", "ASYNCSTART"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL ASYNC(\"FAIL\")\nASYNCSTART \"FAIL\"\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "asyncStart",
+      "function": "FAIL",
+      "arguments": [],
+      "response": { "type": "error", "message": "task pool unavailable" }
+    }
+  ],
+  "fault": "E_ASYNC_HOST"
+}

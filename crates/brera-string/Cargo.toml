@@ -1,0 +1,15 @@
+[package]
+name = "brera-string"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_bytes.workspace = true
+wtf8-rs.workspace = true
+
+[dev-dependencies]
+rmp-serde.workspace = true

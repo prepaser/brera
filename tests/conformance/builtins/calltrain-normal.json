@@ -1,0 +1,6 @@
+{
+  "builtin": "CALLTRAIN",
+  "kind": "normal",
+  "source": "#DIM SELECTCOM, 4\n@SYSTEM_TITLE\nSELECTCOM:1 = 7\nSELECTCOM:2 = 9\nCALLTRAIN 2\nSTOPCALLTRAIN\nPRINTL resumed\nRETURN\n@CALLTRAINEND\nPRINTL batch-end\nRETURN\n",
+  "output": "batch-end\nresumed\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "SKIPLOG",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSKIPLOG\nRETURN\n",
+  "diagnostic": "E_EXPR_VALUE"
+}

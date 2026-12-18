@@ -1,0 +1,6 @@
+{
+  "builtin": "CALL",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nCALL TARGET, 1, 2\nRETURN\n@TARGET, ARG:0\nRETURN\n",
+  "diagnostic": "E_VERIFY_CALL_ARG_COUNT"
+}

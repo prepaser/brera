@@ -1,0 +1,6 @@
+{
+  "builtin": "HTML_TAGSPLIT",
+  "kind": "boundary",
+  "source": "#DIM COUNT\n@SYSTEM_TITLE\nRESULTS:0 = \"kept\"\nHTML_TAGSPLIT \"a<tag\"\nPRINTFORML {RESULT}|%RESULTS:0%\nHTML_TAGSPLIT \"\",, COUNT\nPRINTVL COUNT\nRETURN\n",
+  "output": "-1|kept\n0\n"
+}

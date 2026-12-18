@@ -1,0 +1,6 @@
+{
+  "builtin": "FORCE_BEGIN",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTL title\nCALL SWITCH\nPRINTL caller\nRETURN\n@SWITCH\nPRINTL switch\nFORCE_BEGIN TURNEND\nPRINTL wrong\nRETURN\n@EVENTTURNEND\nPRINTL event-shop\nRETURN\n",
+  "output": "title\nswitch\ncaller\nevent-shop\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "ENUMVARBEGINSWITH",
+  "kind": "error",
+  "source": "#DIM NAMES, 2\n@SYSTEM_TITLE\nPRINTVL ENUMVARBEGINSWITH(\"GAME\", NAMES)\nRETURN\n",
+  "diagnostic": "E_ENUMNAME_OUTPUT"
+}

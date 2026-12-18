@@ -1,0 +1,6 @@
+{
+  "builtin": "BARSTR",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL BARSTR(1, 1, 0)\nRETURN\n",
+  "fault": "E_BAR_RANGE"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "ALLSAMES",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL ALLSAMES(\"A\", \"B\")\nRETURN\n",
+  "output": "0\n"
+}

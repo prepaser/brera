@@ -1,0 +1,6 @@
+{
+  "builtin": "HTML_TAGSPLIT",
+  "kind": "normal",
+  "source": "#DIMS PARTS, 8\n#DIM COUNT\n@SYSTEM_TITLE\nHTML_TAGSPLIT \"<p align='right'>a<!--x-->b</p>\", PARTS, COUNT\nPRINTFORML {COUNT}|%PARTS:0%|%PARTS:1%|%PARTS:2%|%PARTS:3%|%PARTS:4%\nRETURN\n",
+  "output": "5|<p align='right'>|a|<!--x-->|b|</p>\n"
+}

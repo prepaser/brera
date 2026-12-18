@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_SELECT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_COLUMN_ADD(\"db\", \"name\")\nRESULT = DT_COLUMN_ADD(\"db\", \"alias\")\nRESULT = DT_ROW_ADD(\"db\", \"name\", \"Alpha\")\nRESULT = DT_ROW_ADD(\"db\", \"name\", \"Beta\", \"alias\", \"B\")\nPRINTVL DT_SELECT(\"db\", \"id + 2 * 3 = 7 OR (-id) = -2\")\nPRINTVL DT_SELECT(\"db\", \"name + alias = 'BetaB'\")\nPRINTVL DT_SELECT(\"db\", \"IIF(alias IS NULL, name, alias) = 'Alpha'\")\nRETURN\n",
+  "output": "2\n1\n1\n"
+}

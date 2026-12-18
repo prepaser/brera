@@ -1,0 +1,14 @@
+{
+  "builtin": "SAVEGLOBAL",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSAVEGLOBAL\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "writeDataFile",
+      "path": "global.sav",
+      "fileType": 1,
+      "response": { "type": "error", "message": "write denied" }
+    }
+  ],
+  "fault": "E_HOST_REQUEST"
+}

@@ -1,0 +1,89 @@
+{
+  "builtin": "LOADGAME",
+  "kind": "normal",
+  "source": "#DIM SAVEDATA VALUE\n@SYSTEM_TITLE\nBEGIN SHOP\n@EVENTSHOP\nLOADGAME\nPRINTL wrong\nRETURN\n@SYSTEM_LOADEND\nPRINTFORML system:{VALUE}\nRETURN\n@EVENTLOAD\nPRINTL event\nRETURN\n@SHOW_SHOP\nPRINTL shop\nRETURN\n",
+  "projectConfig": {
+    "saveDataCount": 1
+  },
+  "hosts": [
+    {
+      "kind": "readSaveHeader",
+      "path": "save00.sav",
+      "response": {
+        "type": "saveData",
+        "document": {
+          "code": 0,
+          "version": 0,
+          "description": "loaded",
+          "characters": [],
+          "variables": [
+            {
+              "key": "VALUE",
+              "value": {
+                "type": "intArray",
+                "value": {
+                  "dimensions": [
+                    1
+                  ],
+                  "values": [
+                    9
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "readSaveHeader",
+      "path": "save99.sav",
+      "response": {
+        "type": "saveData",
+        "document": null
+      }
+    },
+    {
+      "kind": "readSaveData",
+      "path": "save00.sav",
+      "response": {
+        "type": "saveData",
+        "document": {
+          "code": 0,
+          "version": 0,
+          "description": "loaded",
+          "characters": [],
+          "variables": [
+            {
+              "key": "VALUE",
+              "value": {
+                "type": "intArray",
+                "value": {
+                  "dimensions": [
+                    1
+                  ],
+                  "values": [
+                    9
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "value": 0
+    },
+    {
+      "action": "finish",
+      "expect": {
+        "kind": "integer"
+      }
+    }
+  ],
+  "includeButtonLabels": true,
+  "output": "何番をロードしますか？\n[ 0] loaded\n[99] データがありません\n[100] 戻る\nsystem:9\nevent\nshop\n"
+}

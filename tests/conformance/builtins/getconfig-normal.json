@@ -1,0 +1,18 @@
+{
+  "builtins": ["GETCONFIG", "GETCONFIGS"],
+  "kind": "normal",
+  "projectConfig": {
+    "foregroundColor": 66051,
+    "fontName": "Brera Mono",
+    "useReplace": false,
+    "useSaveFolder": true,
+    "validExtensions": ["txt", "json"],
+    "printCPerLine": 4,
+    "barChar1": "#",
+    "eastAsianLanguage": "KOREAN",
+    "expLevels": [0, 2, 4],
+    "pbandDefault": 9
+  },
+  "source": "@SYSTEM_TITLE\nPRINTVL GETCONFIG(\"Text color\")\nPRINTSL GETCONFIGS(\"font name\")\nPRINTVL GETCONFIG(\"Use _Replace.csv file\")\nPRINTVL GETCONFIG(\"Use sav folder\")\nPRINTSL GETCONFIGS(\"ValidExtension\")\nPRINTVL GETCONFIG(\"PRINTCを並べる数\")\nPRINTSL GETCONFIGS(\"BAR文字1\")\nPRINTSL GETCONFIGS(\"Default ANSI encoding\")\nPRINTSL GETCONFIGS(\"EXPLVの初期値\")\nPRINTVL GETCONFIG(\"PBANDの初期値\")\nRETURN\n",
+  "output": "66051\nBrera Mono\n0\n1\ntxt,json\n4\n#\nKOREAN\n0,2,4\n9\n"
+}

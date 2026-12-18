@@ -1,0 +1,6 @@
+{
+  "builtins": ["XML_DOCUMENT", "XML_EXIST", "XML_RELEASE", "XML_TOSTR"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL XML_DOCUMENT(7, \"<root><item id='1'>text</item></root>\")\nPRINTVL XML_DOCUMENT(7, \"<other/>\")\nPRINTVL XML_EXIST(7)\nPRINTSL XML_TOSTR(7)\nPRINTVL XML_RELEASE(7)\nPRINTVL XML_EXIST(7)\nPRINTVL XML_RELEASE(7)\nPRINTFORML [{XML_TOSTR(7)}]\nRETURN\n",
+  "output": "1\n0\n1\n<root><item id=\"1\">text</item></root>\n1\n0\n0\n[]\n"
+}

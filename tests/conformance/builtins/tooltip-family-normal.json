@@ -1,0 +1,48 @@
+{
+  "builtins": [
+    "TOOLTIP_CUSTOM",
+    "TOOLTIP_FORMAT",
+    "TOOLTIP_IMG",
+    "TOOLTIP_SETCOLOR",
+    "TOOLTIP_SETDELAY",
+    "TOOLTIP_SETDURATION",
+    "TOOLTIP_SETFONT",
+    "TOOLTIP_SETFONTSIZE"
+  ],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nTOOLTIP_CUSTOM 1\nTOOLTIP_FORMAT 2\nTOOLTIP_IMG 1\nTOOLTIP_SETCOLOR 1122867, 4478310\nTOOLTIP_SETDELAY 25\nTOOLTIP_SETDURATION 3000\nTOOLTIP_SETFONT \"tooltip-font\"\nTOOLTIP_SETFONTSIZE 14\nHTML_PRINT \"<button value='1' title='7'>A</button>\"\nRETURN\n",
+  "includeButtonLabels": true,
+  "approximations": [
+    { "builtin": "TOOLTIP_FORMAT", "reason": "css-tooltip-layout", "count": 1 },
+    { "builtin": "TOOLTIP_SETFONTSIZE", "reason": "css-tooltip-layout", "count": 1 }
+  ],
+  "controlOps": [
+    {
+      "op": "tooltip",
+      "content": "7",
+      "image": true,
+      "custom": true,
+      "foreground": 1122867,
+      "background": 4478310,
+      "delay": 25,
+      "duration": 3000,
+      "font": "tooltip-font",
+      "fontSize": 14,
+      "format": 2
+    },
+    {
+      "op": "tooltip",
+      "content": null,
+      "image": true,
+      "custom": true,
+      "foreground": 1122867,
+      "background": 4478310,
+      "delay": 25,
+      "duration": 3000,
+      "font": "tooltip-font",
+      "fontSize": 14,
+      "format": 2
+    }
+  ],
+  "output": "A\n"
+}

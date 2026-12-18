@@ -1,0 +1,6 @@
+{
+  "builtin": "TOHALF",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL TOHALF(\"ガ。「Ａ」\")\nPRINTSL TOHALF(\"漢字🙂\")\nRETURN\n",
+  "output": "ｶﾞ｡｢A｣\n漢字🙂\n"
+}

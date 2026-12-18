@@ -1,0 +1,12 @@
+{
+  "builtin": "DT_ROW_ADD",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nRESULT = DT_CREATE(\"db\")\nPRINTVL DT_ROW_ADD(\"db\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "timePoint",
+      "response": { "type": "error", "message": "clock unavailable" }
+    }
+  ],
+  "fault": "E_HOST_REQUEST"
+}

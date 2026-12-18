@@ -1,0 +1,6 @@
+{
+  "builtin": "TINPUTS",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTINPUTS -1, \"fallback\"\nRETURN\n",
+  "fault": "E_TINPUT_RANGE"
+}

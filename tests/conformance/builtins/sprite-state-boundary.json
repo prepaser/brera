@@ -1,0 +1,12 @@
+{
+  "builtins": ["SPRITEWIDTH", "SPRITEHEIGHT", "SPRITEPOSX", "SPRITEPOSY"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL SPRITEWIDTH(\"missing\")\nPRINTVL SPRITEHEIGHT(\"missing\")\nPRINTVL SPRITEPOSX(\"missing\")\nPRINTVL SPRITEPOSY(\"missing\")\nRETURN\n",
+  "hosts": [
+    { "kind": "spriteState", "name": "missing", "property": "width", "response": { "type": "integer", "value": 0 } },
+    { "kind": "spriteState", "name": "missing", "property": "height", "response": { "type": "integer", "value": 0 } },
+    { "kind": "spriteState", "name": "missing", "property": "x", "response": { "type": "integer", "value": 0 } },
+    { "kind": "spriteState", "name": "missing", "property": "y", "response": { "type": "integer", "value": 0 } }
+  ],
+  "output": "0\n0\n0\n0\n"
+}

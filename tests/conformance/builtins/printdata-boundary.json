@@ -1,0 +1,24 @@
+{
+  "builtins": [
+    "DATA",
+    "DATAFORM",
+    "DATALIST",
+    "ENDDATA",
+    "ENDLIST",
+    "PRINTDATA",
+    "PRINTDATAD",
+    "PRINTDATADL",
+    "PRINTDATADW",
+    "PRINTDATAK",
+    "PRINTDATAKL",
+    "PRINTDATAKW",
+    "PRINTDATAL",
+    "PRINTDATAW"
+  ],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTDATA\nENDDATA\nPRINTDATAK\nENDDATA\nPRINTDATAKL\nENDDATA\nPRINTDATAKW\nENDDATA\nPRINTDATAD\nENDDATA\nPRINTDATADL\nENDDATA\nPRINTDATADW\nENDDATA\nPRINTDATAW\nENDDATA\nPRINTDATAL PICK\nDATALIST\nDATA first\nDATAFORM second {1 + 1}\nENDLIST\nENDDATA\nPRINTVL PICK\nPRINTDATAW\nDATALIST\nENDLIST\nENDDATA\nRETURN\n",
+  "inputs": [
+    { "value": "", "expect": { "kind": "enterKey" } }
+  ],
+  "output": "first\nsecond 2\n0\n\n"
+}

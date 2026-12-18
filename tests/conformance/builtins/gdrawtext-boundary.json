@@ -1,0 +1,25 @@
+{
+  "builtin": "GDRAWTEXT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GDRAWTEXT(7, \"\")\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 7
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "drawText",
+    "response": { "type": "integers", "values": [0] }
+  }],
+  "output": "0\n"
+}

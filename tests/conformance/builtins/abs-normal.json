@@ -1,0 +1,6 @@
+{
+  "builtin": "ABS",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL ABS(-7)\nRETURN\n",
+  "output": "7\n"
+}

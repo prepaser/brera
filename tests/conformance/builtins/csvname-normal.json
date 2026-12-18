@@ -1,0 +1,21 @@
+{
+  "builtin": "CSVNAME",
+  "kind": "normal",
+  "projectConfig": { "spCharacters": true },
+  "characterTemplates": [
+    {
+      "no": 7,
+      "csvNo": 7,
+      "special": false,
+      "values": [{ "name": "NAME", "value": { "type": "string", "value": "normal" } }]
+    },
+    {
+      "no": 7,
+      "csvNo": 7,
+      "special": true,
+      "values": [{ "name": "NAME", "value": { "type": "string", "value": "special" } }]
+    }
+  ],
+  "source": "@SYSTEM_TITLE\nPRINTSL CSVNAME(7)\nPRINTSL CSVNAME(7, 1)\nCSVNAME 7\nPRINTSL RESULTS\nRETURN\n",
+  "output": "normal\nspecial\nnormal\n"
+}

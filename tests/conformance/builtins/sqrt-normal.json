@@ -1,0 +1,6 @@
+{
+  "builtin": "SQRT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL SQRT(10)\nRETURN\n",
+  "output": "3\n"
+}

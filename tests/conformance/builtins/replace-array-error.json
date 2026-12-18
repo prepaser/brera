@@ -1,0 +1,6 @@
+{
+  "builtin": "REPLACE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL REPLACE(\"a\", \"a\", \"x\", 1)\nRETURN\n",
+  "fault": "E_REPLACE_ARRAY"
+}

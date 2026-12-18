@@ -1,0 +1,6 @@
+{
+  "builtin": "GETDOINGFUNCTION",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL INNER()\nRETURN\n@INNER()\n#FUNCTIONS\nRETURNF GETDOINGFUNCTION()\n",
+  "output": "INNER\n"
+}

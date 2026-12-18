@@ -1,0 +1,6 @@
+{
+  "builtin": "RETURNF",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL MINIMUM()\nPRINTFORML <%EMPTY()%>\nRETURN\n@MINIMUM()\n#FUNCTION\nRETURNF -9223372036854775808\n@EMPTY()\n#FUNCTIONS\nRETURNF \"\"\n",
+  "output": "-9223372036854775808\n<>\n"
+}

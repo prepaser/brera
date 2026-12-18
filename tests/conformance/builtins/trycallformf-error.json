@@ -1,0 +1,8 @@
+{
+  "builtins": [
+    "TRYCALLFORMF"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTRYCALLFORMF VALUE_{1}\nRETURN\n@VALUE_1\nRETURN\n",
+  "fault": "E_CALL_TARGET_KIND"
+}

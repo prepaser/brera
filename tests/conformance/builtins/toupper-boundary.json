@@ -1,0 +1,6 @@
+{
+  "builtin": "TOUPPER",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL TOUPPER(\"\")\nRETURN\n",
+  "output": "\n"
+}

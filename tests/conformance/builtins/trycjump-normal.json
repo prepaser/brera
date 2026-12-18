@@ -1,0 +1,6 @@
+{
+  "builtins": ["TRYCJUMP", "CATCH", "ENDCATCH"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nTRYCJUMP MISSING\nCATCH\nPRINTL missing\nENDCATCH\nTRYCJUMP TARGET, 7\nCATCH\nPRINTL wrong\nENDCATCH\nPRINTL unreachable\nRETURN\n@TARGET(ARG:0)\nPRINTFORML target={ARG:0}\nRETURN\n",
+  "output": "missing\ntarget=7\n"
+}

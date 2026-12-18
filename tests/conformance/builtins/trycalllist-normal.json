@@ -1,0 +1,6 @@
+{
+  "builtins": ["TRYCALLLIST", "FUNC", "ENDFUNC"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nTRYCALLLIST\nFUNC MISSING\nFUNC TARGET, 7\nFUNC WRONG\nENDFUNC\nPRINTL after\nRETURN\n@TARGET(ARG:0)\nPRINTFORML target={ARG:0}\nRETURN\n@WRONG\nPRINTL wrong\nRETURN\n",
+  "output": "target=7\nafter\n"
+}

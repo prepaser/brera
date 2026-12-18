@@ -1,0 +1,6 @@
+{
+  "builtin": "SORTCHARA",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nADDVOIDCHARA\nADDVOIDCHARA\nADDVOIDCHARA\nNAME:0 = \"master\"\nNAME:1 = \"beta\"\nNAME:2 = \"alpha\"\nNAME:3 = \"charlie\"\nNO:0 = 9\nNO:1 = 3\nNO:2 = 1\nNO:3 = 2\nMASTER = 0\nTARGET = 1\nASSI = 3\nSORTCHARA\nPRINTFORML %NAME:0%,%NAME:1%,%NAME:2%,%NAME:3%:{MASTER},{TARGET},{ASSI}\nSORTCHARA NAME, BACK\nPRINTFORML %NAME:0%,%NAME:1%,%NAME:2%,%NAME:3%:{MASTER},{TARGET},{ASSI}\nRETURN\n",
+  "output": "master,alpha,charlie,beta:0,3,2\nmaster,charlie,beta,alpha:0,2,1\n"
+}

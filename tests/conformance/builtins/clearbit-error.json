@@ -1,0 +1,6 @@
+{
+  "builtin": "CLEARBIT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nCLEARBIT RESULT, -1\nRETURN\n",
+  "fault": "E_BIT_RANGE"
+}

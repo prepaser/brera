@@ -1,0 +1,38 @@
+{
+  "builtin": "GDRAWSPRITE",
+  "kind": "normal",
+  "source": "#DIM CM, 5, 5\n@SYSTEM_TITLE\nCM:0:0 = 256\nCM:1:1 = 256\nCM:2:2 = 256\nCM:3:3 = 256\nCM:4:4 = 256\nGDRAWSPRITE 7, \"face\", 0, 0, 10, 20, CM\nPRINTVL RESULT\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "graphics",
+      "command": "created",
+      "arguments": [
+        {
+          "type": "int",
+          "value": 7
+        }
+      ],
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    },
+    {
+      "kind": "spriteCreated",
+      "name": "face",
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    },
+    {
+      "kind": "graphics",
+      "command": "drawSprite",
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    }
+  ],
+  "output": "1\n"
+}

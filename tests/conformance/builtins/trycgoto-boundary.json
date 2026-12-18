@@ -1,0 +1,6 @@
+{
+  "builtin": "TRYCGOTO",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nTRYCGOTO $fOuNd\nCATCH\nPRINTL wrong\nENDCATCH\nPRINTL unreachable\n$FOUND\nPRINTL case-insensitive\nRETURN\n",
+  "output": "case-insensitive\n"
+}

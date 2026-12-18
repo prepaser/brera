@@ -1,0 +1,30 @@
+{
+  "builtins": ["WAIT", "WAITANYKEY"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nWAIT\nPRINTL enter\nWAITANYKEY\nPRINTL any\nRETURN\n",
+  "inputs": [
+    {
+      "value": "",
+      "expect": {
+        "kind": "enterKey",
+        "one": true,
+        "timeoutMs": null,
+        "canClick": true,
+        "acceptButtons": false,
+        "acceptInput": true
+      }
+    },
+    {
+      "value": "x",
+      "expect": {
+        "kind": "anyKey",
+        "one": true,
+        "timeoutMs": null,
+        "canClick": true,
+        "acceptButtons": false,
+        "acceptInput": true
+      }
+    }
+  ],
+  "output": "enter\nany\n"
+}

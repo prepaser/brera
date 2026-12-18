@@ -1,0 +1,30 @@
+{
+  "builtin": "GDRAWSPRITE",
+  "kind": "error",
+  "source": "#DIM CM, 4, 5\n@SYSTEM_TITLE\nPRINTVL GDRAWSPRITE(7, \"face\", 0, 0, 10, 20, CM)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "graphics",
+      "command": "created",
+      "arguments": [
+        {
+          "type": "int",
+          "value": 7
+        }
+      ],
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    },
+    {
+      "kind": "spriteCreated",
+      "name": "face",
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    }
+  ],
+  "fault": "E_GDRAWSPRITE_COLOR_MATRIX"
+}

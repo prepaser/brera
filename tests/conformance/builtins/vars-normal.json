@@ -1,0 +1,6 @@
+{
+  "builtin": "VARS",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL MESSAGE\nMESSAGE = \"stale\"\nVARS MESSAGE = \"hello\"\nPRINTSL MESSAGE\nVARS BUFFER, 2\nBUFFER:1 = \"world\"\nPRINTSL BUFFER:1\nRETURN\n",
+  "output": "\nhello\nworld\n"
+}

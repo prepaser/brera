@@ -1,0 +1,16 @@
+{
+  "builtin": "LOADDATA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nLOADDATA 0\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "readSaveData",
+      "path": "save00.sav",
+      "response": {
+        "type": "saveData",
+        "document": null
+      }
+    }
+  ],
+  "fault": "E_LOADDATA_MISSING"
+}

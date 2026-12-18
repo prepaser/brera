@@ -1,0 +1,6 @@
+{
+  "builtin": "ARRAYMSORT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL ARRAYMSORT(1)\nRETURN\n",
+  "diagnostic": "E_EXPR_REF_ARG"
+}

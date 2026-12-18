@@ -1,0 +1,6 @@
+{
+  "builtin": "INITRAND",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nRANDOMIZE 1\nDUMPRAND\nLOCAL = RAND:1000000\nRANDOMIZE 99\nINITRAND\nPRINTVL LOCAL == RAND:1000000\nRETURN\n",
+  "output": "1\n"
+}

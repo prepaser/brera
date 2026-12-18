@@ -1,0 +1,60 @@
+{
+  "builtin": "GDRAWGWITHMASK",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GDRAWGWITHMASK(1, 2, 3, 4, 5)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 1
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 2
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 3
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "drawGraphicsMasked",
+    "arguments": [
+      { "type": "int", "value": 1 },
+      { "type": "int", "value": 2 },
+      { "type": "int", "value": 3 },
+      { "type": "int", "value": 4 },
+      { "type": "int", "value": 5 }
+    ],
+    "response": { "type": "integer", "value": 1 }
+  }],
+  "output": "1\n"
+}

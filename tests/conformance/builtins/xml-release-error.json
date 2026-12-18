@@ -1,0 +1,6 @@
+{
+  "builtin": "XML_RELEASE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL XML_RELEASE(1, 2)\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

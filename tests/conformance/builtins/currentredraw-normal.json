@@ -1,0 +1,6 @@
+{
+  "builtin": "CURRENTREDRAW",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL CURRENTREDRAW()\nRETURN\n",
+  "output": "1\n"
+}

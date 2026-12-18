@@ -1,0 +1,13 @@
+{
+  "builtins": [
+    "PRINTCLENGTH",
+    "PRINTCPERLINE"
+  ],
+  "kind": "normal",
+  "projectConfig": {
+    "printCLength": 18,
+    "printCPerLine": 4
+  },
+  "source": "@SYSTEM_TITLE\nPRINTCPERLINE LOCAL:2\nPRINTVL LOCAL:2\nPRINTVL PRINTCPERLINE()\nPRINTVL PRINTCLENGTH()\nRETURN\n",
+  "output": "4\n4\n18\n"
+}

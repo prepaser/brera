@@ -1,0 +1,6 @@
+{
+  "builtin": "LOADGLOBAL",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nLOADGLOBAL 1\nRETURN\n",
+  "diagnostic": "E_LOADGLOBAL_ARGS"
+}

@@ -1,0 +1,17 @@
+{
+  "builtins": [
+    "CALL",
+    "CALLF",
+    "CALLFORMF",
+    "JUMP",
+    "RETURN"
+  ],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nCALL DEFAULTS, , \"given\"\nPRINTFORML {RESULT:0}/%RESULTS%\nRESULT = 8\nRESULTS = \"stable\"\nCALLF EMPTY_INT\nCALLFORMF EMPTY_STR_{1}\nPRINTFORML {RESULT}/%RESULTS%/{EMPTY_INT()}/<%EMPTY_STR_1()%>\nCALL EMPTY\nPRINTVL RESULT\nCALL ROUTE\nPRINTL returned\nRETURN\n@DEFAULTS, ARG:0 = 7, ARGS:0 = \"default\"\nPRINTFORML {ARG:0}/%ARGS:0%\nRETURN\n@EMPTY_INT()\n#FUNCTION\n@EMPTY_STR_1()\n#FUNCTIONS\n@EMPTY\n@ROUTE\nJUMP DESTINATION\n@DESTINATION\nRETURN\n",
+  "output": "7/given\n0/\n8/stable/0/<>\n0\nreturned\n",
+  "relatedBuiltins": [
+    "CALLFORM",
+    "JUMPFORM",
+    "RETURNF"
+  ]
+}

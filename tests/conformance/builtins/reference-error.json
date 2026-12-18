@@ -1,0 +1,8 @@
+{
+  "builtins": [
+    "REF"
+  ],
+  "kind": "error",
+  "source": "#DIM A, 1\n#DIM B, 1\n@SYSTEM_TITLE\nREF A, B\nRETURN\n",
+  "diagnostic": "E_REFERENCE_TARGET"
+}

@@ -1,0 +1,9 @@
+{
+  "builtin": "ERDNAME",
+  "kind": "error",
+  "initialVariables": [
+    { "name": "HOGE", "dimensions": [1] }
+  ],
+  "source": "@SYSTEM_TITLE\nPRINTSL ERDNAME(HOGE, 0, 0)\nRETURN\n",
+  "fault": "E_ERDNAME_DIMENSION"
+}

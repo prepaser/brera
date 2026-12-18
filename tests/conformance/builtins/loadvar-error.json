@@ -1,0 +1,6 @@
+{
+  "builtin": "LOADVAR",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nLOADVAR\nRETURN\n",
+  "diagnostic": "E_LOADVAR_ARGS"
+}

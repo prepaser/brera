@@ -1,0 +1,6 @@
+{
+  "builtin": "TRYGOTO",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nTRYGOTO FOUND\nPRINTL wrong\n$FOUND\nPRINTL reached\nRETURN\n",
+  "output": "reached\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "CHARATU",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL CHARATU(\"A\", -1)\nPRINTSL CHARATU(\"A\", 1)\nRETURN\n",
+  "output": "\n\n"
+}

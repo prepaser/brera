@@ -1,0 +1,14 @@
+{
+  "builtins": ["FIND_VARDATA"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL FIND_VARDATA(\"*\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "listFiles",
+      "path": "dat",
+      "recursive": false,
+      "response": { "type": "error", "message": "provider failed" }
+    }
+  ],
+  "fault": "E_HOST_REQUEST"
+}

@@ -1,0 +1,6 @@
+{
+  "builtins": ["XML_SET", "XML_SET_BYNAME"],
+  "kind": "boundary",
+  "source": "#DIMS XML = \"<root><item>a</item><item>b</item></root>\"\n@SYSTEM_TITLE\nPRINTVL XML_SET(XML, \"/root/item\", \"x\", 0, 1)\nPRINTSL XML\nPRINTVL XML_SET(XML, \"/root/item\", \"x\", 1, 1)\nPRINTSL XML\nPRINTVL XML_SET(XML, \"/root/missing\", \"z\", 1, 1)\nPRINTSL XML\nPRINTVL XML_SET(404, \"/root\", \"z\", 1, 1)\nPRINTVL XML_SET_BYNAME(\"missing\", \"/root\", \"z\", 1, 1)\nRETURN\n",
+  "output": "2\n<root><item>a</item><item>b</item></root>\n2\n<root><item>x</item><item>x</item></root>\n0\n<root><item>x</item><item>x</item></root>\n-1\n-1\n"
+}

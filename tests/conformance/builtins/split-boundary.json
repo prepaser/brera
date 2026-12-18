@@ -1,0 +1,6 @@
+{
+  "builtin": "SPLIT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\n#DIMS MATRIX, 2, 3\nMATRIX:0:0 = \"x\"\nMATRIX:0:1 = \"x\"\nMATRIX:0:2 = \"tail\"\nSPLIT \"a,b,c\", \",\", MATRIX\nPRINTVL RESULT\nPRINTFORML [{MATRIX:0:0}][{MATRIX:0:1}][{MATRIX:0:2}]\n#DIMS WHOLE, 2\nSPLIT \" a  b \", \"\", WHOLE\nPRINTVL RESULT\nPRINTFORML [{WHOLE:0}][{WHOLE:1}]\nADDVOIDCHARA\nSPLIT \"left,right\", \",\", CSTR\nPRINTVL RESULT\nPRINTFORML [{CSTR:0:0}][{CSTR:0:1}]\nRETURN\n",
+  "output": "3\n[a][b][tail]\n1\n[ a  b ][]\n2\n[left][right]\n"
+}

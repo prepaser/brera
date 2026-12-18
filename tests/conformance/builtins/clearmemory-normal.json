@@ -1,0 +1,7 @@
+{
+  "builtin": "CLEARMEMORY",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL CLEARMEMORY()\nRETURN\n",
+  "approximations": [{ "builtin": "CLEARMEMORY", "reason": "browser-no-working-set-gc", "count": 1 }],
+  "output": "0\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "HTML_TOPLAINTEXT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL HTML_TOPLAINTEXT(\"<b>A&amp;</b><i>&#66;&#x43;</i>\")\nRETURN\n",
+  "output": "A&BC\n"
+}

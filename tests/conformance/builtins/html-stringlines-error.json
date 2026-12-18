@@ -1,0 +1,18 @@
+{
+  "builtin": "HTML_STRINGLINES",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL HTML_STRINGLINES(\"AB\", 0)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "htmlLayout",
+      "html": "AB",
+      "operation": "lines",
+      "argument": 0,
+      "response": {
+        "type": "error",
+        "message": "lines width must be positive"
+      }
+    }
+  ],
+  "fault": "E_HTML_LAYOUT"
+}

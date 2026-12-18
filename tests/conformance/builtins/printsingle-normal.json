@@ -1,0 +1,6 @@
+{
+  "builtins": ["PRINTSINGLE", "PRINTSINGLED", "PRINTSINGLEK"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINT prefix\nPRINTSINGLE line\nSETCOLOR 1, 2, 3\nPRINTSINGLED default\nFORCEKANA 1\nPRINTSINGLEK かな\nRETURN\n",
+  "output": "prefix\nline\ndefault\nカナ\n"
+}

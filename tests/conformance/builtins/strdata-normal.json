@@ -1,0 +1,6 @@
+{
+  "builtin": "STRDATA",
+  "kind": "normal",
+  "source": "#DIMS OUT\n@SYSTEM_TITLE\nSTRDATA OUT\nDATALIST\nDATA hello\nDATAFORM value {1 + 1}\nENDLIST\nENDDATA\nPRINTSL OUT\nRETURN\n",
+  "output": "hello\nvalue 2\n"
+}

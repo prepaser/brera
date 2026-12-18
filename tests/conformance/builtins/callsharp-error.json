@@ -1,0 +1,6 @@
+{
+  "builtin": "CALLSHARP",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nCALLSHARP PluginMethod\nRETURN\n",
+  "fault": "E_BUILTIN_UNSUPPORTED"
+}

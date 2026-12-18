@@ -1,0 +1,6 @@
+{
+  "builtin": "INVERTBIT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nINVERTBIT RESULT, 64\nRETURN\n",
+  "fault": "E_BIT_RANGE"
+}

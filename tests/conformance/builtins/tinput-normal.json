@@ -1,0 +1,28 @@
+{
+  "builtins": ["TINPUT", "TINPUTS"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nTINPUT 1000, 3\nPRINTVL RESULT\nTINPUTS 1000, \"fallback\"\nPRINTSL RESULTS\nRETURN\n",
+  "inputs": [
+    {
+      "value": 9,
+      "expect": {
+        "kind": "integer",
+        "timeoutMs": 1000,
+        "displayTimeRemain": true,
+        "canClick": false,
+        "acceptInput": true
+      }
+    },
+    {
+      "value": "ok",
+      "expect": {
+        "kind": "string",
+        "timeoutMs": 1000,
+        "displayTimeRemain": true,
+        "canClick": false,
+        "acceptInput": true
+      }
+    }
+  ],
+  "output": "Remaining 1.0\n9\nRemaining 1.0\nok\n"
+}

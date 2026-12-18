@@ -1,0 +1,6 @@
+{
+  "builtin": "FOR",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nFOR LOCAL, 0\nRETURN\n",
+  "diagnostic": "E_FOR_ARGS"
+}

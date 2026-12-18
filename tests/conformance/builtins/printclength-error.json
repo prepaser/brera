@@ -1,0 +1,6 @@
+{
+  "builtin": "PRINTCLENGTH",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL PRINTCLENGTH(1)\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

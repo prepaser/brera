@@ -1,0 +1,19 @@
+{
+  "builtin": "HTML_STRINGLINES",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL HTML_STRINGLINES(\"AB<b>CD</b>\", 3)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "htmlLayout",
+      "html": "AB<b>CD</b>",
+      "operation": "lines",
+      "argument": 3,
+      "response": {
+        "type": "htmlLayout",
+        "integer": 2,
+        "strings": []
+      }
+    }
+  ],
+  "output": "2\n"
+}

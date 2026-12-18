@@ -1,0 +1,6 @@
+{
+  "builtin": "MATCH",
+  "kind": "error",
+  "source": "#DIM A, 2\n@SYSTEM_TITLE\nPRINTVL MATCH(A, 0, -1, 1)\nRETURN\n",
+  "fault": "E_ARRAY_COUNT_RANGE"
+}

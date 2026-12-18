@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_COLUMN_NAMES",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL DT_COLUMN_NAMES()\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

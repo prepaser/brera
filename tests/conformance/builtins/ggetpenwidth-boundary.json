@@ -1,0 +1,7 @@
+{
+  "builtin": "GGETPENWIDTH",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GGETPENWIDTH(-1)\nRETURN\n",
+  "hosts": [{ "kind": "graphics", "command": "getPenWidth", "response": { "type": "integer", "value": 0 } }],
+  "output": "0\n"
+}

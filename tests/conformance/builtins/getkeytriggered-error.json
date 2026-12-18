@@ -1,0 +1,14 @@
+{
+  "builtin": "GETKEYTRIGGERED",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETKEYTRIGGERED(13)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "keyState",
+      "keyCode": 13,
+      "triggered": true,
+      "response": { "type": "error", "message": "input state unavailable" }
+    }
+  ],
+  "fault": "E_HOST_REQUEST"
+}

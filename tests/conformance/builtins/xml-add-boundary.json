@@ -1,0 +1,6 @@
+{
+  "builtins": ["XML_ADDNODE", "XML_ADDATTRIBUTE"],
+  "kind": "boundary",
+  "source": "#DIMS XML = \"<root><x /><x /></root>\"\n@SYSTEM_TITLE\nPRINTVL XML_ADDNODE(XML, \"/root/x\", \"<y />\")\nPRINTSL XML\nPRINTVL XML_ADDNODE(XML, \"/root/x\", \"<y />\", 0, 1)\nPRINTSL XML\nPRINTVL XML_ADDATTRIBUTE(XML, \"/root/x\", \"id\", \"\", 0, 1)\nPRINTSL XML\nPRINTVL XML_ADDNODE(404, \"/root\", \"<x />\")\nRETURN\n",
+  "output": "2\n<root><x /><x /></root>\n2\n<root><x /><x><y /></x></root>\n2\n<root><x /><x id=\"\"><y /></x></root>\n-1\n"
+}

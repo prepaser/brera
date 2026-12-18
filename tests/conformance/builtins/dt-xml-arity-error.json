@@ -1,0 +1,6 @@
+{
+  "builtins": ["DT_TOXML", "DT_FROMXML"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL DT_FROMXML(\"db\", \"schema\")\nPRINTSL DT_TOXML()\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

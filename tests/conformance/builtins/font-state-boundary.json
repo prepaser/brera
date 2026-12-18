@@ -1,0 +1,18 @@
+{
+  "builtins": [
+    "SETFONT",
+    "GETFONT",
+    "FONTSTYLE"
+  ],
+  "kind": "boundary",
+  "projectConfig": {
+    "fontName": "Boundary Default"
+  },
+  "source": "@SYSTEM_TITLE\nFONTSTYLE -1\nPRINTVL GETSTYLE()\nFONTSTYLE 16\nPRINTVL GETSTYLE()\nFONTSTYLE\nPRINTVL GETSTYLE()\nSETFONT \"Unicode 글꼴\"\nPRINTSL GETFONT()\nSETFONT\nPRINTSL GETFONT()\nRETURN\n",
+  "output": "15\n0\n0\nUnicode 글꼴\nBoundary Default\n",
+  "relatedBuiltins": [
+    "FONTBOLD",
+    "FONTITALIC",
+    "FONTREGULAR"
+  ]
+}

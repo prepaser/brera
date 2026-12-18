@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_COLUMN_OPTIONS",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nRESULT = 42\nDT_COLUMN_OPTIONS \"missing\", \"value\", DEFAULT, 1\nPRINTVL RESULT\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_COLUMN_ADD(\"db\", \"Name\")\nDT_COLUMN_OPTIONS \"db\", \"missing\", DEFAULT, \"x\"\nPRINTVL RESULT\nRESULT = DT_NOCASE(\"db\", 1)\nRESULT = 9\nDT_COLUMN_OPTIONS \"db\", \"name\", default, \"ok\"\nPRINTVL RESULT\nPRINTVL DT_ROW_ADD(\"db\")\nPRINTSL DT_CELL_GETS(\"db\", 0, \"NAME\")\nRETURN\n",
+  "output": "-1\n0\n9\n1\nok\n"
+}

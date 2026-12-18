@@ -1,0 +1,12 @@
+{
+  "builtin": "DRAWLINE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nDRAWLINE\nRETURN\n",
+  "projectConfig": {
+    "drawLineString": ""
+  },
+  "controlOps": [
+    { "op": "rule", "pattern": "-" }
+  ],
+  "output": ""
+}

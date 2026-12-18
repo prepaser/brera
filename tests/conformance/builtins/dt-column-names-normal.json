@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_COLUMN_NAMES",
+  "kind": "normal",
+  "source": "#DIMS OUT, 4\n@SYSTEM_TITLE\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_COLUMN_ADD(\"db\", \"Name\")\nRESULT = DT_COLUMN_ADD(\"db\", \"age\", \"int16\")\nPRINTVL DT_COLUMN_NAMES(\"db\")\nPRINTSL RESULTS:0\nPRINTSL RESULTS:1\nPRINTSL RESULTS:2\nCALL FILL(OUT)\nPRINTSL OUT:0\nPRINTSL OUT:1\nPRINTSL OUT:2\nRETURN\n@FILL(DATA)\n#DIMS REF DATA, 0\nPRINTVL DT_COLUMN_NAMES(\"db\", DATA)\nRETURN\n",
+  "output": "3\nid\nName\nage\n3\nid\nName\nage\n"
+}

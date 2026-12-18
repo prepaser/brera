@@ -1,0 +1,6 @@
+{
+  "builtin": "SAVECHARA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSAVECHARA \"bad\", \"missing slot\"\nRETURN\n",
+  "diagnostic": "E_SAVECHARA_ARGS"
+}

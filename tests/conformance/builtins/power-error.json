@@ -1,0 +1,6 @@
+{
+  "builtin": "POWER",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL POWER(0, -1)\nRETURN\n",
+  "fault": "E_INTEGER_RANGE"
+}

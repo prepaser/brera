@@ -1,0 +1,715 @@
+{
+  "version": 1,
+  "compileSourceDescriptor": {
+    "path": "string",
+    "layer": "i32",
+    "bytes": "u64"
+  },
+  "projectDataFile": {
+    "path": "string",
+    "text": "string",
+    "layer": "optional:i32"
+  },
+  "compileDiagnostic": {
+    "severity": "string",
+    "code": "string",
+    "message": "string",
+    "span": "Span"
+  },
+  "compileStats": {
+    "sourceCount": "u32",
+    "sourceBytes": "u64",
+    "functionCount": "u32",
+    "callableFunctions": "u32",
+    "skippedFunctions": "u32",
+    "instructionCount": "u32"
+  },
+  "consoleDisplay": {
+    "windowX": "i32",
+    "windowY": "i32",
+    "fontSize": "i32",
+    "lineHeight": "i32",
+    "sizableWindow": "bool",
+    "buttonWrap": "bool",
+    "legacyLinefeed": "bool",
+    "maxLog": "i32",
+    "useMouse": "bool",
+    "useKeyMacro": "bool",
+    "fontName": "string",
+    "drawLineString": "string",
+    "foregroundColor": "u32",
+    "backgroundColor": "u32"
+  },
+  "skippedFunctionDiagnostic": {
+    "name": "string",
+    "span": "Span",
+    "diagnostics": "array:CompileDiagnostic"
+  },
+  "reloadIssue": {
+    "kind": "string",
+    "index": "nullable:u32",
+    "current": "nullable:string",
+    "candidate": "nullable:string"
+  },
+  "approximationEvent": {
+    "builtin": "string",
+    "reason": "string",
+    "span": "Span",
+    "count": "u64"
+  },
+  "executionSummary": {
+    "functions": "array:string",
+    "builtins": "array:string",
+    "specialCapabilities": "array:string"
+  },
+  "debugBreakpoint": {
+    "id": "u32",
+    "source": "u32",
+    "line": "u32",
+    "condition": "nullable:string",
+    "enabled": "bool"
+  },
+  "debugBreakpointResolution": {
+    "id": "u32",
+    "resolved": "bool"
+  },
+  "codecFormats": ["dat", "esav", "rsav"],
+  "codecDocuments": {
+    "dat": "EsavDocument",
+    "esav": "EsavDocument",
+    "rsav": "RsavDocument"
+  },
+  "stringEnums": {
+    "DebugCommand": ["pause", "continue", "stepInto", "stepOver", "stepOut"],
+    "DebugPauseReason": ["breakpoint", "conditionError", "pause", "step"],
+    "InputKind": ["integer", "string", "anyValue", "enterKey", "anyKey", "primitiveMouseKey"],
+    "HtmlLayoutOperation": ["length", "lines", "substring"],
+    "TextBoxCommand": ["get", "set", "clear"],
+    "AudioCommand": [
+      "playBgm",
+      "playSound",
+      "stopBgm",
+      "stopSound",
+      "setBgmVolume",
+      "setSoundVolume"
+    ],
+    "GraphicsCommand": [
+        "create",
+        "createFromFile",
+        "load",
+        "save",
+        "created",
+      "dispose",
+      "clear",
+      "setBrush",
+      "fillRectangle",
+      "setPen",
+      "setDashStyle",
+        "drawLine",
+        "drawGraphics",
+        "drawGraphicsMasked",
+        "drawGraphicsRotated",
+        "drawSprite",
+        "setFont",
+        "drawText",
+        "getFont",
+        "getFontSize",
+        "getFontStyle",
+        "getTextSize",
+        "getColor",
+      "getWidth",
+      "getHeight",
+      "getBrush",
+      "getPen",
+      "getPenWidth",
+      "setColor",
+      "spriteCreate",
+      "spriteDispose",
+      "spriteDisposeAll",
+      "spriteSetPosition",
+      "spriteMove",
+      "spriteAnimeCreate",
+      "spriteAnimeAddFrame",
+      "spriteGetColor",
+      "cbgClear",
+      "cbgClearButton",
+      "cbgRemoveButtonMap",
+      "cbgRemoveRange",
+      "cbgSetButtonMap",
+      "cbgSetButtonSprite",
+      "cbgSetGraphics",
+      "cbgSetSprite"
+    ]
+  },
+  "outputOps": {
+    "column": { "cells": "u32", "length": "u32", "padding": "u32", "right": "bool" },
+    "text": { "text": "eraString" },
+    "plainText": { "text": "eraString" },
+    "debugText": { "text": "eraString" },
+    "debugNewline": {},
+    "debugClear": {},
+    "singleLine": { "text": "eraString" },
+    "newline": {},
+    "clear": { "lines": "u32" },
+    "redraw": { "mode": "i32" },
+    "color": { "rgb": "nullable:u32" },
+    "background": { "rgb": "nullable:u32" },
+    "surfaceBackground": { "rgb": "u32" },
+    "rule": { "pattern": "nullable:string" },
+    "button": { "label": "eraString", "value": "RuntimeValue" },
+    "buttonGroup": { "value": "nullable:RuntimeValue" },
+    "breakButton": {},
+    "buttonColor": { "rgb": "nullable:u32" },
+    "reuse": { "text": "eraString" },
+    "font": { "name": "nullable:string" },
+    "style": { "bits": "i32" },
+    "alignment": { "value": "Alignment" },
+    "noBreak": { "enabled": "bool" },
+    "position": { "x": "nullable:i32" },
+    "image": {
+      "source": "string",
+      "buttonSource": "nullable:string",
+      "mappingSource": "nullable:string",
+      "height": "i32",
+      "heightPx": "bool",
+      "width": "i32",
+      "widthPx": "bool",
+      "y": "i32",
+      "yPx": "bool",
+      "alt": "string",
+      "value": "nullable:RuntimeValue"
+    },
+    "space": { "width": "i32", "widthPx": "bool" },
+    "rectangle": {
+      "x": "i32",
+      "xPx": "bool",
+      "y": "i32",
+      "yPx": "bool",
+      "width": "i32",
+      "widthPx": "bool",
+      "height": "i32",
+      "heightPx": "bool",
+      "color": "u32",
+      "buttonColor": "u32",
+      "alt": "string",
+      "value": "nullable:RuntimeValue"
+    },
+    "division": {
+      "x": "i32",
+      "xPx": "bool",
+      "y": "i32",
+      "yPx": "bool",
+      "width": "i32",
+      "widthPx": "bool",
+      "height": "i32",
+      "heightPx": "bool",
+      "depth": "i32",
+      "color": "nullable:u32",
+      "relative": "bool",
+      "margin": "array:i32",
+      "marginPx": "array:bool",
+      "padding": "array:i32",
+      "paddingPx": "array:bool",
+      "border": "array:i32",
+      "borderPx": "array:bool",
+      "radius": "array:i32",
+      "radiusPx": "array:bool",
+      "borderColors": "array:nullable:u32",
+      "head": "string",
+      "ops": "array:OutputOp"
+    },
+    "htmlIsland": { "ops": "array:OutputOp" },
+    "htmlIslandClear": {},
+    "tooltip": {
+      "content": "nullable:string",
+      "image": "bool",
+      "custom": "bool",
+      "foreground": "u32",
+      "background": "u32",
+      "delay": "u32",
+      "duration": "u32",
+      "font": "string",
+      "fontSize": "i64",
+      "format": "i32"
+    }
+  },
+  "hostRequests": {
+    "readFile": { "path": "string" },
+    "listFiles": { "path": "string", "recursive": "bool" },
+    "directoryExists": { "path": "string" },
+    "fileExists": { "path": "string" },
+    "writeFile": { "path": "string", "data": "byteVec" },
+    "deleteFile": { "path": "string" },
+    "readSaveData": { "path": "string" },
+    "readSaveHeader": { "path": "string", "scanRemaining": "optional:u32" },
+    "readGlobalData": { "path": "string" },
+    "readDataFile": { "path": "string", "fileType": "u32" },
+    "writeDataFile": {
+      "path": "string",
+      "fileType": "u32",
+      "document": "arc:SaveDocument",
+      "binary": "bool",
+      "compressed": "bool",
+      "utf8": "bool"
+    },
+    "writeSaveData": {
+      "path": "string",
+      "document": "arc:SaveDocument",
+      "binary": "bool",
+      "compressed": "bool",
+      "utf8": "bool"
+    },
+    "clock": {},
+    "memoryUsage": {},
+    "timePoint": {},
+    "displayLine": { "index": "i64" },
+    "htmlDisplayLine": { "index": "i64" },
+    "htmlPopPrinting": {},
+    "htmlLayout": {
+      "html": "string",
+      "operation": "HtmlLayoutOperation",
+      "argument": "i64",
+      "focusColor": "u32"
+    },
+    "outputLog": {
+      "path": "string",
+      "hideInfo": "bool",
+      "title": "string",
+      "version": "string"
+    },
+    "lineString": { "pattern": "string" },
+    "clientSize": { "dimension": "string" },
+    "activeState": {},
+    "keyState": { "keyCode": "i32", "triggered": "bool" },
+    "mousePosition": { "dimension": "string" },
+    "hoveredButton": {},
+    "textBox": {
+      "command": "TextBoxCommand",
+      "text": "nullable:string"
+    },
+    "textBoxPosition": {
+      "x": "nullable:i32",
+      "y": "nullable:i32",
+      "width": "nullable:i32"
+    },
+    "fontAvailable": { "name": "string" },
+    "spriteCreated": {
+      "name": "string",
+      "retainedSprites": "optional:array:u64",
+      "animationOnly": "optional:bool"
+    },
+    "spriteState": { "name": "string", "property": "string" },
+    "timer": { "milliseconds": "u32" },
+    "updateCheck": { "url": "string", "version": "string" },
+    "audio": {
+      "command": "AudioCommand",
+      "path": "nullable:string",
+      "value": "nullable:i64"
+    },
+    "setBackgroundImage": {
+      "name": "string",
+      "depth": "i64",
+      "opacity": "i64"
+    },
+    "removeBackgroundImage": { "name": "string" },
+    "clearBackgroundImage": {},
+    "graphics": {
+      "command": "GraphicsCommand",
+      "arguments": "array:RuntimeValue",
+      "spriteIdentity": "optional:u64",
+      "selectedSpriteIdentity": "optional:u64",
+      "retainedSprites": "optional:array:u64"
+    },
+    "asyncStart": {
+      "function": "string",
+      "arguments": "array:RuntimeValue"
+    },
+    "asyncStatus": {
+      "handle": "u32"
+    },
+    "asyncWait": {
+      "handle": "u32",
+      "timeoutMs": "nullable:u32"
+    },
+    "asyncCancel": {
+      "handle": "u32"
+    },
+    "asyncRelease": {
+      "handle": "u32"
+    },
+    "asyncError": {
+      "handle": "u32"
+    },
+    "sharedMemoryAvailable": {},
+    "sharedMemoryAllocate": {
+      "size": "u32",
+      "elementType": "string"
+    },
+    "sharedMemorySize": { "handle": "u32" },
+    "sharedMemoryFree": { "handle": "u32" },
+    "sharedMemoryRead": {
+      "handle": "u32",
+      "index": "u32",
+      "raw": "bool"
+    },
+    "sharedMemoryWrite": {
+      "handle": "u32",
+      "index": "u32",
+      "value": "i64",
+      "raw": "bool"
+    },
+    "sharedMemoryAdd": {
+      "handle": "u32",
+      "index": "u32",
+      "value": "i64"
+    },
+    "sharedMemoryCompareExchange": {
+      "handle": "u32",
+      "index": "u32",
+      "expected": "i64",
+      "value": "i64"
+    }
+  },
+  "hostResponses": {
+    "unit": {},
+    "integer": { "value": "i64" },
+    "spriteCreated": { "value": "i64", "generation": "u64" },
+    "integers": { "values": "array:i64" },
+    "file": { "data": "nullable:bytes" },
+    "paths": { "paths": "array:string", "found": "bool" },
+    "saveData": { "document": "nullable:SaveDocument" },
+    "clock": { "packed": "i64", "text": "string", "milliseconds": "i64" },
+    "text": { "value": "string" },
+    "htmlLayout": {
+      "integer": "i64",
+      "strings": "array:string"
+    },
+    "asyncTask": {
+      "status": "i32",
+      "value": "nullable:RuntimeValue",
+      "error": "nullable:string",
+      "timedOut": "bool"
+    },
+    "error": { "message": "string" }
+  },
+  "runtimeFault": {
+    "code": "string",
+    "message": "string",
+    "span": "Span",
+    "function": "nullable:string",
+    "frames": "array:tuple:string,Span",
+    "variable": "nullable:string",
+    "indices": "array:i64"
+  },
+  "vmEvents": {
+    "outputBatch": { "ops": "array:OutputOp" },
+    "needInput": {
+      "kind": "InputKind",
+      "one": "bool",
+      "generation": "u64",
+      "inputSite": "optional:string",
+      "timeoutMs": "nullable:u32",
+      "displayTimeRemain": "bool",
+      "timeoutMessage": "nullable:string",
+      "animationIntervalMs": "nullable:u32",
+      "canClick": "bool",
+      "acceptButtons": "bool",
+      "acceptInput": "bool",
+      "stopMesskip": "optional:bool"
+    },
+    "hostRequest": { "id": "u64", "request": "HostRequest" },
+    "debugPause": {
+      "reason": "DebugPauseReason",
+      "breakpointId": "nullable:u32",
+      "function": "string",
+      "span": "Span",
+      "depth": "u32",
+      "fault": "nullable:box:RuntimeFault"
+    },
+    "yield": {},
+    "halt": { "result": "i64" },
+    "quit": { "restart": "bool", "confirm": "bool" },
+    "fault": { "fault": "RuntimeFault" }
+  },
+  "requests": {
+    "prepareProject": {
+      "bundle": "box:ProgramBundle",
+      "dataFiles": "array:ProjectDataFile"
+    },
+    "load": {
+      "bundle": "box:ProgramBundle",
+      "dataFiles": "array:ProjectDataFile",
+      "cacheIdentity": "optional:string",
+      "cachedProgram": "optional:bytes"
+    },
+    "loadStreamed": {
+      "bundle": "box:ProgramBundle",
+      "sources": "array:CompileSourceDescriptor",
+      "dataFiles": "array:ProjectDataFile",
+      "cacheIdentity": "optional:string"
+    },
+    "loadArtifact": {
+      "cacheIdentity": "string",
+      "artifact": "bytes"
+    },
+    "reload": {
+      "bundle": "box:ProgramBundle",
+      "dataFiles": "array:ProjectDataFile",
+      "cacheIdentity": "optional:string",
+      "cachedProgram": "optional:bytes"
+    },
+    "reloadStreamed": {
+      "bundle": "box:ProgramBundle",
+      "sources": "array:CompileSourceDescriptor",
+      "dataFiles": "array:ProjectDataFile",
+      "cacheIdentity": "optional:string"
+    },
+    "reloadArtifact": {
+      "cacheIdentity": "string",
+      "artifact": "bytes"
+    },
+    "run": {
+      "budget": "u32"
+    },
+    "input": {
+      "generation": "u64",
+      "value": "RuntimeValue",
+      "mouseButton": "optional:i32",
+      "modifiers": "optional:i64",
+      "mapColor": "optional:i64",
+      "selectedText": "optional:string",
+      "messageSkip": "optional:bool",
+      "echo": "bool"
+    },
+    "clearMacroMessageSkip": {},
+    "primitiveInput": {
+      "generation": "u64",
+      "eventType": "i32",
+      "value": "i32",
+      "x": "i32",
+      "y": "i32",
+      "mapColor": "i32",
+      "buttonValue": "i64",
+      "buttonText": "nullable:string"
+    },
+    "hotkey": {
+      "keyData": "i32"
+    },
+    "timeout": {
+      "generation": "u64"
+    },
+    "hostResponse": {
+      "id": "u64",
+      "response": "HostResponse"
+    },
+    "inspect": {
+      "targets": "optional:array:string",
+      "variablePage": "optional:tuple:u32,u32,array:string"
+    },
+    "evaluate": {
+      "expression": "string"
+    },
+    "mutateVariables": {
+      "changes": "array:tuple:string,RuntimeValue"
+    },
+    "debugConfigure": {
+      "breakpoints": "array:DebugBreakpoint"
+    },
+    "debugCommand": {
+      "command": "DebugCommand"
+    },
+    "initializeHostVariables": {
+      "changes": "array:tuple:string,RuntimeValue"
+    },
+    "snapshot": {},
+    "artifact": {
+      "cacheIdentity": "string"
+    },
+    "restore": {
+      "data": "bytes",
+      "debugPause": "optional:VmEvent"
+    },
+    "restorePrepare": {
+      "data": "bytes"
+    },
+    "restoreCommit": {
+      "transactionId": "u64"
+    },
+    "restoreFinalize": {
+      "transactionId": "u64"
+    },
+    "restoreAbort": {
+      "transactionId": "u64"
+    },
+    "compileSource": {
+      "index": "u32",
+      "text": "string"
+    },
+    "compileAbort": {},
+    "taskStart": {
+      "function": "string",
+      "arguments": "array:RuntimeValue"
+    },
+    "taskStartOwned": {
+      "function": "string",
+      "arguments": "array:RuntimeValue"
+    },
+    "taskRun": {
+      "budget": "u32"
+    },
+    "taskCancel": {},
+    "taskHostResponse": {
+      "id": "u64",
+      "response": "HostResponse"
+    },
+    "codecDecode": {
+      "format": "CodecFormat",
+      "data": "bytes",
+      "expectedFileType": "optional:u32"
+    },
+    "codecEncode": {
+      "document": "CodecDocument",
+      "compressed": "bool",
+      "legacyText": "optional:bool",
+      "utf8": "optional:bool"
+    },
+    "reloadCommit": {
+      "transactionId": "u64"
+    },
+    "reloadFinalize": {
+      "transactionId": "u64"
+    },
+    "reloadAbort": {
+      "transactionId": "u64"
+    },
+    "decodeSaveHeader": {
+      "data": "bytes",
+      "expectedFileType": "u32",
+      "legacyEncoding": "optional:string"
+    },
+    "decodeSaveDocument": {
+      "data": "bytes",
+      "expectedFileType": "u32",
+      "legacyEncoding": "optional:string"
+    },
+    "encodeSaveDocument": {
+      "document": "SaveDocument",
+      "fileType": "u32",
+      "compressed": "bool",
+      "legacyText": "bool",
+      "utf8": "bool"
+    },
+    "stop": {}
+  },
+  "responses": {
+    "reloadCommitted": {},
+    "reloadFinalized": {},
+    "reloadAborted": {},
+    "saveDocument": {
+      "document": "SaveDocument"
+    },
+    "empty": {},
+    "projectPrepared": {
+      "loadLabel": "nullable:string",
+      "consoleDisplay": "ConsoleDisplay"
+    },
+    "ready": {
+      "protocol": "u32"
+    },
+    "loaded": {
+      "artifact": "nullable:bytes",
+      "cacheHit": "bool",
+      "consoleDisplay": "ConsoleDisplay",
+      "diagnostics": "array:CompileDiagnostic",
+      "stats": "CompileStats",
+      "skippedFunctions": "array:SkippedFunctionDiagnostic",
+      "sourceOrder": "array:u32"
+    },
+    "compileFailed": {
+      "diagnostics": "array:CompileDiagnostic",
+      "sourceOrder": "array:u32"
+    },
+    "reloadPrepared": {
+      "transactionId": "u64",
+      "artifact": "nullable:bytes",
+      "cacheHit": "bool",
+      "consoleDisplay": "ConsoleDisplay",
+      "diagnostics": "array:CompileDiagnostic",
+      "stats": "CompileStats",
+      "skippedFunctions": "array:SkippedFunctionDiagnostic",
+      "sourceOrder": "array:u32"
+    },
+    "reloadRejected": {
+      "reason": "string",
+      "issues": "array:ReloadIssue",
+      "artifact": "nullable:bytes",
+      "cacheHit": "bool",
+      "diagnostics": "array:CompileDiagnostic",
+      "stats": "CompileStats",
+      "skippedFunctions": "array:SkippedFunctionDiagnostic",
+      "sourceOrder": "array:u32"
+    },
+    "event": {
+      "event": "VmEvent"
+    },
+    "inspection": {
+      "variables": "array:tuple:string,RuntimeValue",
+      "readOnlyVariables": "optional:array:string",
+      "hasMoreVariables": "optional:bool",
+      "mutationTargets": "array:tuple:string,string",
+      "targetValues": "optional:array:tuple:string,nullable:RuntimeValue",
+      "frames": "array:tuple:string,Span",
+      "sources": "array:string",
+      "approximations": "array:ApproximationEvent",
+      "execution": "ExecutionSummary",
+      "sourceOrder": "array:u32"
+    },
+    "evaluation": {
+      "value": "RuntimeValue"
+    },
+    "evaluationFailed": {
+      "fault": "RuntimeFault"
+    },
+    "variablesMutated": {},
+    "debugConfigured": {
+      "breakpoints": "array:DebugBreakpointResolution"
+    },
+    "debugCommandAccepted": {},
+    "hostVariablesInitialized": {},
+    "hotkey": {
+      "available": "bool",
+      "value": "nullable:i64"
+    },
+    "bytes": {
+      "data": "bytes"
+    },
+    "codecDocument": {
+      "document": "CodecDocument"
+    },
+    "restored": {
+      "event": "nullable:VmEvent"
+    },
+    "restorePrepared": {
+      "transactionId": "u64"
+    },
+    "restoreCommitted": {},
+    "restoreAborted": {},
+    "compileSource": {
+      "index": "u32"
+    },
+    "taskStarted": {},
+    "taskEvent": {
+      "state": "string",
+      "value": "nullable:RuntimeValue",
+      "fault": "nullable:RuntimeFault"
+    },
+    "taskHostRequest": {
+      "id": "u64",
+      "request": "HostRequest"
+    },
+    "stopped": {},
+    "error": {
+      "message": "string"
+    }
+  }
+}

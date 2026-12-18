@@ -1,0 +1,6 @@
+{
+  "builtin": "STRCOUNT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL STRCOUNT(\"1日1歩 3日で3歩\", \"[0-9]\")\nRETURN\n",
+  "output": "4\n"
+}

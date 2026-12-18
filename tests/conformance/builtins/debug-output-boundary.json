@@ -1,0 +1,6 @@
+{
+  "builtins": ["DEBUGCLEAR", "DEBUGPRINT", "DEBUGPRINTFORM", "DEBUGPRINTFORML", "DEBUGPRINTL"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nDEBUGPRINT\nDEBUGPRINTL\nDEBUGPRINTFORM {unclosed\nDEBUGPRINTFORML {unclosed\nDEBUGCLEAR ignored outside debug mode\nPRINTL survived\nRETURN\n",
+  "output": "survived\n"
+}

@@ -1,0 +1,8 @@
+{
+  "builtins": [
+    "TRYCALL"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTRYCALL VALUE\nRETURN\n@VALUE\n#FUNCTION\nRETURNF 1\n",
+  "diagnostic": "E_CALL_TARGET_KIND"
+}

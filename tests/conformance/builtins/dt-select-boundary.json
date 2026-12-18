@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_SELECT",
+  "kind": "boundary",
+  "source": "#DIM IDS, 2\n@SYSTEM_TITLE\nPRINTVL DT_SELECT(\"missing\")\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_COLUMN_ADD(\"db\", \"Name\")\nRESULT = DT_ROW_ADD(\"db\")\nRESULT = DT_ROW_ADD(\"db\", \"Name\", \"Value\")\nPRINTVL DT_SELECT(\"db\", \"Name IS NULL\",, IDS)\nPRINTVL IDS:0\nRESULT = DT_NOCASE(\"db\", 1)\nPRINTVL DT_SELECT(\"db\", \"name = 'value'\", \"id DESC\", IDS)\nPRINTVL IDS:0\nPRINTVL DT_SELECT(\"db\",,, IDS)\nPRINTVL IDS:0\nPRINTVL IDS:1\nRETURN\n",
+  "output": "-1\n1\n1\n1\n2\n2\n1\n2\n"
+}

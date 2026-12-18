@@ -1,0 +1,6 @@
+{
+  "builtin": "PRINTSINGLEFORMK",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSINGLEFORMK broken={1\nRETURN\n",
+  "diagnostic": "E_FORM_UNCLOSED"
+}

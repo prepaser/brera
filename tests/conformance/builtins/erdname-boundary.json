@@ -1,0 +1,9 @@
+{
+  "builtin": "ERDNAME",
+  "kind": "boundary",
+  "initialVariables": [
+    { "name": "HOGE", "dimensions": [1] }
+  ],
+  "source": "@SYSTEM_TITLE\nPRINTSL \"[\" + ERDNAME(HOGE, 404) + \"]\"\nRETURN\n",
+  "output": "[]\n"
+}

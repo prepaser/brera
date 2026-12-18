@@ -1,0 +1,6 @@
+{
+  "builtin": "SAVEVAR",
+  "kind": "boundary",
+  "source": "#DIM MONEY\n#DIMS NOTE\n@SYSTEM_TITLE\nSAVEVAR \"\", \"\", MONEY, NOTE\nRETURN\n",
+  "fault": "E_EMUEE_NOT_IMPLEMENTED"
+}

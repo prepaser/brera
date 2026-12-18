@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_COLUMN_REMOVE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL DT_COLUMN_REMOVE(\"db\")\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

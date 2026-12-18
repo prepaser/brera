@@ -1,0 +1,6 @@
+{
+  "builtins": ["ELSE", "ELSEIF", "ENDIF", "IF", "SIF"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nIF 1\nPRINT A\nELSEIF 1\nPRINT bad\nELSE\nPRINT bad\nENDIF\nIF 0\nPRINT bad\nELSEIF -1\nPRINT B\nELSE\nPRINT bad\nENDIF\nSIF 1\nPRINT C\nSIF 0\nPRINT bad\nPRINTL D\nRETURN\n",
+  "output": "ABCD\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "IF",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nIF 1\nPRINTL open\nRETURN\n",
+  "diagnostic": "E_IF_UNCLOSED"
+}

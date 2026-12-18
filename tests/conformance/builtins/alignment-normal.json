@@ -1,0 +1,6 @@
+{
+  "builtin": "ALIGNMENT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nALIGNMENT RIGHT\nPRINTSL CURRENTALIGN()\nALIGNMENT CENTER\nPRINTSL CURRENTALIGN()\nRETURN\n",
+  "output": "RIGHT\nCENTER\n"
+}

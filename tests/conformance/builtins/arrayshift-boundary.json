@@ -1,0 +1,6 @@
+{
+  "builtin": "ARRAYSHIFT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nTARGET = 0\nCSTR:0:0 = \"A\"\nCSTR:0:1 = \"B\"\nCSTR:0:2 = \"C\"\nARRAYSHIFT CSTR:0, -1, \"x\", 0, 9999\nPRINTFORML [{CSTR:0:0}][{CSTR:0:1}][{CSTR:0:2}]\nRETURN\n",
+  "output": "[B][C][]\n"
+}

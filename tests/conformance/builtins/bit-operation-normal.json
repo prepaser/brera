@@ -1,0 +1,6 @@
+{
+  "builtins": ["SETBIT", "CLEARBIT", "INVERTBIT"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nVALUE = 10\nSETBIT VALUE, 0\nCLEARBIT VALUE, 3\nINVERTBIT VALUE, 2\nPRINTVL VALUE\nRETURN\n",
+  "output": "7\n"
+}

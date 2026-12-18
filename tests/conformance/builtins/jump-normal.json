@@ -1,0 +1,6 @@
+{
+  "builtin": "JUMP",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nCALL ROUTE\nPRINTL caller\nRETURN\n@ROUTE\nPRINTL route\nJUMP DESTINATION\nPRINT bad\n@DESTINATION\nPRINTL destination\nRETURN\n",
+  "output": "route\ndestination\ncaller\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "GETSPCHARA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETSPCHARA(1)\nRETURN\n",
+  "fault": "E_SP_CHARACTER_DISABLED"
+}

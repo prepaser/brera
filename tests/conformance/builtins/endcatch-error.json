@@ -1,0 +1,6 @@
+{
+  "builtin": "ENDCATCH",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nENDCATCH\nRETURN\n",
+  "diagnostic": "E_ENDCATCH"
+}

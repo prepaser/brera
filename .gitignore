@@ -1,0 +1,34 @@
+# Go
+/brera
+*.exe
+*.test
+*.out
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.idea/
+.vscode/
+*.swp
+*~
+
+# Node
+node_modules/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Rust and build output
+/target/
+/build/
+/brera.html
+/brera-player.html
+/brera-player.log
+/.tmp/
+/.brera-generator-output.lock.guard
+/.desktop-publication-build-lock.guard
+/.desktop-publish-*-build-lock.guard

@@ -1,0 +1,6 @@
+{
+  "builtin": "HTML_STRINGLEN",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL HTML_STRINGLEN(\"<b>broken\")\nRETURN\n",
+  "fault": "E_HTML_TAG"
+}

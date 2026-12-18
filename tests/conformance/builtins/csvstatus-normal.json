@@ -1,0 +1,36 @@
+{
+  "builtins": [
+    "CSVBASE",
+    "CSVABL",
+    "CSVTALENT",
+    "CSVMARK",
+    "CSVEXP",
+    "CSVRELATION",
+    "CSVJUEL",
+    "CSVEQUIP",
+    "CSVCFLAG",
+    "CSVCSTR"
+  ],
+  "kind": "normal",
+  "characterTemplates": [
+    {
+      "no": 7,
+      "csvNo": 7,
+      "special": false,
+      "values": [
+        { "name": "MAXBASE", "indices": [0], "value": { "type": "int", "value": 100 } },
+        { "name": "ABL", "indices": [1], "value": { "type": "int", "value": 2 } },
+        { "name": "TALENT", "indices": [2], "value": { "type": "int", "value": 3 } },
+        { "name": "MARK", "indices": [3], "value": { "type": "int", "value": 4 } },
+        { "name": "EXP", "indices": [4], "value": { "type": "int", "value": 5 } },
+        { "name": "RELATION", "indices": [5], "value": { "type": "int", "value": 6 } },
+        { "name": "JUEL", "indices": [6], "value": { "type": "int", "value": 7 } },
+        { "name": "EQUIP", "indices": [7], "value": { "type": "int", "value": 8 } },
+        { "name": "CFLAG", "indices": [8], "value": { "type": "int", "value": 9 } },
+        { "name": "CSTR", "indices": [9], "value": { "type": "string", "value": "memo" } }
+      ]
+    }
+  ],
+  "source": "@SYSTEM_TITLE\nPRINTVL CSVBASE(7, 0)\nPRINTVL CSVABL(7, 1)\nPRINTVL CSVTALENT(7, 2)\nPRINTVL CSVMARK(7, 3)\nPRINTVL CSVEXP(7, 4)\nPRINTVL CSVRELATION(7, 5)\nPRINTVL CSVJUEL(7, 6)\nPRINTVL CSVEQUIP(7, 7)\nPRINTVL CSVCFLAG(7, 8)\nPRINTSL CSVCSTR(7, 9)\nCSVBASE 7, 0\nPRINTVL RESULT\nCSVABL 7, 1\nPRINTVL RESULT\nCSVTALENT 7, 2\nPRINTVL RESULT\nCSVMARK 7, 3\nPRINTVL RESULT\nCSVEXP 7, 4\nPRINTVL RESULT\nCSVRELATION 7, 5\nPRINTVL RESULT\nCSVJUEL 7, 6\nPRINTVL RESULT\nCSVEQUIP 7, 7\nPRINTVL RESULT\nCSVCFLAG 7, 8\nPRINTVL RESULT\nCSVCSTR 7, 9\nPRINTSL RESULTS\nRETURN\n",
+  "output": "100\n2\n3\n4\n5\n6\n7\n8\n9\nmemo\n100\n2\n3\n4\n5\n6\n7\n8\n9\nmemo\n"
+}

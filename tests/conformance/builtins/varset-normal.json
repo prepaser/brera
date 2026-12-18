@@ -1,0 +1,14 @@
+{
+  "builtin": "VARSET",
+  "kind": "normal",
+  "characterTemplates": [
+    {
+      "no": 1,
+      "csvNo": 1,
+      "special": false,
+      "values": []
+    }
+  ],
+  "source": "@SYSTEM_TITLE\n#DIM NUMBERS, 5\n#DIMS WORDS, 3\nVARSET NUMBERS, 7, 1, 4\nVARSET WORDS, \"x\"\nADDCHARA 1\nTARGET = 0\nVARSET CFLAG, 9, 1, 3\nPRINTFORML {NUMBERS:0},{NUMBERS:1},{NUMBERS:2},{NUMBERS:3},{NUMBERS:4}\nPRINTFORML [{WORDS:0}][{WORDS:1}][{WORDS:2}]\nPRINTFORML {CFLAG:0:0},{CFLAG:0:1},{CFLAG:0:2},{CFLAG:0:3}\nRETURN\n",
+  "output": "0,7,7,7,0\n[x][x][x]\n0,9,9,0\n"
+}

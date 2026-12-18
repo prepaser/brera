@@ -1,0 +1,7 @@
+{
+  "builtin": "HTML_PRINT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nHTML_PRINT \"<div rect='-10px,5,200,80px' depth='-1' color='#503030' padding='1px,2px'><nobr><button value='3' pos='12'>B</button></nobr></div>\"\nRETURN\n",
+  "includeButtonLabels": true,
+  "output": "B\n"
+}

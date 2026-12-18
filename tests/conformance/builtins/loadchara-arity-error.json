@@ -1,0 +1,6 @@
+{
+  "builtin": "LOADCHARA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nLOADCHARA \"one\", \"two\"\nRETURN\n",
+  "diagnostic": "E_LOADCHARA_ARGS"
+}

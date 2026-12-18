@@ -1,0 +1,16 @@
+{
+  "builtins": [
+    "INPUT",
+    "INPUTS",
+    "ONEINPUT",
+    "ONEINPUTS",
+    "BINPUT",
+    "BINPUTS",
+    "TINPUT",
+    "TINPUTS",
+    "SKIPLOG"
+  ],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nSKIPLOG 1\nINPUT 7, 0, 0\nPRINTVL RESULT\nINPUTS \"text\", 0, 0\nPRINTSL RESULTS\nONEINPUT 8, 0, 0\nPRINTVL RESULT\nONEINPUTS \"x\", 0, 0\nPRINTSL RESULTS\nBINPUT 9, 0, 0\nPRINTVL RESULT\nBINPUTS \"b\", 0, 0\nPRINTSL RESULTS\nTINPUT 100, 10, 0, \"\", 0, 0\nPRINTVL RESULT\nTINPUTS 100, \"t\", 0, \"\", 0, 0\nPRINTSL RESULTS\nPRINTVL MESSKIP()\nRETURN\n",
+  "output": "7\ntext\n8\nx\n9\nb\n10\nt\n1\n"
+}

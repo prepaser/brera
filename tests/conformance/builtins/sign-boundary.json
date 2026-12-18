@@ -1,0 +1,6 @@
+{
+  "builtin": "SIGN",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL SIGN(0)\nRETURN\n",
+  "output": "0\n"
+}

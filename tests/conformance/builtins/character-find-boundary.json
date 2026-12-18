@@ -1,0 +1,9 @@
+{
+  "builtins": [
+    "FINDCHARA",
+    "FINDLASTCHARA"
+  ],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nADDVOIDCHARA\nADDVOIDCHARA\nADDVOIDCHARA\nNO:0 = 1\nNO:1 = 2\nNO:2 = 3\nNO:3 = 4\nNAME:0 = \"a\"\nNAME:1 = \"b\"\nNAME:2 = \"\"\nNAME:3 = \"d\"\nPRINTVL FINDCHARA(NO, 9)\nPRINTVL FINDLASTCHARA(NO, 9)\nPRINTVL FINDCHARA(NO, 1, 3, 2)\nPRINTVL FINDLASTCHARA(NO, 1, 3, 2)\nPRINTVL FINDCHARA(NAME, \"\", 2, 3)\nPRINTVL FINDLASTCHARA(NO, 4, 3, 4)\nRETURN\n",
+  "output": "-1\n-1\n-1\n-1\n2\n3\n"
+}

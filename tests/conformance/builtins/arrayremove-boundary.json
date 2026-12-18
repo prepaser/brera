@@ -1,0 +1,6 @@
+{
+  "builtin": "ARRAYREMOVE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nTARGET = 0\nCSTR:0:0 = \"A\"\nCSTR:0:1 = \"B\"\nCSTR:0:2 = \"C\"\nARRAYREMOVE CSTR:0, 1, 0\nPRINTFORML [{CSTR:0:0}][{CSTR:0:1}][{CSTR:0:2}]\nRETURN\n",
+  "output": "[A][][]\n"
+}

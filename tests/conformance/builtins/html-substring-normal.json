@@ -1,0 +1,22 @@
+{
+  "builtin": "HTML_SUBSTRING",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL HTML_SUBSTRING(\"<b>ABCD</b>\", 3)\nPRINTSL RESULTS:0\nPRINTSL RESULTS:1\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "htmlLayout",
+      "html": "<b>ABCD</b>",
+      "operation": "substring",
+      "argument": 3,
+      "response": {
+        "type": "htmlLayout",
+        "integer": 0,
+        "strings": [
+          "<b>AB</b>",
+          "<b>CD</b>"
+        ]
+      }
+    }
+  ],
+  "output": "<b>AB</b>\n<b>AB</b>\n<b>CD</b>\n"
+}

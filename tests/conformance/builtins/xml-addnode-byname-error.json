@@ -1,0 +1,6 @@
+{
+  "builtin": "XML_ADDNODE_BYNAME",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nRESULT = XML_DOCUMENT(\"named\", \"<root />\")\nPRINTVL XML_ADDNODE_BYNAME(\"named\", \"/root\", \"<broken>\")\nRETURN\n",
+  "fault": "E_XML_PARSE"
+}

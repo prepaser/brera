@@ -1,0 +1,18 @@
+{
+  "builtins": ["WAIT", "WAITANYKEY", "FORCEWAIT"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nSKIPLOG 1\nWAIT\nWAITANYKEY\nPRINTL auto\nFORCEWAIT\nPRINTL resumed\nRETURN\n",
+  "inputs": [
+    {
+      "value": "",
+      "expect": {
+        "kind": "enterKey",
+        "one": true,
+        "canClick": true,
+        "acceptButtons": false,
+        "acceptInput": true
+      }
+    }
+  ],
+  "output": "auto\nresumed\n"
+}

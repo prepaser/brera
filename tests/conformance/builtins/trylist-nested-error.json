@@ -1,0 +1,6 @@
+{
+  "builtins": ["TRYCALLLIST", "TRYJUMPLIST"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTRYCALLLIST\nTRYJUMPLIST\nFUNC MISSING\nENDFUNC\nENDFUNC\nRETURN\n",
+  "diagnostic": "E_TRYLIST_NESTED"
+}

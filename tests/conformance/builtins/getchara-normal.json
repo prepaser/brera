@@ -1,0 +1,51 @@
+{
+  "builtin": "GETCHARA",
+  "kind": "normal",
+  "projectConfig": {
+    "moneyLabel": "$",
+    "moneyFirst": true,
+    "loadLabel": "Now Loading...",
+    "drawLineString": "-",
+    "barChar1": "*",
+    "barChar2": ".",
+    "timeupLabel": "Time up",
+    "maxShopItem": 100,
+    "titleMenuString0": "New game",
+    "titleMenuString1": "Load",
+    "comAbleDefault": 1,
+    "expLevels": [0, 1, 4, 20, 50, 200],
+    "palamLevels": [0, 100, 500, 3000],
+    "pbandDefault": 4,
+    "relationDefault": 0,
+    "stainDefault": [0, 0, 2, 1, 8],
+    "spCharacters": true
+  },
+  "characterTemplates": [
+    {
+      "no": 7,
+      "csvNo": 7,
+      "special": false,
+      "values": [
+        {
+          "name": "CFLAG",
+          "indices": [0],
+          "value": { "type": "int", "value": 0 }
+        }
+      ]
+    },
+    {
+      "no": 7,
+      "csvNo": 7,
+      "special": true,
+      "values": [
+        {
+          "name": "CFLAG",
+          "indices": [0],
+          "value": { "type": "int", "value": 1 }
+        }
+      ]
+    }
+  ],
+  "source": "@SYSTEM_TITLE\nADDCHARA 7\nADDSPCHARA 7\nPRINTVL GETCHARA(7)\nPRINTVL GETCHARA(7, 1)\nRETURN\n",
+  "output": "0\n0\n"
+}

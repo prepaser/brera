@@ -1,0 +1,9 @@
+{
+  "builtin": "CSVABL",
+  "kind": "error",
+  "characterTemplates": [
+    { "no": 7, "csvNo": 7, "special": false, "values": [] }
+  ],
+  "source": "@SYSTEM_TITLE\nPRINTVL CSVABL(7, -1)\nRETURN\n",
+  "fault": "E_CSV_INDEX"
+}

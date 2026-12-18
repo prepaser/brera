@@ -1,0 +1,26 @@
+{
+  "builtins": [
+    "DATA",
+    "DATAFORM",
+    "DATALIST",
+    "ENDDATA",
+    "ENDLIST",
+    "PRINTDATA",
+    "PRINTDATAD",
+    "PRINTDATADL",
+    "PRINTDATADW",
+    "PRINTDATAK",
+    "PRINTDATAKL",
+    "PRINTDATAKW",
+    "PRINTDATAL",
+    "PRINTDATAW"
+  ],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTDATA\nDATA A\nENDDATA\nPRINTDATAL\nDATALIST\nDATAFORM J{1}\nENDLIST\nENDDATA\nPRINTDATAL\nDATA B\nENDDATA\nPRINTDATAW\nDATA C\nENDDATA\nPRINTDATAK\nDATA D\nENDDATA\nPRINTDATAKL\nDATA E\nENDDATA\nPRINTDATAKW\nDATA F\nENDDATA\nPRINTDATAD\nDATA G\nENDDATA\nPRINTDATADL\nDATA H\nENDDATA\nPRINTDATADW\nDATA I\nENDDATA\nRETURN\n",
+  "inputs": [
+    { "value": "", "expect": { "kind": "enterKey" } },
+    { "value": "", "expect": { "kind": "enterKey" } },
+    { "value": "", "expect": { "kind": "enterKey" } }
+  ],
+  "output": "AJ1\nB\nC\nDE\nF\nGH\nI\n"
+}

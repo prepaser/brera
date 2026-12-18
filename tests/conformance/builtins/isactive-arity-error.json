@@ -1,0 +1,6 @@
+{
+  "builtin": "ISACTIVE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL ISACTIVE(1)\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

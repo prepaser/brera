@@ -1,0 +1,6 @@
+{
+  "builtin": "DUMPRAND",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nRANDOMIZE 1\nPRINTVL RAND:1000000\nDUMPRAND\nPRINTVL RANDDATA:624\nRETURN\n",
+  "output": "331407\n2\n"
+}

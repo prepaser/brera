@@ -1,0 +1,12 @@
+{
+  "builtins": [
+    "GETCOLOR",
+    "GETBGCOLOR",
+    "GETDEFCOLOR",
+    "GETDEFBGCOLOR",
+    "GETFOCUSCOLOR"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETCOLOR(1)\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

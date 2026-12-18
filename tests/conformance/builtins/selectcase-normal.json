@@ -1,0 +1,6 @@
+{
+  "builtins": ["CASE", "CASEELSE", "ENDSELECT", "SELECTCASE"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nSELECTCASE 15\nCASE 1, 2\nPRINT bad\nCASE IS < 10\nPRINT bad\nCASE 10 TO 20\nPRINT R\nCASEELSE\nPRINT bad\nENDSELECT\nSELECTCASE \"beta\"\nCASE \"alpha\"\nPRINT bad\nCASE \"beta\", \"gamma\"\nPRINT S\nCASEELSE\nPRINT bad\nENDSELECT\nPRINTL\nRETURN\n",
+  "output": "RS\n"
+}

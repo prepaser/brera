@@ -1,0 +1,7 @@
+{
+  "builtin": "THROW",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nTHROW\n",
+  "fault": "E_THROW",
+  "faultMessage": ""
+}

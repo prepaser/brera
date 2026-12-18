@@ -1,0 +1,6 @@
+{
+  "builtin": "COLOR_FROMRGB",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL COLOR_FROMRGB(0, 255, 0)\nRETURN\n",
+  "output": "65280\n"
+}

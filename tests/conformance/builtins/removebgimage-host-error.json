@@ -1,0 +1,13 @@
+{
+  "builtin": "REMOVEBGIMAGE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nREMOVEBGIMAGE BG\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "removeBackgroundImage",
+      "name": "BG",
+      "response": { "type": "error", "message": "background image is not active: BG" }
+    }
+  ],
+  "fault": "E_BACKGROUND_HOST"
+}

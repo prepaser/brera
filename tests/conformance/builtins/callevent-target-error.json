@@ -1,0 +1,7 @@
+{
+  "builtin": "CALLEVENT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTL before\nCALLEVENT COM\nRETURN\n@COM\nRETURN\n@EVENTCOM\nPRINTL wrong\nRETURN\n",
+  "preFaultOutput": "before\n",
+  "fault": "E_CALLEVENT_TARGET"
+}

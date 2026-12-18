@@ -1,0 +1,71 @@
+{
+  "builtins": [
+    "ASYNCMEM",
+    "ASYNCMEMSIZE",
+    "ASYNCMEMFREE",
+    "ASYNCMEMSET",
+    "ASYNCMEMADD",
+    "ASYNCMEMCAS",
+    "ASYNCRAWGET",
+    "ASYNCRAWSET"
+  ],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL ASYNCMEM(4, \"u32\")\nPRINTVL ASYNCMEMSIZE(7)\nPRINTVL ASYNCMEMSET(7, 0, 40)\nPRINTVL ASYNCMEMADD(7, 0, 2)\nPRINTVL ASYNCMEMCAS(7, 0, 42, 9)\nPRINTVL ASYNCRAWSET(7, 1, 11)\nPRINTVL ASYNCRAWGET(7, 1)\nPRINTVL ASYNCMEMFREE(7)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "sharedMemoryAllocate",
+      "size": 4,
+      "elementType": "u32",
+      "response": { "type": "integer", "value": 7 }
+    },
+    {
+      "kind": "sharedMemorySize",
+      "handle": 7,
+      "response": { "type": "integer", "value": 4 }
+    },
+    {
+      "kind": "sharedMemoryWrite",
+      "handle": 7,
+      "index": 0,
+      "value": 40,
+      "raw": false,
+      "response": { "type": "integer", "value": 40 }
+    },
+    {
+      "kind": "sharedMemoryAdd",
+      "handle": 7,
+      "index": 0,
+      "value": 2,
+      "response": { "type": "integer", "value": 42 }
+    },
+    {
+      "kind": "sharedMemoryCompareExchange",
+      "handle": 7,
+      "index": 0,
+      "expected": 42,
+      "value": 9,
+      "response": { "type": "integer", "value": 42 }
+    },
+    {
+      "kind": "sharedMemoryWrite",
+      "handle": 7,
+      "index": 1,
+      "value": 11,
+      "raw": true,
+      "response": { "type": "integer", "value": 11 }
+    },
+    {
+      "kind": "sharedMemoryRead",
+      "handle": 7,
+      "index": 1,
+      "raw": true,
+      "response": { "type": "integer", "value": 11 }
+    },
+    {
+      "kind": "sharedMemoryFree",
+      "handle": 7,
+      "response": { "type": "integer", "value": 1 }
+    }
+  ],
+  "output": "7\n4\n40\n42\n42\n11\n11\n1\n"
+}

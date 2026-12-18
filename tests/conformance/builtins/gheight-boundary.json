@@ -1,0 +1,7 @@
+{
+  "builtin": "GHEIGHT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GHEIGHT(-1)\nRETURN\n",
+  "hosts": [{ "kind": "graphics", "command": "getHeight", "response": { "type": "integer", "value": 0 } }],
+  "output": "0\n"
+}

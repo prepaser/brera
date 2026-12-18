@@ -1,0 +1,20 @@
+{
+  "builtins": ["WAIT", "WAITANYKEY"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nWAIT\nWAITANYKEY\nRETURN\n",
+  "inputs": [
+    {
+      "value": null,
+      "expect": {
+        "kind": "enterKey"
+      }
+    },
+    {
+      "value": "界",
+      "expect": {
+        "kind": "anyKey"
+      }
+    }
+  ],
+  "output": ""
+}

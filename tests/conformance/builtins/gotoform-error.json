@@ -1,0 +1,6 @@
+{
+  "builtin": "GOTOFORM",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nGOTOFORM MISSING_{1}\nRETURN\n",
+  "fault": "E_GOTO_UNKNOWN"
+}

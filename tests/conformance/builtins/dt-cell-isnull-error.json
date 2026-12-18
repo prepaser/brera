@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_CELL_ISNULL",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL DT_CELL_ISNULL(1, 0, \"value\")\nRETURN\n",
+  "diagnostic": "E_BUILTIN_TYPE"
+}

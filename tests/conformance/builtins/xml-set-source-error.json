@@ -1,0 +1,6 @@
+{
+  "builtin": "XML_SET",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL XML_SET(\"<root />\", \"/root\", \"x\", 0, 1)\nRETURN\n",
+  "fault": "E_XML_SET_SOURCE"
+}

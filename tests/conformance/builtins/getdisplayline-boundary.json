@@ -1,0 +1,18 @@
+{
+  "builtin": "GETDISPLAYLINE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL GETDISPLAYLINE(-1)\nPRINTSL GETDISPLAYLINE(999999)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "displayLine",
+      "index": -1,
+      "response": { "type": "text", "value": "" }
+    },
+    {
+      "kind": "displayLine",
+      "index": 999999,
+      "response": { "type": "text", "value": "" }
+    }
+  ],
+  "output": "\n\n"
+}

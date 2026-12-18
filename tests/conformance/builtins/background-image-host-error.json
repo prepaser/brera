@@ -1,0 +1,24 @@
+{
+  "builtins": [
+    "SETBGIMAGE"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSETBGIMAGE BG\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "setBackgroundImage",
+      "name": "BG",
+      "depth": 0,
+      "opacity": 255,
+      "response": {
+        "type": "error",
+        "message": "renderer failed"
+      }
+    }
+  ],
+  "fault": "E_BACKGROUND_HOST",
+  "relatedBuiltins": [
+    "CLEARBGIMAGE",
+    "REMOVEBGIMAGE"
+  ]
+}

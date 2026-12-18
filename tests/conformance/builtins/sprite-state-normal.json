@@ -1,0 +1,12 @@
+{
+  "builtins": ["SPRITEWIDTH", "SPRITEHEIGHT", "SPRITEPOSX", "SPRITEPOSY"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL SPRITEWIDTH(\"face\")\nPRINTVL SPRITEHEIGHT(\"face\")\nPRINTVL SPRITEPOSX(\"face\")\nPRINTVL SPRITEPOSY(\"face\")\nRETURN\n",
+  "hosts": [
+    { "kind": "spriteState", "name": "face", "property": "width", "response": { "type": "integer", "value": 64 } },
+    { "kind": "spriteState", "name": "face", "property": "height", "response": { "type": "integer", "value": 32 } },
+    { "kind": "spriteState", "name": "face", "property": "x", "response": { "type": "integer", "value": -4 } },
+    { "kind": "spriteState", "name": "face", "property": "y", "response": { "type": "integer", "value": 7 } }
+  ],
+  "output": "64\n32\n-4\n7\n"
+}

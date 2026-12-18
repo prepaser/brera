@@ -1,0 +1,6 @@
+{
+  "builtin": "CONVERT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL CONVERT(255, 16)\nRETURN\n",
+  "output": "ff\n"
+}

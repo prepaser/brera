@@ -1,0 +1,58 @@
+{
+  "builtins": ["ADDCHARA", "ADDSPCHARA", "ADDDEFCHARA", "ADDVOIDCHARA", "ADDCOPYCHARA", "COPYCHARA", "DELCHARA", "DELALLCHARA", "SWAPCHARA"],
+  "kind": "normal",
+  "projectConfig": {
+    "spCharacters": true,
+    "relationDefault": 4,
+    "stainDefault": [2]
+  },
+  "initialVariables": [
+    {
+      "name": "GAMEBASE_DEFAULTCHARA",
+      "value": { "type": "int", "value": 3 }
+    }
+  ],
+  "characterTemplates": [
+    {
+      "no": 0,
+      "csvNo": 0,
+      "special": false,
+      "values": [
+        { "name": "NAME", "indices": [], "value": { "type": "string", "value": "zero" } },
+        { "name": "RELATION", "indices": [1], "value": { "type": "int", "value": 9 } }
+      ]
+    },
+    {
+      "no": 1,
+      "csvNo": 1,
+      "special": false,
+      "values": [
+        { "name": "NAME", "indices": [], "value": { "type": "string", "value": "one" } }
+      ]
+    },
+    {
+      "no": 1,
+      "csvNo": 1,
+      "special": true,
+      "values": [
+        { "name": "NAME", "indices": [], "value": { "type": "string", "value": "special" } }
+      ]
+    },
+    {
+      "no": 3, "csvNo": 30,
+      "special": false,
+      "values": [
+        { "name": "NAME", "indices": [], "value": { "type": "string", "value": "three" } }
+      ]
+    },
+    {
+      "no": 30, "csvNo": 3,
+      "special": false,
+      "values": [
+        { "name": "NAME", "indices": [], "value": { "type": "string", "value": "default" } }
+      ]
+    }
+  ],
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nADDCHARA 0\nPRINTFORML {RELATION:1:0}/{RELATION:1:1}/{STAIN:1:0}\nADDCHARA 1, CHARANUM\nADDSPCHARA 1\nPRINTFORML {CHARANUM} [%NAME:2%][%NAME:3%][%NAME:4%] {CFLAG:4:0}\nADDCOPYCHARA 0, CHARANUM - 1\nPRINTFORML {CHARANUM} [%NAME:5%][%NAME:6%]\nCOPYCHARA 1, 0\nSWAPCHARA 0, 1\nDELCHARA 2\nPRINTFORML {CHARANUM} [%NAME:0%][%NAME:1%]\nADDDEFCHARA\nPRINTFORML {CHARANUM} [%NAME:6%][%NAME:7%]\nDELALLCHARA\nPRINTVL CHARANUM\nRETURN\n",
+  "output": "4/9/0\n5 [one][three][special] 1\n7 [][]\n6 [zero][zero]\n8 [zero][default]\n0\n"
+}

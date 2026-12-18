@@ -1,0 +1,6 @@
+{
+  "builtin": "DRAWLINEFORM",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nDRAWLINEFORM broken {LOCAL\nRETURN\n",
+  "diagnostic": "E_FORM_UNCLOSED"
+}

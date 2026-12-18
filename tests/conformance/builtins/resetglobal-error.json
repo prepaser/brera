@@ -1,0 +1,6 @@
+{
+  "builtin": "RESETGLOBAL",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nRESETGLOBAL 1\nRETURN\n",
+  "diagnostic": "E_RESETGLOBAL_ARGS"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "SUBSTRINGU",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL SUBSTRINGU()\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

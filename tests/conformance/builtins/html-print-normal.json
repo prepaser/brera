@@ -1,0 +1,7 @@
+{
+  "builtin": "HTML_PRINT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nHTML_PRINT \"<p align='center'><b>A&amp;</b><button value='7'>B</button></p>\"\nRETURN\n",
+  "includeButtonLabels": true,
+  "output": "A&B\n"
+}

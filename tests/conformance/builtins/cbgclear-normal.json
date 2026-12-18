@@ -1,0 +1,1 @@
+{"builtin":"CBGCLEAR","kind":"normal","source":"@SYSTEM_TITLE\nPRINTVL CBGCLEAR()\nRETURN\n","hosts":[{"kind":"graphics","command":"cbgClear","arguments":[],"response":{"type":"integer","value":1}}],"output":"1\n"}

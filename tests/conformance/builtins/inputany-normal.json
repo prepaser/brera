@@ -1,0 +1,24 @@
+{
+  "builtins": ["INPUTANY"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nINPUTANY\nPRINTVL RESULT\nINPUTANY\nPRINTSL RESULTS\nRETURN\n",
+  "inputs": [
+    {
+      "value": "42",
+      "expect": {
+        "kind": "anyValue",
+        "one": false,
+        "acceptButtons": true,
+        "acceptInput": true
+      }
+    },
+    {
+      "value": "text",
+      "expect": {
+        "kind": "anyValue",
+        "acceptButtons": true
+      }
+    }
+  ],
+  "output": "42\ntext\n"
+}

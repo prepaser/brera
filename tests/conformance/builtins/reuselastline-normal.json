@@ -1,0 +1,9 @@
+{
+  "builtin": "REUSELASTLINE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nLOCAL = 7\nPRINTL old\nREUSELASTLINE value={LOCAL}\nRETURN\n",
+  "output": "old\n",
+  "controlOps": [
+    { "op": "reuse", "text": "value=7" }
+  ]
+}

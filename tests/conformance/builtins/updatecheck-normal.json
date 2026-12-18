@@ -1,0 +1,42 @@
+{
+  "builtin": "UPDATECHECK",
+  "kind": "normal",
+  "initialVariables": [
+    { "name": "GAMEBASE_URL", "value": { "type": "string", "value": "https://example.test/version.txt" } },
+    { "name": "GAMEBASE_VERSIONNAME", "value": { "type": "string", "value": "1.0" } }
+  ],
+  "source": "@SYSTEM_TITLE\nUPDATECHECK\nPRINTVL RESULT\nUPDATECHECK\nPRINTVL RESULT\nUPDATECHECK\nPRINTVL RESULT\nUPDATECHECK\nPRINTVL RESULT\nUPDATECHECK\nPRINTVL RESULT\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "updateCheck",
+      "url": "https://example.test/version.txt",
+      "version": "1.0",
+      "response": { "type": "integer", "value": 0 }
+    },
+    {
+      "kind": "updateCheck",
+      "url": "https://example.test/version.txt",
+      "version": "1.0",
+      "response": { "type": "integer", "value": 1 }
+    },
+    {
+      "kind": "updateCheck",
+      "url": "https://example.test/version.txt",
+      "version": "1.0",
+      "response": { "type": "integer", "value": 2 }
+    },
+    {
+      "kind": "updateCheck",
+      "url": "https://example.test/version.txt",
+      "version": "1.0",
+      "response": { "type": "error", "message": "network failure" }
+    },
+    {
+      "kind": "updateCheck",
+      "url": "https://example.test/version.txt",
+      "version": "1.0",
+      "response": { "type": "integer", "value": 5 }
+    }
+  ],
+  "output": "0\n1\n2\n3\n5\n"
+}

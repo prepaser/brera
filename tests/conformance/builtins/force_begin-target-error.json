@@ -1,0 +1,6 @@
+{
+  "builtin": "FORCE_BEGIN",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nFORCE_BEGIN SHOP\nRETURN\n",
+  "diagnostic": "E_BEGIN_TARGET"
+}

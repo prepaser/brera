@@ -1,0 +1,6 @@
+{
+  "builtin": "BAR",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nBAR -1, 1, 1\nBAR 2, 1, 1\nRETURN\n",
+  "output": "[.][*]"
+}

@@ -1,0 +1,27 @@
+{
+  "builtins": ["SETBGIMAGE", "REMOVEBGIMAGE", "CLEARBGIMAGE"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nSETBGIMAGE BG\nSETBGIMAGE BG, -9223372036854775808, 9223372036854775807\nREMOVEBGIMAGE BG\nCLEARBGIMAGE\nRETURN\n",
+  "output": "",
+  "hosts": [
+    {
+      "kind": "setBackgroundImage",
+      "name": "BG",
+      "depth": 0,
+      "opacity": 255
+    },
+    {
+      "kind": "setBackgroundImage",
+      "name": "BG",
+      "depth": -9223372036854775808,
+      "opacity": 9223372036854775807
+    },
+    {
+      "kind": "removeBackgroundImage",
+      "name": "BG"
+    },
+    {
+      "kind": "clearBackgroundImage"
+    }
+  ]
+}

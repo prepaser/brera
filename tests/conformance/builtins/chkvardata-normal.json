@@ -1,0 +1,35 @@
+{
+  "builtin": "CHKVARDATA",
+  "kind": "normal",
+  "gamebaseVersionDefined": true,
+  "initialVariables": [
+    { "name": "GAMEBASE_GAMECODE", "value": { "type": "int", "value": 42 } },
+    { "name": "GAMEBASE_VERSION", "value": { "type": "int", "value": 1200 } },
+    { "name": "GAMEBASE_ALLOWVERSION", "value": { "type": "int", "value": 1000 } }
+  ],
+  "source": "@SYSTEM_TITLE\nLOCAL = CHKVARDATA(\"profile\")\nPRINTFORML {LOCAL}:[%RESULTS%]\nLOCAL = CHKVARDATA(\"missing\")\nPRINTFORML {LOCAL}:[%RESULTS%]\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "readDataFile",
+      "path": "dat/var_profile.dat",
+      "fileType": 2,
+      "response": {
+        "type": "saveData",
+        "document": {
+          "code": 42,
+          "version": 1200,
+          "description": "variable data",
+          "characters": [],
+          "variables": []
+        }
+      }
+    },
+    {
+      "kind": "readDataFile",
+      "path": "dat/var_missing.dat",
+      "fileType": 2,
+      "response": { "type": "saveData", "document": null }
+    }
+  ],
+  "output": "0:[variable data]\n1:[----]\n"
+}

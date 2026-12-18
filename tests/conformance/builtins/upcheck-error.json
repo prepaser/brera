@@ -1,0 +1,6 @@
+{
+  "builtin": "UPCHECK",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nUPCHECK 1\nRETURN\n",
+  "diagnostic": "E_UPCHECK_ARITY"
+}

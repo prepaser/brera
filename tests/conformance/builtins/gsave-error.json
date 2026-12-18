@@ -1,0 +1,11 @@
+{
+  "builtin": "GSAVE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GSAVE(-1, 0)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "save",
+    "response": { "type": "error", "message": "graphics ID out of range" }
+  }],
+  "fault": "E_HOST_REQUEST"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "STRJOIN",
+  "kind": "error",
+  "source": "#DIMS PARTS, 2\n@SYSTEM_TITLE\nPRINTSL STRJOIN(PARTS, \",\", 0, -1)\nRETURN\n",
+  "fault": "E_STRJOIN_COUNT"
+}

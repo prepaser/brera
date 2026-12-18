@@ -1,0 +1,6 @@
+{
+  "builtin": "INRANGECARRAY",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL INRANGECARRAY(CFLAG:0, 0, 1)\nRETURN\n",
+  "fault": "E_ARRAY_COUNT_RANGE"
+}

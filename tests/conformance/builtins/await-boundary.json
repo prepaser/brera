@@ -1,0 +1,12 @@
+{
+  "builtin": "AWAIT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nAWAIT\nAWAIT 0\nAWAIT 10000\nPRINTL done\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "timer",
+      "milliseconds": 10000
+    }
+  ],
+  "output": "done\n"
+}

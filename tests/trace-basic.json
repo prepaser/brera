@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "entry": "TEST",
+  "sources": [
+    {
+      "path": "ERB/TEST.ERB",
+      "text": "#DIM X\n#DIMS S\n@TEST\nX = 2\nFOR LOCAL, 0, 3\n  X += LOCAL\nNEXT\nS = \"ok\"\nPRINTFORML %S%:{X}\nINPUT\nX += RESULT\nPRINTFORML result={X}\nRETURN\n",
+      "layer": 0
+    }
+  ],
+  "inputs": [4],
+  "inspect": ["X", "RESULT"]
+}

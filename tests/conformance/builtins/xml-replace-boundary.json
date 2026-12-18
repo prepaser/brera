@@ -1,0 +1,6 @@
+{
+  "builtins": ["XML_REPLACE", "XML_REPLACE_BYNAME"],
+  "kind": "boundary",
+  "source": "#DIMS XML = \"<root><x /><x /></root>\"\n@SYSTEM_TITLE\nPRINTVL XML_REPLACE(XML, \"/root/x\", \"<y />\")\nPRINTSL XML\nPRINTVL XML_REPLACE(XML, \"/root/x\", \"<y />\", 1)\nPRINTSL XML\nPRINTVL XML_REPLACE(XML, \"/root/missing\", \"<z />\")\nPRINTVL XML_REPLACE(404, \"<root />\")\nPRINTVL XML_REPLACE(404, \"/root\", \"<root />\")\nPRINTVL XML_REPLACE_BYNAME(\"missing\", \"/root\", \"<root />\")\nRETURN\n",
+  "output": "2\n<root><x /><x /></root>\n2\n<root><y /></root>\n0\n-1\n-1\n-1\n"
+}

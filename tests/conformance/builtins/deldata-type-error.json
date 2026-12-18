@@ -1,0 +1,6 @@
+{
+  "builtin": "DELDATA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nDELDATA \"slot\"\nRETURN\n",
+  "diagnostic": "E_DELDATA_SLOT_TYPE"
+}

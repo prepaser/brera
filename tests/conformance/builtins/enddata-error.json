@@ -1,0 +1,6 @@
+{
+  "builtin": "ENDDATA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nENDDATA\nRETURN\n",
+  "diagnostic": "E_DATA_BLOCK"
+}

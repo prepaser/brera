@@ -1,0 +1,6 @@
+{
+  "builtin": "PRINT_RECT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINT_RECT 0, -2px, 30, 40px\nRETURN\n",
+  "output": ""
+}

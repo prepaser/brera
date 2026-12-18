@@ -1,0 +1,17 @@
+{
+  "builtin": "TWAIT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nTWAIT 1, 1\nPRINTL done\nRETURN\n",
+  "inputs": [
+    {
+      "action": "timeout",
+      "expect": {
+        "kind": "enterKey",
+        "timeoutMs": 1,
+        "canClick": false,
+        "acceptInput": false
+      }
+    }
+  ],
+  "output": "done\n"
+}

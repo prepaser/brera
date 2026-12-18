@@ -1,0 +1,1 @@
+{"builtin":"CBGCLEARBUTTON","kind":"error","source":"@SYSTEM_TITLE\nPRINTVL CBGCLEARBUTTON()\nRETURN\n","hosts":[{"kind":"graphics","command":"cbgClearButton","response":{"type":"error","message":"host failed"}}],"fault":"E_HOST_REQUEST"}

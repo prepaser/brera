@@ -1,0 +1,6 @@
+{
+  "builtin": "ARRAYSHIFT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\n#DIM VALUES, 4\nARRAYSHIFT VALUES, 1, 0, 0, -1\nRETURN\n",
+  "fault": "E_ARRAY_RANGE"
+}

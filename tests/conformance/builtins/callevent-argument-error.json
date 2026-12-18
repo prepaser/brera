@@ -1,0 +1,6 @@
+{
+  "builtin": "CALLEVENT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nCALLEVENT\nRETURN\n",
+  "diagnostic": "E_CALLEVENT_ARGS"
+}

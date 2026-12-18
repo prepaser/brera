@@ -1,0 +1,6 @@
+{
+  "builtin": "XML_GET",
+  "kind": "error",
+  "source": "#DIMS OUT, 2, 2\n@SYSTEM_TITLE\nPRINTVL XML_GET(\"<root />\", \"/root\", OUT)\nRETURN\n",
+  "diagnostic": "E_XML_OUTPUT"
+}

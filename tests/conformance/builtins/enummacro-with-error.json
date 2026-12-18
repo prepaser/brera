@@ -1,0 +1,6 @@
+{
+  "builtin": "ENUMMACROWITH",
+  "kind": "error",
+  "source": "#DIM NAMES, 2\n@SYSTEM_TITLE\nPRINTVL ENUMMACROWITH(\"FOO\", NAMES)\nRETURN\n",
+  "diagnostic": "E_ENUMNAME_OUTPUT"
+}

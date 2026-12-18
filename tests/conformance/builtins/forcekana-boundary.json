@@ -1,0 +1,13 @@
+{
+  "builtins": ["FORCEKANA", "PRINTKW", "PRINTFORMKW", "PRINTSKW", "PRINTVKW", "PRINTDATAKW"],
+  "kind": "boundary",
+  "source": "#DIMS TEXT = \"かな\"\n@SYSTEM_TITLE\nFORCEKANA 1\nPRINTKW かな\nPRINTFORMKW かな\nPRINTSKW \"かな\"\nPRINTVKW TEXT\nPRINTDATAKW\nDATA かな\nENDDATA\nFORCEKANA 0\nPRINTKL かな\nRETURN\n",
+  "inputs": [
+    {"value": 0},
+    {"value": 0},
+    {"value": 0},
+    {"value": 0},
+    {"value": 0}
+  ],
+  "output": "カナ\nカナ\nカナ\nカナ\nカナ\nかな\n"
+}

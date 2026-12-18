@@ -1,0 +1,13 @@
+{
+  "builtins": ["DT_TOXML", "DT_FROMXML"],
+  "kind": "boundary",
+  "source": "#DIMS SCHEMA, 2\n#DIMS DATA\n@SYSTEM_TITLE\nSCHEMA:0 = \"sentinel\"\nDATA '= DT_TOXML(\"missing\", SCHEMA)\nPRINTFORML [{DATA}]\nPRINTSL SCHEMA:0\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_ROW_ADD(\"db\")\nDATA '= DT_TOXML(\"db\", SCHEMA)\nPRINTVL DT_FROMXML(\"db\", \"<bad>\", DATA)\nPRINTVL DT_ROW_LENGTH(\"db\")\nPRINTVL DT_FROMXML(\"db\", \"<!DOCTYPE x><x />\", DATA)\nPRINTVL DT_ROW_LENGTH(\"db\")\nPRINTVL DT_FROMXML(\"other\", SCHEMA:0, DATA)\nPRINTVL DT_EXIST(\"other\")\nRETURN\n",
+  "approximations": [
+    { "builtin": "DT_TOXML", "reason": "canonical-datatable-xml", "count": 1 },
+    { "builtin": "DT_FROMXML", "reason": "canonical-datatable-xml", "count": 1 },
+    { "builtin": "DT_FROMXML", "reason": "secure-xml-no-dtd", "count": 1 },
+    { "builtin": "DT_FROMXML", "reason": "canonical-datatable-xml", "count": 1 },
+    { "builtin": "DT_FROMXML", "reason": "canonical-datatable-xml", "count": 1 }
+  ],
+  "output": "[]\nsentinel\n0\n1\n0\n1\n0\n0\n"
+}

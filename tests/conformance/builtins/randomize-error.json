@@ -1,0 +1,6 @@
+{
+  "builtin": "RANDOMIZE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nRANDOMIZE \"seed\"\nRETURN\n",
+  "diagnostic": "E_RANDOMIZE_TYPE"
+}

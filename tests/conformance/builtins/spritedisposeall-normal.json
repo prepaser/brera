@@ -1,0 +1,12 @@
+{
+  "builtin": "SPRITEDISPOSEALL",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL SPRITEDISPOSEALL(0)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "spriteDisposeAll",
+    "arguments": [{ "type": "int", "value": 0 }],
+    "response": { "type": "integer", "value": 3 }
+  }],
+  "output": "3\n"
+}

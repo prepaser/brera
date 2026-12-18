@@ -1,0 +1,18 @@
+{
+  "builtin": "DOTRAIN",
+  "kind": "normal",
+  "source": "#DIMS TRAINNAME, 2\n@SYSTEM_TITLE\nTRAINNAME:0 = \"ZERO\"\nTRAINNAME:1 = \"ONE\"\nBEGIN TRAIN\n@EVENTTRAIN\nIF TFLAG:0 == 0\nTFLAG:0 = 1\nPRINTL before\nDOTRAIN 1\nPRINTL unreachable\nENDIF\nRETURN\n@SHOW_STATUS\nRETURN\n@SHOW_USERCOM\nRETURN\n@USERCOM\nBEGIN AFTERTRAIN\n@EVENTEND\nRETURN\n@EVENTCOM\nPRINTL event\nRETURN\n@COM1\nPRINTL forced\nRETURN 0\n",
+  "inputs": [
+    {
+      "value": "99",
+      "expect": {
+        "kind": "integer",
+        "one": false,
+        "canClick": false,
+        "acceptButtons": true,
+        "acceptInput": true
+      }
+    }
+  ],
+  "output": "before\nevent\nforced\n\n"
+}

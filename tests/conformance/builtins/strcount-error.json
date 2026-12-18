@@ -1,0 +1,6 @@
+{
+  "builtin": "STRCOUNT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL STRCOUNT(\"ab\", \"[\")\nRETURN\n",
+  "fault": "E_BUILTIN_REGEX"
+}

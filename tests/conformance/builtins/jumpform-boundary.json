@@ -1,0 +1,6 @@
+{
+  "builtin": "JUMPFORM",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nCALL ROUTE\nPRINTL caller\nRETURN\n@ROUTE\nJUMPFORM DEST_{1}, , \"given\"\nPRINT bad\n@DEST_1, ARG:0 = 7, ARGS:0 = \"default\"\nPRINTFORML {ARG:0}/%ARGS:0%\nRETURN\n",
+  "output": "7/given\ncaller\n"
+}

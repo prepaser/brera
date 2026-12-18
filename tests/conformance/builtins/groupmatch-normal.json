@@ -1,0 +1,6 @@
+{
+  "builtin": "GROUPMATCH",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GROUPMATCH(1, 1, 2, 1)\nRETURN\n",
+  "output": "2\n"
+}

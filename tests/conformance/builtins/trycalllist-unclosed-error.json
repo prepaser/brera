@@ -1,0 +1,6 @@
+{
+  "builtin": "TRYCALLLIST",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTRYCALLLIST\nFUNC MISSING\n",
+  "diagnostic": "E_TRYLIST_UNCLOSED"
+}

@@ -1,0 +1,7 @@
+{
+  "builtin": "ASSERT",
+  "kind": "normal",
+  "debugMode": true,
+  "source": "@SYSTEM_TITLE\nASSERT 2 > 1\nPRINTL passed\nRETURN\n",
+  "output": "passed\n"
+}

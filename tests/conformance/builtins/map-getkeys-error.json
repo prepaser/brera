@@ -1,0 +1,6 @@
+{
+  "builtin": "MAP_GETKEYS",
+  "kind": "error",
+  "source": "#DIM KEYS, 2\n@SYSTEM_TITLE\nPRINTSL MAP_GETKEYS(\"map\", \"yes\")\nPRINTSL MAP_GETKEYS(\"map\", KEYS, 1)\nRETURN\n",
+  "diagnostic": "E_MAP_GETKEYS_TYPE"
+}

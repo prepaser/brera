@@ -1,0 +1,6 @@
+{
+  "builtin": "STRCOUNT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL STRCOUNT(\"oocc\", \"^(?<open>o)+(?<-open>c)+(?(open)(?!))$\")\nRETURN\n",
+  "output": "1\n"
+}

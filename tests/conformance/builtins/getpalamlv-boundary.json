@@ -1,0 +1,6 @@
+{
+  "builtin": "GETPALAMLV",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GETPALAMLV(0, 0)\nRETURN\n",
+  "output": "0\n"
+}

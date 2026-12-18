@@ -1,0 +1,6 @@
+{
+  "builtins": ["MAP_CREATE", "MAP_EXIST", "MAP_RELEASE", "MAP_GET", "MAP_HAS", "MAP_SET", "MAP_REMOVE", "MAP_SIZE", "MAP_CLEAR"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL MAP_CREATE(\"cfg\")\nPRINTVL MAP_CREATE(\"cfg\")\nPRINTVL MAP_EXIST(\"cfg\")\nPRINTVL MAP_SET(\"cfg\", \"lang\", \"en\")\nPRINTSL MAP_GET(\"cfg\", \"lang\")\nPRINTVL MAP_HAS(\"cfg\", \"lang\")\nPRINTVL MAP_SIZE(\"cfg\")\nPRINTVL MAP_REMOVE(\"cfg\", \"lang\")\nPRINTVL MAP_HAS(\"cfg\", \"lang\")\nPRINTVL MAP_SET(\"cfg\", \"theme\", \"dark\")\nPRINTVL MAP_CLEAR(\"cfg\")\nPRINTVL MAP_SIZE(\"cfg\")\nPRINTVL MAP_RELEASE(\"cfg\")\nPRINTVL MAP_EXIST(\"cfg\")\nPRINTVL MAP_RELEASE(\"cfg\")\nRETURN\n",
+  "output": "1\n0\n1\n1\nen\n1\n1\n1\n0\n1\n1\n0\n1\n0\n1\n"
+}

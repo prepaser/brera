@@ -1,0 +1,7 @@
+{
+  "builtin": "ASSERT",
+  "kind": "boundary",
+  "debugMode": false,
+  "source": "@SYSTEM_TITLE\nASSERT \"\nPRINTL skipped\nRETURN\n",
+  "output": "skipped\n"
+}

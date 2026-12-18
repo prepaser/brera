@@ -1,0 +1,6 @@
+{
+  "builtin": "SELECTCASE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSELECTCASE 1\nCASE 1\nPRINTL open\nRETURN\n",
+  "diagnostic": "E_SELECT_UNCLOSED"
+}

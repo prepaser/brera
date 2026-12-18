@@ -1,0 +1,6 @@
+{
+  "builtin": "REPLACE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL REPLACE(\"abc123def\", \"([0-9]+)\", \"<$&>|$`|$'|$+|$_|$$\")\nPRINTSL REPLACE(\"abc123def\", \"([0-9]+)\", \"$10|${1}0|$2|${missing}\")\nRETURN\n",
+  "output": "abc<123>|abc|def|123|abc123def|$def\nabc$10|1230|$2|${missing}def\n"
+}

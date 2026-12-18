@@ -1,0 +1,6 @@
+{
+  "builtin": "TOLOWER",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL TOLOWER(\"BEATMANIA\")\nPRINTSL TOLOWER(\"ßẞiIİıſﬃσςΣǅǄǆKkµμΜև𐐀𐐨ᾀ\")\nRETURN\n",
+  "output": "beatmania\nßßiiİıſﬃσςσǆǆǆkkµμμև𐐨𐐨ᾀ\n"
+}

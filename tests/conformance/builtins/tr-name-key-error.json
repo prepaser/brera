@@ -1,0 +1,6 @@
+{
+  "builtin": "TR_NAME",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL TR_NAME(\"ABL\", \"absent\")\nRETURN\n",
+  "fault": "E_TR_NAME_KEY"
+}

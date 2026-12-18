@@ -1,0 +1,6 @@
+{
+  "builtin": "VARI",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL VALUE\nVALUE = 7\nVARI VALUE = 40 + 2\nPRINTVL VALUE\nVARI BUFFER, 3\nBUFFER:2 = 9\nPRINTVL BUFFER:2\nRETURN\n",
+  "output": "0\n42\n9\n"
+}

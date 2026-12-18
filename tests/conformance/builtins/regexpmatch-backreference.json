@@ -1,0 +1,6 @@
+{
+  "builtin": "REGEXPMATCH",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL REGEXPMATCH(\"book moon\", \"(.)\\\\1\", 1)\nPRINTVL RESULT:1\nPRINTFORML %RESULTS:0%:%RESULTS:1%:%RESULTS:2%:%RESULTS:3%\nRETURN\n",
+  "output": "2\n2\noo:o:oo:o\n"
+}

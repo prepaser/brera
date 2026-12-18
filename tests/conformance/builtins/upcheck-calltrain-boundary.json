@@ -1,0 +1,21 @@
+{
+  "builtins": ["UPCHECK", "CUPCHECK"],
+  "kind": "boundary",
+  "initialVariables": [
+    { "name": "PALAMNAME", "indices": [0], "value": { "type": "string", "value": "Pleasure" } }
+  ],
+  "source": "#DIMS TRAINNAME, 1\n@SYSTEM_TITLE\nADDVOIDCHARA\nTARGET = 0\nCALLTRAIN 0\nBEGIN TRAIN\n@EVENTTRAIN\nRETURN\n@SHOW_STATUS\nIF TFLAG:0 == 0\nTFLAG:0 = 1\nUP:0 = 5\nUPCHECK\nCUP:0:0 = 3\nCUPCHECK 0\nENDIF\nRETURN\n@SHOW_USERCOM\nPRINTFORML {PALAM:0:0}:{UP:0}:{CUP:0:0}\nRETURN\n@USERCOM\nBEGIN AFTERTRAIN\n@EVENTEND\nRETURN\n@CALLTRAINEND\nRETURN\n",
+  "inputs": [
+    {
+      "value": "99",
+      "expect": {
+        "kind": "integer",
+        "one": false,
+        "canClick": false,
+        "acceptButtons": true,
+        "acceptInput": true
+      }
+    }
+  ],
+  "output": "8:0:0\n"
+}

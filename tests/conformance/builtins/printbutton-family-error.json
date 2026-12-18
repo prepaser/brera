@@ -1,0 +1,6 @@
+{
+  "builtins": ["PRINTBUTTON", "PRINTBUTTONC", "PRINTBUTTONLC"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTBUTTON \"missing\"\nPRINTBUTTONC\nPRINTBUTTONLC \"too\", 1, 2\nRETURN\n",
+  "diagnostic": "E_PRINTBUTTON_ARGS"
+}

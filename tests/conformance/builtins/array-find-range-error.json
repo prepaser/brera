@@ -1,0 +1,11 @@
+{
+  "builtins": [
+    "FINDELEMENT"
+  ],
+  "kind": "error",
+  "source": "#DIM A, 2\n@SYSTEM_TITLE\nPRINTVL FINDELEMENT(A, 0, -1, 2)\nRETURN\n",
+  "fault": "E_ARRAY_FIND_RANGE",
+  "relatedBuiltins": [
+    "FINDLASTELEMENT"
+  ]
+}

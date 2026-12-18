@@ -1,0 +1,6 @@
+{
+  "builtin": "TOUPPER",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL TOUPPER(1)\nRETURN\n",
+  "diagnostic": "E_BUILTIN_TYPE"
+}

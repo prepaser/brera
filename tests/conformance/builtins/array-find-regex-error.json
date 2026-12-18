@@ -1,0 +1,11 @@
+{
+  "builtins": [
+    "FINDELEMENT"
+  ],
+  "kind": "error",
+  "source": "#DIMS S, 2\n@SYSTEM_TITLE\nPRINTVL FINDELEMENT(S, \"[\")\nRETURN\n",
+  "fault": "E_ARRAY_FIND_REGEX",
+  "relatedBuiltins": [
+    "FINDLASTELEMENT"
+  ]
+}

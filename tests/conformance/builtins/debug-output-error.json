@@ -1,0 +1,7 @@
+{
+  "builtin": "DEBUGCLEAR",
+  "kind": "error",
+  "debugMode": true,
+  "source": "@SYSTEM_TITLE\nDEBUGCLEAR 1\nRETURN\n",
+  "diagnostic": "E_DEBUGCLEAR_ARGS"
+}

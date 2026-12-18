@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_ROW_REMOVE",
+  "kind": "normal",
+  "source": "#DIM IDS, 5\n@SYSTEM_TITLE\nRESULT = DT_CREATE(\"db\")\nIDS:0 = DT_ROW_ADD(\"db\")\nRESULT = DT_ROW_ADD(\"db\")\nIDS:1 = DT_ROW_ADD(\"db\")\nRESULT = DT_ROW_ADD(\"db\")\nIDS:2 = IDS:1\nIDS:3 = 99\nPRINTVL DT_ROW_REMOVE(\"db\", IDS, 4)\nPRINTVL DT_ROW_LENGTH(\"db\")\nRESULT = DT_CREATE(\"alias\")\nIDS:0 = DT_ROW_ADD(\"alias\")\nIDS:1 = DT_ROW_ADD(\"alias\")\nCALL REMOVE_ALIAS(IDS)\nPRINTVL DT_ROW_LENGTH(\"alias\")\nRETURN\n@REMOVE_ALIAS(DATA)\n#DIM REF DATA\nPRINTVL DT_ROW_REMOVE(\"alias\", DATA, 2)\nRETURN\n",
+  "output": "2\n2\n2\n0\n"
+}

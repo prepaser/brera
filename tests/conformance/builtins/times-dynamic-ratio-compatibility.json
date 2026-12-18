@@ -1,0 +1,6 @@
+{
+  "builtin": "TIMES",
+  "kind": "normal",
+  "source": "#DIM VALUE\n#DIM COUNT\n@SYSTEM_TITLE\nVALUE = 10\nTIMES VALUE, FACTOR() / 2\nPRINTFORML {VALUE}/{COUNT}\nRETURN\n@FACTOR\n#FUNCTION\nCOUNT++\nRETURNF 3\n",
+  "output": "15/1\n"
+}

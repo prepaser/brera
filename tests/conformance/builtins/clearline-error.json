@@ -1,0 +1,6 @@
+{
+  "builtin": "CLEARLINE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nCLEARLINE 1 +\nRETURN\n",
+  "diagnostic": "E_EXPR_VALUE"
+}

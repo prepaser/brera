@@ -1,0 +1,6 @@
+{
+  "builtin": "CONTINUE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nCONTINUE\nRETURN\n",
+  "diagnostic": "E_CONTINUE"
+}

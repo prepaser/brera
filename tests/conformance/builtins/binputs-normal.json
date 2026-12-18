@@ -1,0 +1,17 @@
+{
+  "builtins": ["BINPUTS"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTBUTTON \"text\", \"yes\"\nPRINTBUTTON \"one\", 1\nBINPUTS \"fallback\"\nPRINTSL RESULTS\nRETURN\n",
+  "inputs": [
+    {
+      "value": "yes",
+      "expect": {
+        "kind": "string",
+        "one": false,
+        "acceptButtons": true,
+        "acceptInput": true
+      }
+    }
+  ],
+  "output": "\nyes\n"
+}

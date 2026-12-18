@@ -1,0 +1,6 @@
+{
+  "builtin": "CHKFONT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL CHKFONT()\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

@@ -1,0 +1,15 @@
+{
+  "oracle": "tests/oracles/datatable-numeric.csx",
+  "cases": [
+    {"values":["3"],"filter":"value / 0 > 0","expected":1},
+    {"values":["3"],"filter":"value / 0 = 1","expected":0},
+    {"values":["3"],"filter":"value / 0 < 0","expected":0},
+    {"values":["3"],"filter":"0 / 0 < 0","expected":1},
+    {"values":["3"],"filter":"0 / 0 = 0 / 0","expected":1},
+    {"values":["3"],"filter":"-value / 0 < 0","expected":1},
+    {"values":["3"],"filter":"value % 0 = 2","error":"DivideByZeroException"},
+    {"values":["9223372036854775807","9223372036854775807"],"filter":"AVG(value) = 9223372036854775807","expected":2},
+    {"values":["9223372036854775807","9223372036854775807"],"filter":"SUM(value) = 1","error":"OverflowException"},
+    {"values":["-9223372036854775808","-9223372036854775808"],"filter":"AVG(value) = -9223372036854775808","expected":2}
+  ]
+}

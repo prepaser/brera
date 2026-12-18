@@ -1,0 +1,15 @@
+{
+  "builtins": ["BREAKBUTTON"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTBUTTON \"old\", 1\nBREAKBUTTON\nPRINTBUTTON \"new\", 2\nBINPUT 9\nPRINTVL RESULT\nRETURN\n",
+  "inputs": [
+    {
+      "value": 2,
+      "expect": {
+        "kind": "integer",
+        "acceptButtons": true
+      }
+    }
+  ],
+  "output": "\n2\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "SAVEVAR",
+  "kind": "error",
+  "source": "#DIM MONEY\n@SYSTEM_TITLE\nSAVEVAR \"preset\", \"memo\", MONEY, MONEY\nRETURN\n",
+  "diagnostic": "E_SAVEVAR_DUPLICATE"
+}

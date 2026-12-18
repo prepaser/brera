@@ -1,0 +1,6 @@
+{
+  "builtins": ["TRYCALLLIST", "TRYJUMPLIST", "TRYGOTOLIST", "FUNC", "ENDFUNC"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nTRYCALLLIST\nENDFUNC\nPRINTL empty-call\nTRYCALLLIST\nFUNC MISSING\nENDFUNC\nPRINTL missing-call\nCALL JUMP_LIST\nPRINTL missing-jump\nTRYGOTOLIST\nFUNC MISSING\nENDFUNC\nPRINTL missing-goto\nRETURN\n@JUMP_LIST\nTRYJUMPLIST\nFUNC MISSING\nENDFUNC\nRETURN\n",
+  "output": "empty-call\nmissing-call\nmissing-jump\nmissing-goto\n"
+}

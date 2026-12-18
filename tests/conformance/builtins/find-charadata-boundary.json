@@ -1,0 +1,25 @@
+{
+  "builtin": "FIND_CHARADATA",
+  "kind": "boundary",
+  "initialVariables": [
+    { "name": "RESULTS", "dimensions": [1] }
+  ],
+  "source": "@SYSTEM_TITLE\nRESULTS:0 = \"old\"\nLOCAL = FIND_CHARADATA()\nPRINTVL LOCAL\nPRINTSL RESULTS:0\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "listFiles",
+      "path": "dat",
+      "recursive": false,
+      "response": {
+        "type": "paths",
+        "paths": [
+          "dat/chara_.dat",
+          "dat/CHARA_first.DAT",
+          "dat/chara_二.dat",
+          "dat/not_character.dat"
+        ]
+      }
+    }
+  ],
+  "output": "2\nfirst\n"
+}

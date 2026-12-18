@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_CLEAR",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL DT_CLEAR(1)\nRETURN\n",
+  "diagnostic": "E_BUILTIN_TYPE"
+}

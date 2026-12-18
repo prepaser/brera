@@ -1,0 +1,6 @@
+{
+  "builtin": "SAVENOS",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSAVENOS \"INVALID\"\nRETURN\n",
+  "diagnostic": "E_ASSIGN_TARGET"
+}

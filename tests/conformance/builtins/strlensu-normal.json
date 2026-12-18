@@ -1,0 +1,6 @@
+{
+  "builtin": "STRLENSU",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL STRLENSU(\"A한\")\nRETURN\n",
+  "output": "2\n"
+}

@@ -1,0 +1,9 @@
+{
+  "builtin": "SUBSTRING",
+  "kind": "normal",
+  "projectConfig": {
+    "eastAsianLanguage": "KOREAN"
+  },
+  "source": "@SYSTEM_TITLE\nPRINTSL SUBSTRING(\"가나다ABC\", 2, 2)\nPRINTSL SUBSTRING(\"가나다ABC\", 0, 4)\nRETURN\n",
+  "output": "나\n가나\n"
+}

@@ -1,0 +1,12 @@
+{
+  "builtin": "ASYNCMEMGET",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL ASYNCMEMGET(4294967295, 4294967295)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "sharedMemoryRead",
+      "response": { "type": "integer", "value": -1 }
+    }
+  ],
+  "output": "-1\n"
+}

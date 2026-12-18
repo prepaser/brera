@@ -1,0 +1,13 @@
+{
+  "builtin": "EXISTSOUND",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL EXISTSOUND(\"blocked.wav\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "fileExists",
+      "path": "sound/blocked.wav",
+      "response": { "type": "error", "message": "media provider unavailable" }
+    }
+  ],
+  "fault": "E_HOST_REQUEST"
+}

@@ -1,0 +1,12 @@
+{
+  "builtin": "ASYNCMEMAVAILABLE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL ASYNCMEMAVAILABLE()\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "sharedMemoryAvailable",
+      "response": { "type": "integer", "value": 1 }
+    }
+  ],
+  "output": "1\n"
+}

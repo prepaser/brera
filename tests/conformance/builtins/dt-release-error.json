@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_RELEASE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL DT_RELEASE(\"a\", \"b\")\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "GDRAWGWITHROTATE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nGDRAWGWITHROTATE 1, 2, 90, 3\nRETURN\n",
+  "diagnostic": "E_GRAPHICS_ARGS"
+}

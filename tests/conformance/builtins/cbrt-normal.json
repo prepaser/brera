@@ -1,0 +1,6 @@
+{
+  "builtin": "CBRT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL CBRT(8)\nRETURN\n",
+  "output": "2\n"
+}

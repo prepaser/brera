@@ -1,0 +1,6 @@
+{
+  "builtin": "ENDIF",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nENDIF\nRETURN\n",
+  "fault": "E_SOURCE_LINE"
+}

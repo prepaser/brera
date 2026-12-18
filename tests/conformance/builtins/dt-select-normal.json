@@ -1,0 +1,12 @@
+{
+  "builtin": "DT_SELECT",
+  "kind": "normal",
+  "source": "#DIM IDS, 8\n@SYSTEM_TITLE\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_COLUMN_ADD(\"db\", \"name\")\nRESULT = DT_COLUMN_ADD(\"db\", \"age\", \"int16\")\nRESULT = DT_ROW_ADD(\"db\", \"name\", \"Name1\", \"age\", 11)\nRESULT = DT_ROW_ADD(\"db\", \"name\", \"Name2\", \"age\", 21)\nRESULT = DT_ROW_ADD(\"db\", \"name\", \"Name3\", \"age\", 18)\nRESULT = DT_ROW_ADD(\"db\", \"name\", \"Name5\", \"age\", 18)\nPRINTVL DT_SELECT(\"db\", \"age >= 18\", \"age ASC, name DESC\", IDS)\nPRINTVL IDS:0\nPRINTVL IDS:1\nPRINTVL IDS:2\nDT_SELECT \"db\", \"name LIKE 'Name%'\"\nPRINTVL RESULT:0\nPRINTVL RESULT:1\nPRINTVL RESULT:4\nRETURN\n",
+  "approximations": [
+    { "builtin": "DT_SELECT", "reason": "datatable-expression-subset", "count": 1 },
+    { "builtin": "DT_SELECT", "reason": "icu-root-collation", "count": 1 },
+    { "builtin": "DT_SELECT", "reason": "datatable-expression-subset", "count": 1 },
+    { "builtin": "DT_SELECT", "reason": "icu-root-collation", "count": 1 }
+  ],
+  "output": "3\n4\n3\n2\n4\n1\n4\n"
+}

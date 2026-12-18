@@ -1,0 +1,6 @@
+{
+  "builtin": "WEND",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nWEND\nRETURN\n",
+  "diagnostic": "E_WEND"
+}

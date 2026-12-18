@@ -1,0 +1,6 @@
+{
+  "builtin": "RETURNFORM",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nCALL VALUES, 5\nPRINTFORML {RESULT:0}/{RESULT:1}\nRETURN\n@VALUES, ARG:0\nRETURNFORM {ARG:0} * 2, 1 + 2\n",
+  "output": "10/3\n"
+}

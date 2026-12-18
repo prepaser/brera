@@ -1,0 +1,6 @@
+{
+  "builtin": "STRLENSU",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL STRLENSU(\"\")\nPRINTVL STRLENSU(\"😀\")\nRETURN\n",
+  "output": "0\n2\n"
+}

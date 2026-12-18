@@ -1,0 +1,24 @@
+{
+  "builtins": ["TONEINPUT", "TONEINPUTS"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nTONEINPUT 1000, 7\nPRINTVL RESULT\nTONEINPUTS 1000, \"Y\"\nPRINTSL RESULTS\nRETURN\n",
+  "inputs": [
+    {
+      "value": 98,
+      "expect": {
+        "kind": "integer",
+        "one": true,
+        "timeoutMs": 1000
+      }
+    },
+    {
+      "value": "no",
+      "expect": {
+        "kind": "string",
+        "one": true,
+        "timeoutMs": 1000
+      }
+    }
+  ],
+  "output": "Remaining 1.0\n9\nRemaining 1.0\nn\n"
+}

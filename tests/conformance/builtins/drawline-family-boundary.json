@@ -1,0 +1,14 @@
+{
+  "builtins": ["DRAWLINE", "CUSTOMDRAWLINE", "DRAWLINEFORM"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINT left\nDRAWLINE\nCUSTOMDRAWLINE SLOW(9)\nDRAWLINEFORM {SLOW(8)}界\nRETURN\n@SLOW(V)\n#FUNCTION\nRETURNF V\n",
+  "projectConfig": {
+    "drawLineString": "=-"
+  },
+  "controlOps": [
+    { "op": "rule", "pattern": "=-" },
+    { "op": "rule", "pattern": "SLOW(9)" },
+    { "op": "rule", "pattern": "8界" }
+  ],
+  "output": "left"
+}

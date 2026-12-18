@@ -1,0 +1,7 @@
+{
+  "builtin": "GWIDTH",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GWIDTH(7)\nRETURN\n",
+  "hosts": [{ "kind": "graphics", "command": "getWidth", "arguments": [{ "type": "int", "value": 7 }], "response": { "type": "integer", "value": 320 } }],
+  "output": "320\n"
+}

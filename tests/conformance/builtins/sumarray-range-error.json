@@ -1,0 +1,6 @@
+{
+  "builtin": "SUMARRAY",
+  "kind": "error",
+  "source": "#DIM A, 2\n@SYSTEM_TITLE\nPRINTVL SUMARRAY(A, -1, 1)\nRETURN\n",
+  "fault": "E_ARRAY_AGGREGATE_RANGE"
+}

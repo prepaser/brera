@@ -1,0 +1,36 @@
+{
+  "builtin": "GDRAWG",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\n#DIM CM, 4, 5\nPRINTVL GDRAWG(1, 2, 0, 0, 1, 1, 0, 0, 1, 1, CM)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "graphics",
+      "command": "created",
+      "arguments": [
+        {
+          "type": "int",
+          "value": 1
+        }
+      ],
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    },
+    {
+      "kind": "graphics",
+      "command": "created",
+      "arguments": [
+        {
+          "type": "int",
+          "value": 2
+        }
+      ],
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    }
+  ],
+  "fault": "E_GDRAWG_COLOR_MATRIX"
+}

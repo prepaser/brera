@@ -1,0 +1,13 @@
+{
+  "builtin": "EXISTFILE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL 10 + EXISTFILE(\"data/game.dat\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "fileExists",
+      "path": "data/game.dat",
+      "response": { "type": "integer", "value": 1 }
+    }
+  ],
+  "output": "11\n"
+}

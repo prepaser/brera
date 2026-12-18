@@ -1,0 +1,6 @@
+{
+  "builtin": "SWAP",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nA = 1\nB = 2\n#DIMS LEFT = \"left\"\n#DIMS RIGHT = \"right\"\nSWAP A, B\nSWAP LEFT, RIGHT\nPRINTFORML {A}/{B} [{LEFT}][{RIGHT}]\nRETURN\n",
+  "output": "2/1 [right][left]\n"
+}

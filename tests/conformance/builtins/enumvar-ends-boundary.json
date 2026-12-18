@@ -1,0 +1,6 @@
+{
+  "builtin": "ENUMVARENDSWITH",
+  "kind": "boundary",
+  "source": "#DIMS NAMES, 1\n#DIM ALPHA_CUSTOM, 1\n#DIMS TEXT_CUSTOM, 1\n@SYSTEM_TITLE\nPRINTVL ENUMVARENDSWITH(\"_CUSTOM\", NAMES)\nPRINTSL NAMES:0\nRETURN\n",
+  "output": "1\nALPHA_CUSTOM\n"
+}

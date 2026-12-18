@@ -1,0 +1,7 @@
+{
+  "builtin": "COLOR_FROMNAME",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL COLOR_FROMNAME(\"red\")\nPRINTVL COLOR_FROMNAME(\"AliceBlue\")\nPRINTVL COLOR_FROMNAME(\"ACTIVEcaption\")\nRETURN\n",
+  "approximations": [{ "builtin": "COLOR_FROMNAME", "reason": "browser-system-colors", "count": 1 }],
+  "output": "16711680\n15792383\n21731\n"
+}

@@ -1,0 +1,27 @@
+{
+  "builtins": ["TINPUT", "TINPUTS"],
+  "kind": "boundary",
+  "projectConfig": {
+    "timeupLabel": "Configured timeout"
+  },
+  "source": "@SYSTEM_TITLE\nTINPUT 0, 1\nPRINTVL RESULT\nTINPUTS 0, \"fallback\"\nPRINTSL RESULTS\nRETURN\n",
+  "inputs": [
+    {
+      "value": 1,
+      "expect": {
+        "kind": "integer",
+        "timeoutMs": null,
+        "timeoutMessage": "Configured timeout"
+      }
+    },
+    {
+      "value": "fallback",
+      "expect": {
+        "kind": "string",
+        "timeoutMs": null,
+        "timeoutMessage": "Configured timeout"
+      }
+    }
+  ],
+  "output": "1\nfallback\n"
+}

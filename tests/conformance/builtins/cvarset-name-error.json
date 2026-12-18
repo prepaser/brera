@@ -1,0 +1,8 @@
+{
+  "builtins": [
+    "CVARSET"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nCVARSET CFLAG, \"MISSING\", 1\nRETURN\n",
+  "fault": "E_CVARSET_INDEX_NAME"
+}

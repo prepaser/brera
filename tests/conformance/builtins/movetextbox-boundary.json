@@ -1,0 +1,15 @@
+{
+  "builtin": "MOVETEXTBOX",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL MOVETEXTBOX(2147483648, -2147483649, 0)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "textBoxPosition",
+      "x": -2147483648,
+      "y": 2147483647,
+      "width": 0,
+      "response": { "type": "integer", "value": 1 }
+    }
+  ],
+  "output": "1\n"
+}

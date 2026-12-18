@@ -1,0 +1,6 @@
+{
+  "builtin": "MAXARRAY",
+  "kind": "boundary",
+  "source": "#DIM A, 1\n@SYSTEM_TITLE\nPRINTVL MAXARRAY(A, 0, 0)\nRETURN\n",
+  "output": "0\n"
+}

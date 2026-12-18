@@ -1,0 +1,6 @@
+{
+  "builtin": "FORCEKANA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nFORCEKANA \"1\"\nRETURN\n",
+  "diagnostic": "E_FORCEKANA_TYPE"
+}

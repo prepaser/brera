@@ -1,0 +1,6 @@
+{
+  "builtins": ["BREAKBUTTON"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nBREAKBUTTON 1\nRETURN\n",
+  "diagnostic": "E_BREAKBUTTON_ARGS"
+}

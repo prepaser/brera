@@ -1,0 +1,6 @@
+{
+  "builtins": ["FLOWINPUT", "FLOWINPUTS"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL FLOWINPUT(-9223372036854775808)\nPRINTVL FLOWINPUTS(0)\nRETURN\n",
+  "output": "0\n0\n"
+}

@@ -1,0 +1,28 @@
+{
+  "builtins": ["INPUT", "INPUTS"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nINPUT 7\nPRINTVL RESULT\nINPUTS \"fallback\"\nPRINTSL RESULTS\nRETURN\n",
+  "inputs": [
+    {
+      "value": "",
+      "expect": {
+        "kind": "integer",
+        "one": false,
+        "canClick": false,
+        "acceptButtons": true,
+        "acceptInput": true
+      }
+    },
+    {
+      "value": "text",
+      "expect": {
+        "kind": "string",
+        "one": false,
+        "canClick": false,
+        "acceptButtons": true,
+        "acceptInput": true
+      }
+    }
+  ],
+  "output": "7\ntext\n"
+}

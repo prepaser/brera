@@ -1,0 +1,6 @@
+{
+  "builtin": "RAND",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL RAND(__INT_MIN__, __INT_MAX__)\nRETURN\n",
+  "fault": "E_BUILTIN_RANGE"
+}

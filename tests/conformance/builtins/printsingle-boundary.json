@@ -1,0 +1,6 @@
+{
+  "builtins": ["PRINTSINGLE", "PRINTSINGLED", "PRINTSINGLEK"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSINGLE\nPRINTSINGLED\nPRINTSINGLEK\nPRINTL after\nRETURN\n",
+  "output": "after\n"
+}

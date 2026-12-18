@@ -1,0 +1,6 @@
+{
+  "builtin": "CSVNICKNAME",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL CSVNICKNAME(404)\nRETURN\n",
+  "fault": "E_CSV_CHARACTER"
+}

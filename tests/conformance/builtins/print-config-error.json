@@ -1,0 +1,6 @@
+{
+  "builtin": "PRINTCPERLINE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTCPERLINE \"INVALID\"\nRETURN\n",
+  "diagnostic": "E_ASSIGN_TARGET"
+}

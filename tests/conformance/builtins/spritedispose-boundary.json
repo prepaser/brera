@@ -1,0 +1,11 @@
+{
+  "builtin": "SPRITEDISPOSE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL SPRITEDISPOSE(\"missing\")\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "spriteDispose",
+    "response": { "type": "integer", "value": 0 }
+  }],
+  "output": "0\n"
+}

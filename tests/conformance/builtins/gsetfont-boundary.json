@@ -1,0 +1,30 @@
+{
+  "builtin": "GSETFONT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GSETFONT(2147483647, \"Brera Mono\", 1)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "created",
+    "arguments": [
+      {
+        "type": "int",
+        "value": 2147483647
+      }
+    ],
+    "response": {
+      "type": "integer",
+      "value": 1
+    }
+  },
+  {
+    "kind": "graphics",
+    "command": "setFont",
+    "arguments": [
+      { "type": "int", "value": 2147483647 },
+      { "type": "string", "value": "Brera Mono" },
+      { "type": "int", "value": 1 }
+    ],
+    "response": { "type": "integer", "value": 0 }
+  }],
+  "output": "0\n"
+}

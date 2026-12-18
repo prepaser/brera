@@ -1,0 +1,6 @@
+{
+  "builtin": "SAVEVAR",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\n#DIM PRIVATE_VALUE\nSAVEVAR \"preset\", \"memo\", PRIVATE_VALUE\nRETURN\n",
+  "diagnostic": "E_SAVEVAR_PRIVATE"
+}

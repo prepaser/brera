@@ -1,0 +1,6 @@
+{
+  "builtin": "SUBSTRINGU",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL SUBSTRINGU(\"A😀한\", 1, 2)\nPRINTSL SUBSTRINGU(\"A😀한\", 3, 1)\nRETURN\n",
+  "output": "😀\n한\n"
+}

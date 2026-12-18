@@ -1,0 +1,36 @@
+{
+  "builtin": "ENUMFILES",
+  "kind": "boundary",
+  "initialVariables": [
+    { "name": "RESULTS", "dimensions": [1] }
+  ],
+  "source": "@SYSTEM_TITLE\nPRINTVL ENUMFILES(\"csv\", \"*.csv\", 1)\nPRINTSL RESULTS:0\nPRINTVL ENUMFILES(\"missing\")\nPRINTVL ENUMFILES(\"../csv\")\nPRINTVL ENUMFILES(\"denied\")\nRETURN\n",
+  "hosts": [
+    { "kind": "directoryExists", "path": "csv", "response": { "type": "integer", "value": 1 } },
+    {
+      "kind": "listFiles",
+      "path": "csv",
+      "recursive": true,
+      "response": {
+        "type": "paths",
+        "found": true,
+        "paths": [
+          "csv/VariableSize.CSV",
+          "csv/Chara/Chara001.csv",
+          "csv/Chara/readme.txt"
+        ]
+      }
+    },
+    {
+      "kind": "directoryExists",
+      "path": "missing",
+      "response": { "type": "integer", "value": 0 }
+    },
+    {
+      "kind": "directoryExists",
+      "path": "denied",
+      "response": { "type": "error", "message": "access denied" }
+    }
+  ],
+  "output": "1\ncsv\\VariableSize.CSV\n-1\n-1\n-1\n"
+}

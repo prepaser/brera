@@ -1,0 +1,6 @@
+{
+  "builtin": "LIMIT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL LIMIT(7, 7, 7)\nPRINTVL LIMIT(5, 10, 0)\nPRINTVL LIMIT(15, 10, 0)\nRETURN\n",
+  "output": "7\n10\n0\n"
+}

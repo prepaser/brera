@@ -1,0 +1,6 @@
+{
+  "builtin": "HTML_TOPLAINTEXT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL HTML_TOPLAINTEXT(\"&unknown;\")\nRETURN\n",
+  "fault": "E_HTML_REFERENCE"
+}

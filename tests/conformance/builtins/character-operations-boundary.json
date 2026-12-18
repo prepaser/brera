@@ -1,0 +1,13 @@
+{
+  "builtins": ["ADDCHARA", "ADDSPCHARA", "ADDDEFCHARA", "ADDVOIDCHARA", "ADDCOPYCHARA", "COPYCHARA", "DELCHARA", "DELALLCHARA", "SWAPCHARA"],
+  "kind": "boundary",
+  "projectConfig": {
+    "spCharacters": true
+  },
+  "characterTemplates": [
+    { "no": 0, "csvNo": 0, "special": false, "values": [] },
+    { "no": 0, "csvNo": 0, "special": true, "values": [] }
+  ],
+  "source": "@SYSTEM_TITLE\nADDDEFCHARA\nADDCHARA 0\nADDSPCHARA 0\nADDVOIDCHARA\nADDCOPYCHARA 3\nCOPYCHARA 0, 0\nSWAPCHARA 1, 1\nDELCHARA 4\nPRINTVL CHARANUM\nDELALLCHARA\nDELALLCHARA\nPRINTVL CHARANUM\nRETURN\n",
+  "output": "4\n0\n"
+}

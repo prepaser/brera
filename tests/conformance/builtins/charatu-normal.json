@@ -1,0 +1,6 @@
+{
+  "builtin": "CHARATU",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL CHARATU(\"A한\", 0)\nPRINTSL CHARATU(\"A한\", 1)\nRETURN\n",
+  "output": "A\n한\n"
+}

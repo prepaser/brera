@@ -1,0 +1,40 @@
+{
+  "builtin": "GDRAWSPRITE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nGDRAWSPRITE 2147483647, \"missing\"\nPRINTVL RESULT\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "graphics",
+      "command": "created",
+      "arguments": [
+        {
+          "type": "int",
+          "value": 2147483647
+        }
+      ],
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    },
+    {
+      "kind": "graphics",
+      "command": "drawSprite",
+      "arguments": [
+        {
+          "type": "int",
+          "value": 2147483647
+        },
+        {
+          "type": "string",
+          "value": "missing"
+        }
+      ],
+      "response": {
+        "type": "integer",
+        "value": 0
+      }
+    }
+  ],
+  "output": "0\n"
+}

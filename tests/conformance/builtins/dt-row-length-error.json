@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_ROW_LENGTH",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL DT_ROW_LENGTH()\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_CELL_SET",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nRESULT = DT_CREATE(\"db\")\nRESULT = DT_COLUMN_ADD(\"db\", \"required\", \"string\", 0)\nRESULT = DT_ROW_ADD(\"db\", \"required\", \"value\")\nPRINTVL DT_CELL_SET(\"db\", 0, \"required\")\nRETURN\n",
+  "fault": "E_DT_NULL"
+}

@@ -1,0 +1,7 @@
+{
+  "builtin": "GGETPEN",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GGETPEN(7)\nRETURN\n",
+  "hosts": [{ "kind": "graphics", "command": "getPen", "response": { "type": "error", "message": "GSETPEN required" } }],
+  "fault": "E_HOST_REQUEST"
+}

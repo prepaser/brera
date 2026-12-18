@@ -1,0 +1,6 @@
+{
+  "builtin": "TOFULL",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL TOFULL(\"ｶﾞ｡｢A｣\")\nPRINTSL TOFULL(\"漢字🙂\")\nRETURN\n",
+  "output": "ガ。「Ａ」\n漢字🙂\n"
+}

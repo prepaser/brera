@@ -1,0 +1,6 @@
+{
+  "builtin": "RESTART",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\n#DIM COUNT\n#DIM DYNAMIC DYNAMIC_COUNT\nCOUNT++\nDYNAMIC_COUNT++\nSIF COUNT < 3\nRESTART\nPRINTFORML {COUNT}/{DYNAMIC_COUNT}\nRETURN\n",
+  "output": "3/3\n"
+}

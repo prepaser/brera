@@ -1,0 +1,6 @@
+{
+  "builtin": "HTML_ESCAPE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL HTML_ESCAPE(\"\")\nPRINTVL HTML_ESCAPE(\"plain\")\nRETURN\n",
+  "output": "\nplain\n"
+}

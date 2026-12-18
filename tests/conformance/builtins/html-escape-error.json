@@ -1,0 +1,6 @@
+{
+  "builtin": "HTML_ESCAPE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL HTML_ESCAPE()\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

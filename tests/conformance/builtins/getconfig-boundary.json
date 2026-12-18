@@ -1,0 +1,13 @@
+{
+  "builtins": ["GETCONFIG", "GETCONFIGS"],
+  "kind": "boundary",
+  "projectConfig": {
+    "backgroundColor": 0,
+    "moneyLabel": "",
+    "moneyFirst": false,
+    "stainDefault": [],
+    "saveDataCount": 0
+  },
+  "source": "@SYSTEM_TITLE\nPRINTVL GETCONFIG(\"BackColor\")\nPRINTVL GETCONFIG(\"MONEYFIRST\")\nPRINTVL GETCONFIG(\"Save data count per page\")\nPRINTFORML [%GETCONFIGS(\"MONEYLABEL\")%]\nPRINTFORML [%GETCONFIGS(\"STAINDEFAULT\")%]\nRETURN\n",
+  "output": "0\n0\n0\n[]\n[]\n"
+}

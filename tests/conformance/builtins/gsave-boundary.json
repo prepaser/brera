@@ -1,0 +1,17 @@
+{
+  "builtin": "GSAVE",
+  "kind": "boundary",
+  "projectConfig": { "useSaveFolder": true },
+  "source": "@SYSTEM_TITLE\nGSAVE 2147483647, 2147483647\nPRINTVL RESULT\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "save",
+    "arguments": [
+      { "type": "int", "value": 2147483647 },
+      { "type": "int", "value": 2147483647 },
+      { "type": "string", "value": "sav/img2147483647.png" }
+    ],
+    "response": { "type": "integer", "value": 0 }
+  }],
+  "output": "0\n"
+}

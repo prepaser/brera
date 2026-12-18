@@ -1,0 +1,38 @@
+{
+  "builtin": "GDRAWSPRITE",
+  "kind": "normal",
+  "source": "#DIM CM, 2, 5, 5\n#DIM SIDE\n@SYSTEM_TITLE\nCM:1:0:0 = 256\nCM:1:1:1 = 256\nCM:1:2:2 = 256\nCM:1:3:3 = 256\nCM:1:4:4 = 256\nPRINTVL GDRAWSPRITE(7, \"face\", 10, 20, 100, 200, CM:TOUCH())\nPRINTVL SIDE\nRETURN\n@TOUCH()\n#FUNCTION\nSIDE++\nRETURNF 1\n",
+  "hosts": [
+    {
+      "kind": "graphics",
+      "command": "created",
+      "arguments": [
+        {
+          "type": "int",
+          "value": 7
+        }
+      ],
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    },
+    {
+      "kind": "spriteCreated",
+      "name": "face",
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    },
+    {
+      "kind": "graphics",
+      "command": "drawSprite",
+      "response": {
+        "type": "integer",
+        "value": 1
+      }
+    }
+  ],
+  "output": "1\n1\n"
+}

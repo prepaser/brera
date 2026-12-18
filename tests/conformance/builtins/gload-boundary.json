@@ -1,0 +1,16 @@
+{
+  "builtin": "GLOAD",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nGLOAD 7, -1\nPRINTVL RESULT\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "load",
+    "arguments": [
+      { "type": "int", "value": 7 },
+      { "type": "int", "value": -1 },
+      { "type": "string", "value": "img-001.png" }
+    ],
+    "response": { "type": "integer", "value": 0 }
+  }],
+  "output": "0\n"
+}

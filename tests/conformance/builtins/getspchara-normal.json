@@ -1,0 +1,39 @@
+{
+  "builtin": "GETSPCHARA",
+  "kind": "normal",
+  "projectConfig": {
+    "moneyLabel": "$",
+    "moneyFirst": true,
+    "loadLabel": "Now Loading...",
+    "drawLineString": "-",
+    "barChar1": "*",
+    "barChar2": ".",
+    "timeupLabel": "Time up",
+    "maxShopItem": 100,
+    "titleMenuString0": "New game",
+    "titleMenuString1": "Load",
+    "comAbleDefault": 1,
+    "expLevels": [0],
+    "palamLevels": [0],
+    "pbandDefault": 4,
+    "relationDefault": 0,
+    "stainDefault": [0],
+    "spCharacters": true
+  },
+  "characterTemplates": [
+    {
+      "no": 12,
+      "csvNo": 12,
+      "special": true,
+      "values": [
+        {
+          "name": "CFLAG",
+          "indices": [0],
+          "value": { "type": "int", "value": 1 }
+        }
+      ]
+    }
+  ],
+  "source": "@SYSTEM_TITLE\nADDSPCHARA 12\nPRINTVL GETSPCHARA(12)\nRETURN\n",
+  "output": "0\n"
+}

@@ -1,0 +1,13 @@
+{
+  "builtin": "SPRITECREATED",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL SPRITECREATED(\"face\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "spriteCreated",
+      "name": "face",
+      "response": { "type": "error", "message": "sprite registry unavailable" }
+    }
+  ],
+  "fault": "E_HOST_REQUEST"
+}

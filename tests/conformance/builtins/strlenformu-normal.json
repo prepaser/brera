@@ -1,0 +1,6 @@
+{
+  "builtin": "STRLENFORMU",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nN = 12\nSTRLENFORMU A{N}😀\nPRINTVL RESULT:0\nRETURN\n",
+  "output": "5\n"
+}

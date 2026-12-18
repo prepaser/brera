@@ -1,0 +1,6 @@
+{
+  "builtins": ["TRYCJUMP", "TRYCJUMPFORM", "TRYCGOTO", "TRYCGOTOFORM"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTRYCJUMP MISSING\nRETURN\n",
+  "diagnostic": "E_TRYCALL_UNCLOSED"
+}

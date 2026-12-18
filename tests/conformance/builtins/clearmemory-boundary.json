@@ -1,0 +1,6 @@
+{
+  "builtin": "CLEARMEMORY",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nCLEARMEMORY\nPRINTVL RESULT\nRETURN\n",
+  "output": "0\n"
+}

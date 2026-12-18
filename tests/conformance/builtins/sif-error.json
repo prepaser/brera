@@ -1,0 +1,6 @@
+{
+  "builtin": "SIF",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSIF 1\n",
+  "diagnostic": "E_SIF_MISSING_BODY"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "ENUMVARWITH",
+  "kind": "boundary",
+  "source": "#DIMS NAMES, 1\n#DIM ALPHA_MARKER_VALUE, 1\n#DIMS TEXT_MARKER_VALUE, 1\n@SYSTEM_TITLE\nPRINTVL ENUMVARWITH(\"_MARKER_\", NAMES)\nPRINTSL NAMES:0\nRETURN\n",
+  "output": "1\nALPHA_MARKER_VALUE\n"
+}

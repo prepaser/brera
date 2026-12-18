@@ -1,0 +1,7 @@
+{
+  "builtin": "GGETBRUSH",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GGETBRUSH(7)\nRETURN\n",
+  "hosts": [{ "kind": "graphics", "command": "getBrush", "response": { "type": "error", "message": "GSETBRUSH required" } }],
+  "fault": "E_HOST_REQUEST"
+}

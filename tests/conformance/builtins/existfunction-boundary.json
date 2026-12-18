@@ -1,0 +1,6 @@
+{
+  "builtin": "EXISTFUNCTION",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL EXISTFUNCTION(\"mixedcase\", 1)\nPRINTVL EXISTFUNCTION(\"missing\")\nRETURN\n@MIXEDCASE\nRETURN\n",
+  "output": "1\n0\n"
+}

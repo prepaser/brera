@@ -1,0 +1,6 @@
+{
+  "builtin": "FIND_VARDATA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL FIND_VARDATA(\"*\", \"extra\")\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

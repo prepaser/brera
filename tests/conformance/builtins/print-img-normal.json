@@ -1,0 +1,6 @@
+{
+  "builtin": "PRINT_IMG",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINT_IMG \"face\"\nRETURN\n",
+  "output": ""
+}

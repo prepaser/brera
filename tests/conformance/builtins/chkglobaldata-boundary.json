@@ -1,0 +1,33 @@
+{
+  "builtin": "CHKGLOBALDATA",
+  "kind": "boundary",
+  "gamebaseVersionDefined": true,
+  "initialVariables": [
+    { "name": "GAMEBASE_GAMECODE", "value": { "type": "int", "value": 42 } },
+    { "name": "GAMEBASE_VERSION", "value": { "type": "int", "value": 1200 } },
+    { "name": "GAMEBASE_ALLOWVERSION", "value": { "type": "int", "value": 1000 } }
+  ],
+  "source": "@SYSTEM_TITLE\nLOCAL = CHKGLOBALDATA(-9223372036854775808)\nPRINTVL LOCAL\nLOCAL = CHKGLOBALDATA(9223372036854775807)\nPRINTVL LOCAL\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "readGlobalData",
+      "path": "global.sav",
+      "response": {
+        "type": "saveData",
+        "document": {
+          "code": 99,
+          "version": 1200,
+          "description": "",
+          "characters": [],
+          "variables": []
+        }
+      }
+    },
+    {
+      "kind": "readGlobalData",
+      "path": "global.sav",
+      "response": { "type": "error", "message": "wrong ESAV file type" }
+    }
+  ],
+  "output": "2\n4\n"
+}

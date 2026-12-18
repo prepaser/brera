@@ -1,0 +1,6 @@
+{
+  "builtin": "ESCAPE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL ESCAPE(\"\")\nRETURN\n",
+  "output": "\n"
+}

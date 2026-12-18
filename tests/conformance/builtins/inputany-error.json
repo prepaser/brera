@@ -1,0 +1,6 @@
+{
+  "builtins": ["INPUTANY"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nINPUTANY 1\nRETURN\n",
+  "diagnostic": "E_INPUTANY_ARGS"
+}

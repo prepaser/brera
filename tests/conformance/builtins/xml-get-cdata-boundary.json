@@ -1,0 +1,6 @@
+{
+  "builtins": ["XML_GET", "XML_GET_BYNAME"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL XML_GET(\"<root><item><![CDATA[a<b]]></item></root>\", \"/root/item\", 1, 2)\nPRINTSL RESULTS:0\nPRINTVL XML_GET(\"<root><item><![CDATA[a<b]]></item></root>\", \"/root/item\", 1, 3)\nPRINTSL RESULTS:0\nRESULT = XML_DOCUMENT(\"named\", \"<root><item><![CDATA[x<y]]></item></root>\")\nPRINTVL XML_GET_BYNAME(\"named\", \"/root/item\", 1, 3)\nPRINTSL RESULTS:0\nRETURN\n",
+  "output": "1\n<![CDATA[a<b]]>\n1\n<item><![CDATA[a<b]]></item>\n1\n<item><![CDATA[x<y]]></item>\n"
+}

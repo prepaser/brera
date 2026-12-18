@@ -1,0 +1,6 @@
+{
+  "builtin": "HTML_PRINT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nHTML_PRINT \"<nobr><div width='100' height='20'><button value='3' pos='12'>B</button></div></nobr>\"\nRETURN\n",
+  "fault": "E_HTML_ATTRIBUTE"
+}

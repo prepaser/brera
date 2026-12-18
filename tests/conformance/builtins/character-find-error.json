@@ -1,0 +1,9 @@
+{
+  "builtins": [
+    "FINDCHARA",
+    "FINDLASTCHARA"
+  ],
+  "kind": "error",
+  "source": "#DIM A, 2\n@SYSTEM_TITLE\nPRINTVL FINDCHARA(A, 0)\nPRINTVL FINDLASTCHARA(A, 0)\nRETURN\n",
+  "diagnostic": "E_CHARACTER_FIND_TYPE"
+}

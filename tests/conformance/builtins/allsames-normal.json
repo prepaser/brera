@@ -1,0 +1,6 @@
+{
+  "builtin": "ALLSAMES",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL ALLSAMES(7, 7, 7)\nRETURN\n",
+  "output": "1\n"
+}

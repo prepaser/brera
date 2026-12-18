@@ -1,0 +1,6 @@
+{
+  "builtins": ["PRINTSINGLEV", "PRINTSINGLEVD", "PRINTSINGLEVK"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSINGLEV 1,,2\nRETURN\n",
+  "diagnostic": "E_EXPR_VALUE"
+}

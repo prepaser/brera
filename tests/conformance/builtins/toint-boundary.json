@@ -1,0 +1,6 @@
+{
+  "builtin": "TOINT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL TOINT(\" 1\")\nPRINTVL TOINT(\"１２３\")\nPRINTVL TOINT(\"\")\nRETURN\n",
+  "output": "0\n0\n0\n"
+}

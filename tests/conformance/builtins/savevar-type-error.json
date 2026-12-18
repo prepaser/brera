@@ -1,0 +1,6 @@
+{
+  "builtin": "SAVEVAR",
+  "kind": "error",
+  "source": "#DIM MONEY\n@SYSTEM_TITLE\nSAVEVAR 1, \"memo\", MONEY\nRETURN\n",
+  "diagnostic": "E_FAULT_ARGUMENT_TYPE"
+}

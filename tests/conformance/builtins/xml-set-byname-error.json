@@ -1,0 +1,6 @@
+{
+  "builtin": "XML_SET_BYNAME",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nRESULT = XML_DOCUMENT(\"named\", \"<root />\")\nPRINTVL XML_SET_BYNAME(\"named\", \"//*[\", \"x\")\nRETURN\n",
+  "fault": "E_XML_XPATH"
+}

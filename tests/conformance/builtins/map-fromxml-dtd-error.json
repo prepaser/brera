@@ -1,0 +1,7 @@
+{
+  "builtin": "MAP_FROMXML",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nRESULT = MAP_CREATE(\"map\")\nPRINTVL MAP_FROMXML(\"map\", \"<!DOCTYPE map [<!ENTITY x 'value'>]><map><p><k>&x;</k><v>v</v></p></map>\")\nRETURN\n",
+  "approximations": [{ "builtin": "MAP_FROMXML", "reason": "secure-xml-no-dtd", "count": 1 }],
+  "fault": "E_MAP_XML_DTD"
+}

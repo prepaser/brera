@@ -1,0 +1,6 @@
+{
+  "builtin": "LOG",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL LOG(1)\nRETURN\n",
+  "output": "0\n"
+}

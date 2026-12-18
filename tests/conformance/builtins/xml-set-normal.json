@@ -1,0 +1,6 @@
+{
+  "builtins": ["XML_SET", "XML_SET_BYNAME"],
+  "kind": "normal",
+  "source": "#DIMS XML = \"<root><item id='1'>old</item></root>\"\n@SYSTEM_TITLE\nPRINTVL XML_SET(XML, \"/root/item/@id\", \"2\")\nPRINTSL XML\nPRINTVL XML_SET(XML, \"/root/item\", \"new\", 0, 1)\nPRINTSL XML\nPRINTVL XML_SET(XML, \"/root/item\", \"a<child />b\", 0, 2)\nPRINTSL XML\nRESULT = XML_DOCUMENT(7, \"<root><item>old</item></root>\")\nPRINTVL XML_SET(7, \"/root/item\", \"stored\", 0, 1)\nPRINTSL XML_TOSTR(7)\nRESULT = XML_DOCUMENT(\"named\", \"<root><item>old</item></root>\")\nPRINTVL XML_SET_BYNAME(\"named\", \"/root/item\", \"named\", 0, 1)\nPRINTSL XML_TOSTR(\"named\")\nRETURN\n",
+  "output": "1\n<root><item id=\"2\">old</item></root>\n1\n<root><item id=\"2\">new</item></root>\n1\n<root><item id=\"2\">a<child />b</item></root>\n1\n<root><item>stored</item></root>\n1\n<root><item>named</item></root>\n"
+}

@@ -1,0 +1,73 @@
+[
+  {
+    "name": "exponent-above-f64-precision",
+    "text": "[9007199254740993e0] exact",
+    "parts": [{ "text": "[9007199254740993e0] exact", "input": "9007199254740993" }]
+  },
+  {
+    "name": "positive-i64-boundary-exponent",
+    "text": "[9223372036854775806e0] exact",
+    "parts": [{ "text": "[9223372036854775806e0] exact", "input": "9223372036854775806" }]
+  },
+  {
+    "name": "negative-i64-boundary-exponent",
+    "text": "[-9223372036854775807e0] exact",
+    "parts": [{ "text": "[-9223372036854775807e0] exact", "input": "-9223372036854775807" }]
+  },
+  {
+    "name": "minimum-i64-binary-exponent",
+    "text": "[-1p63] exact",
+    "parts": [{ "text": "[-1p63] exact", "input": "-9223372036854775808" }]
+  },
+  {
+    "name": "binary-exponent-overflow",
+    "text": "[1p63] overflow",
+    "parts": [{ "text": "[1p63] overflow" }]
+  },
+  {
+    "name": "zero-large-exponent",
+    "text": "[0e63] zero",
+    "parts": [{ "text": "[0e63] zero", "input": "0" }]
+  },
+  {
+    "name": "exponent-limit",
+    "text": "[0e64] invalid",
+    "parts": [{ "text": "[0e64] invalid" }]
+  },
+  {
+    "name": "binary-exponent-invalid-digit",
+    "text": "[0b1e02] invalid",
+    "parts": [{ "text": "[0b1e02] invalid" }]
+  },
+  {
+    "name": "next-line-inside-numeric-brackets",
+    "text": "[\u00851\u0085] one",
+    "parts": [{ "text": "[\u00851\u0085] one", "input": "1" }]
+  },
+  {
+    "name": "byte-order-mark-inside-brackets-is-not-padding",
+    "text": "[\ufeff1] one",
+    "parts": [{ "text": "[\ufeff1] one" }]
+  },
+  {
+    "name": "nonbreaking-padding",
+    "text": "[\u00a01\u202f] one",
+    "parts": [{ "text": "[\u00a01\u202f] one", "input": "1" }]
+  },
+  {
+    "name": "next-line",
+    "text": "A[1]B\u0085\u0085[2]C",
+    "parts": [
+      { "text": "A[1]B", "input": "1" },
+      { "text": "\u0085\u0085[2]C", "input": "2" }
+    ]
+  },
+  {
+    "name": "byte-order-mark-is-not-whitespace",
+    "text": "A[1]\uFEFF\uFEFFB[2]C",
+    "parts": [
+      { "text": "A[1]\uFEFF\uFEFFB", "input": "1" },
+      { "text": "[2]C", "input": "2" }
+    ]
+  }
+]

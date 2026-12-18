@@ -1,0 +1,6 @@
+{
+  "builtin": "REGEXPMATCH",
+  "kind": "normal",
+  "source": "#DIM COUNT\n#DIM GROUPS\n#DIMS MATCHES, 10\n@SYSTEM_TITLE\nCOUNT = REGEXPMATCH(\"ab12 cd34\", \"([a-z]+)([0-9]+)\", 1)\nPRINTVL COUNT\nPRINTVL RESULT:1\nPRINTFORML [{RESULTS:0}][{RESULTS:1}][{RESULTS:2}][{RESULTS:3}][{RESULTS:4}][{RESULTS:5}]\nCOUNT = REGEXPMATCH(\"ab12 cd34\", \"([a-z]+)([0-9]+)\", GROUPS, MATCHES)\nPRINTVL COUNT\nPRINTVL GROUPS\nPRINTFORML [{MATCHES:0}][{MATCHES:1}][{MATCHES:2}][{MATCHES:3}][{MATCHES:4}][{MATCHES:5}]\nRETURN\n",
+  "output": "2\n3\n[ab12][ab][12][cd34][cd][34]\n2\n3\n[ab12][ab][12][cd34][cd][34]\n"
+}

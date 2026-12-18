@@ -1,0 +1,15 @@
+{
+  "builtin": "HTML_POPPRINTINGSTR",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL HTML_POPPRINTINGSTR()\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "htmlPopPrinting",
+      "response": {
+        "type": "text",
+        "value": "<font color='#FF0000'><b>pending</b></font>"
+      }
+    }
+  ],
+  "output": "<font color='#FF0000'><b>pending</b></font>\n"
+}

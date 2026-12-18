@@ -1,0 +1,9 @@
+{
+  "builtin": "STRLENS",
+  "kind": "boundary",
+  "projectConfig": {
+    "eastAsianLanguage": "JAPANESE"
+  },
+  "source": "@SYSTEM_TITLE\nPRINTVL STRLENS(\"\")\nPRINTVL STRLENS(\"Aあｱ\")\nPRINTVL STRLENS(\"😀\")\nRETURN\n",
+  "output": "0\n4\n2\n"
+}

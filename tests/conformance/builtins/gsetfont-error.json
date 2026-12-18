@@ -1,0 +1,6 @@
+{
+  "builtin": "GSETFONT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GSETFONT(7, \"Brera Mono\")\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

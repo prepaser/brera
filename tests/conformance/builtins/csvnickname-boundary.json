@@ -1,0 +1,9 @@
+{
+  "builtin": "CSVNICKNAME",
+  "kind": "boundary",
+  "characterTemplates": [
+    { "no": 404, "csvNo": 404, "special": false, "values": [] }
+  ],
+  "source": "@SYSTEM_TITLE\nPRINTSL \"[\" + CSVNICKNAME(404) + \"]\"\nRETURN\n",
+  "output": "[]\n"
+}

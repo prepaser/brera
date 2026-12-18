@@ -1,0 +1,1 @@
+{"builtin":"CBGREMOVEBMAP","kind":"error","source":"@SYSTEM_TITLE\nPRINTVL CBGREMOVEBMAP()\nRETURN\n","hosts":[{"kind":"graphics","command":"cbgRemoveButtonMap","response":{"type":"error","message":"host failed"}}],"fault":"E_HOST_REQUEST"}

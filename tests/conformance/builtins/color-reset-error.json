@@ -1,0 +1,7 @@
+{
+  "builtins": ["RESETCOLOR", "RESETBGCOLOR"],
+  "kind": "error",
+  "projectConfig": { "runtimeValues": { "SystemAllowFullSpace": { "type": "int", "value": 0 } } },
+  "source": "@SYSTEM_TITLE\nRESETCOLOR　\nRESETBGCOLOR　\nRETURN\n",
+  "diagnostic": "E_FULLWIDTH_SPACE"
+}

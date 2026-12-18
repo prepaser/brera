@@ -1,0 +1,6 @@
+{
+  "builtin": "TOOLTIP_CUSTOM",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTOOLTIP_CUSTOM \"x\"\nRETURN\n",
+  "diagnostic": "E_TOOLTIP_TYPE"
+}

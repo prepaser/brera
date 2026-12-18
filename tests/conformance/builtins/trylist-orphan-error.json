@@ -1,0 +1,6 @@
+{
+  "builtins": ["FUNC", "ENDFUNC"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nFUNC MISSING\nENDFUNC\nRETURN\n",
+  "diagnostic": "E_TRYLIST_ORPHAN"
+}

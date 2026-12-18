@@ -1,0 +1,6 @@
+{
+  "builtin": "ASYNCMEM",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL ASYNCMEM(-1)\nRETURN\n",
+  "fault": "E_ASYNCMEM_SIZE"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "XML_REMOVEATTRIBUTE",
+  "kind": "error",
+  "source": "#DIMS XML = \"<root id='1' />\"\n@SYSTEM_TITLE\nPRINTVL XML_REMOVEATTRIBUTE(XML, \"//*[\")\nRETURN\n",
+  "fault": "E_XML_XPATH"
+}

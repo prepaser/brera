@@ -1,0 +1,6 @@
+{
+  "builtin": "POWER",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL POWER(2, 10)\nRETURN\n",
+  "output": "1024\n"
+}

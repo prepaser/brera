@@ -1,0 +1,6 @@
+{
+  "builtin": "VARS",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nCALL RECURSE, 1\nRETURN\n@RECURSE(N)\nVARS MESSAGE = \"declared\"\nPRINTSL MESSAGE\nIF N\nMESSAGE = \"caller\"\nCALL RECURSE, 0\nPRINTS \"[\"\nPRINTS MESSAGE\nPRINTSL \"]\"\nENDIF\nRETURN\n",
+  "output": "declared\ndeclared\n[]\n"
+}

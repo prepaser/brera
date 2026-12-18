@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_NOCASE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL DT_NOCASE(\"db\", \"yes\")\nRETURN\n",
+  "diagnostic": "E_BUILTIN_TYPE"
+}

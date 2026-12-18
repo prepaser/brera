@@ -1,0 +1,6 @@
+{
+  "builtin": "XML_GET",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL XML_GET(\"<root />\", \"count(/root)\")\nRETURN\n",
+  "fault": "E_XML_XPATH_NODESET"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "GETDOINGFUNCTION",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL GETDOINGFUNCTION()\nRETURN\n",
+  "output": "SYSTEM_TITLE\n"
+}

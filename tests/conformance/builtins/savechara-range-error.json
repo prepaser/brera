@@ -1,0 +1,6 @@
+{
+  "builtin": "SAVECHARA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nSAVECHARA \"bad\", \"range\", 1\nRETURN\n",
+  "fault": "E_CHARACTER_RANGE"
+}

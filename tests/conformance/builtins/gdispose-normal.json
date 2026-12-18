@@ -1,0 +1,12 @@
+{
+  "builtin": "GDISPOSE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL GDISPOSE(7)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "dispose",
+    "arguments": [{ "type": "int", "value": 7 }],
+    "response": { "type": "integer", "value": 1 }
+  }],
+  "output": "1\n"
+}

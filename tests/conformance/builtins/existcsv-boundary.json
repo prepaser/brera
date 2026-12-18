@@ -1,0 +1,6 @@
+{
+  "builtin": "EXISTCSV",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL EXISTCSV(-1)\nPRINTVL EXISTCSV(9223372036854775807)\nRETURN\n",
+  "output": "0\n0\n"
+}

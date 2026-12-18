@@ -1,0 +1,6 @@
+{
+  "builtin": "XML_SET",
+  "kind": "error",
+  "source": "#DIMS CONST XMLS, 2 = \"<root />\", \"<other />\"\n@SYSTEM_TITLE\nPRINTVL XML_SET(XMLS:0, \"/root\", \"x\")\nRETURN\n",
+  "diagnostic": "E_XML_SET_SOURCE"
+}

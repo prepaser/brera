@@ -1,0 +1,6 @@
+{
+  "builtin": "REGEXPMATCH",
+  "kind": "boundary",
+  "source": "#DIM COUNT\n#DIM GROUPS\n#DIMS SMALL, 2\n@SYSTEM_TITLE\nRESULT:1 = 9\nRESULTS:0 = \"stale\"\nCOUNT = REGEXPMATCH(\"abc\", \"z+\", 1)\nPRINTVL COUNT\nPRINTVL RESULT:1\nPRINTSL RESULTS:0\nRESULT:1 = 7\nCOUNT = REGEXPMATCH(\"aa\", \"(a)\", 0)\nPRINTVL COUNT\nPRINTVL RESULT:1\nSMALL:0 = \"old0\"\nSMALL:1 = \"old1\"\nCOUNT = REGEXPMATCH(\"aa\", \"(a)\", GROUPS, SMALL)\nPRINTVL COUNT\nPRINTVL GROUPS\nPRINTFORML [{SMALL:0}][{SMALL:1}]\nRETURN\n",
+  "output": "0\n1\nstale\n2\n7\n2\n2\n[a][a]\n"
+}

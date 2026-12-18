@@ -1,0 +1,6 @@
+{
+  "builtin": "ARRAYCOPY",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\n#DIM SOURCE, 2, 2\n#DIM DESTINATION, 4\nARRAYCOPY \"SOURCE\", \"DESTINATION\"\nRETURN\n",
+  "fault": "E_ARRAYCOPY_TYPE"
+}

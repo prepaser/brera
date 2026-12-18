@@ -1,0 +1,7 @@
+{
+  "builtins": ["PRINTSINGLEFORMS", "PRINTSINGLEFORMSK", "PRINTSINGLEFORMSD"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSINGLEFORMSKD \"invalid\"\nRETURN\n",
+  "diagnosticStatement": "PRINTSINGLEFORMSKD \"invalid\"",
+  "diagnostic": "E_UNKNOWN_COMMAND"
+}

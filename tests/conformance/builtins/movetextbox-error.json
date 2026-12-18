@@ -1,0 +1,6 @@
+{
+  "builtin": "MOVETEXTBOX",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL MOVETEXTBOX(1, 2)\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

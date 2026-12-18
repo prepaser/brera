@@ -1,0 +1,6 @@
+{
+  "builtin": "POWER",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPOWER X, -2, 3\nPRINTVL X\nRETURN\n",
+  "output": "-8\n"
+}

@@ -1,0 +1,12 @@
+{
+  "builtin": "HTML_POPPRINTINGSTR",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL HTML_POPPRINTINGSTR()\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "htmlPopPrinting",
+      "response": { "type": "text", "value": "" }
+    }
+  ],
+  "output": "\n"
+}

@@ -1,0 +1,17 @@
+{
+  "builtin": "GETTIME",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nGETTIME\nPRINTVL RESULT\nPRINTSL RESULTS\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "clock",
+      "response": {
+        "type": "clock",
+        "packed": 20090328130523678,
+        "text": "2009/03/28 13:05:23",
+        "milliseconds": 63373899923678
+      }
+    }
+  ],
+  "output": "20090328130523678\n2009/03/28 13:05:23\n"
+}

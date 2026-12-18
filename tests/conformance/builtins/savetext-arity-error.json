@@ -1,0 +1,6 @@
+{
+  "builtin": "SAVETEXT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL SAVETEXT(\"missing path\")\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

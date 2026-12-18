@@ -1,0 +1,49 @@
+{
+  "builtin": "GDRAWGWITHMASK",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GDRAWGWITHMASK(1, 2, 3, -1, 0)\nRETURN\n",
+  "hosts": [{
+  "kind": "graphics",
+  "command": "created",
+  "arguments": [
+    {
+      "type": "int",
+      "value": 1
+    }
+  ],
+  "response": {
+    "type": "integer",
+    "value": 1
+  }
+},
+  {
+  "kind": "graphics",
+  "command": "created",
+  "arguments": [
+    {
+      "type": "int",
+      "value": 2
+    }
+  ],
+  "response": {
+    "type": "integer",
+    "value": 1
+  }
+},
+  {
+  "kind": "graphics",
+  "command": "created",
+  "arguments": [
+    {
+      "type": "int",
+      "value": 3
+    }
+  ],
+  "response": {
+    "type": "integer",
+    "value": 1
+  }
+},
+  { "kind": "graphics", "command": "drawGraphicsMasked", "response": { "type": "integer", "value": 0 } }],
+  "output": "0\n"
+}

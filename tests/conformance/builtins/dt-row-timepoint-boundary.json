@@ -1,0 +1,12 @@
+{
+  "builtin": "DT_ROW_ADD",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nRESULT = DT_CREATE(\"db\")\nPRINTVL DT_ROW_ADD(\"db\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "timePoint",
+      "response": { "type": "integer", "value": 9007199254740991 }
+    }
+  ],
+  "output": "9007199254740991\n"
+}

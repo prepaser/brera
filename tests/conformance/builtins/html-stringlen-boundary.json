@@ -1,0 +1,19 @@
+{
+  "builtin": "HTML_STRINGLEN",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL HTML_STRINGLEN(\"\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "htmlLayout",
+      "html": "",
+      "operation": "length",
+      "argument": 0,
+      "response": {
+        "type": "htmlLayout",
+        "integer": 0,
+        "strings": []
+      }
+    }
+  ],
+  "output": "0\n"
+}

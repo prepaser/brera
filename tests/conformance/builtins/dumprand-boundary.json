@@ -1,0 +1,6 @@
+{
+  "builtin": "DUMPRAND",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nRANDOMIZE 1\nDUMPRAND\nPRINTVL RANDDATA:624\nRETURN\n",
+  "output": "624\n"
+}

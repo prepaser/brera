@@ -1,0 +1,6 @@
+{
+  "builtin": "EXISTMETH",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL EXISTMETH()\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

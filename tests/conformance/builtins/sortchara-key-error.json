@@ -1,0 +1,6 @@
+{
+  "builtin": "SORTCHARA",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nSORTCHARA LOCAL\nRETURN\n",
+  "diagnostic": "E_SORTCHARA_KEY"
+}

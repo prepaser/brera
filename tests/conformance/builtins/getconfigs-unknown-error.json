@@ -1,0 +1,6 @@
+{
+  "builtin": "GETCONFIGS",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL GETCONFIGS(\"Not a real config key\")\nRETURN\n",
+  "fault": "E_CONFIG_UNKNOWN"
+}

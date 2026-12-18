@@ -1,0 +1,9 @@
+{
+  "builtin": "STRLENS",
+  "kind": "normal",
+  "projectConfig": {
+    "eastAsianLanguage": "KOREAN"
+  },
+  "source": "@SYSTEM_TITLE\nPRINTVL STRLENS(\"A한글\")\nRETURN\n",
+  "output": "5\n"
+}

@@ -1,0 +1,29 @@
+{
+  "builtins": ["CLEARTEXTBOX", "GETTEXTBOX", "SETTEXTBOX"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL SETTEXTBOX(\"draft\")\nPRINTSL GETTEXTBOX()\nSETTEXTBOX \"second\"\nPRINTVL RESULT\nCLEARTEXTBOX\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "textBox",
+      "command": "set",
+      "text": "draft",
+      "response": { "type": "integer", "value": 1 }
+    },
+    {
+      "kind": "textBox",
+      "command": "get",
+      "response": { "type": "text", "value": "draft" }
+    },
+    {
+      "kind": "textBox",
+      "command": "set",
+      "text": "second",
+      "response": { "type": "integer", "value": 1 }
+    },
+    {
+      "kind": "textBox",
+      "command": "clear"
+    }
+  ],
+  "output": "1\ndraft\n1\n"
+}

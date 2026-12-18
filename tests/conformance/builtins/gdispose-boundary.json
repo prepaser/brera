@@ -1,0 +1,7 @@
+{
+  "builtin": "GDISPOSE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL GDISPOSE(0)\nRETURN\n",
+  "hosts": [{ "kind": "graphics", "command": "dispose", "response": { "type": "integer", "value": 0 } }],
+  "output": "0\n"
+}

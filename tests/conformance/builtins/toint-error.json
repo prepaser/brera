@@ -1,0 +1,6 @@
+{
+  "builtin": "TOINT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL TOINT(\"9223372036854775808\")\nRETURN\n",
+  "fault": "E_INTEGER_RANGE"
+}

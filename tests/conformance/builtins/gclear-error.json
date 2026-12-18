@@ -1,0 +1,21 @@
+{
+  "builtin": "GCLEAR",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL GCLEAR(7, -1)\nRETURN\n",
+  "hosts": [{
+  "kind": "graphics",
+  "command": "created",
+  "arguments": [
+    {
+      "type": "int",
+      "value": 7
+    }
+  ],
+  "response": {
+    "type": "integer",
+    "value": 1
+  }
+},
+  { "kind": "graphics", "command": "clear", "response": { "type": "error", "message": "ARGB color out of range" } }],
+  "fault": "E_HOST_REQUEST"
+}

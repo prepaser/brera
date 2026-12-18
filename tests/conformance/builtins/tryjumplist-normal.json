@@ -1,0 +1,6 @@
+{
+  "builtins": ["TRYJUMPLIST", "FUNC", "ENDFUNC"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nCALL NESTED\nPRINTL returned\nRETURN\n@NESTED\nTRYJUMPLIST\nFUNC MISSING\nFUNC TARGET, 8\nFUNC WRONG\nENDFUNC\nPRINTL unreachable\nRETURN\n@TARGET(ARG:0)\nPRINTFORML target={ARG:0}\nRETURN\n@WRONG\nPRINTL wrong\nRETURN\n",
+  "output": "target=8\nreturned\n"
+}

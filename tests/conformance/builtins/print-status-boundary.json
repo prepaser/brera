@@ -1,0 +1,14 @@
+{
+  "builtins": [
+    "PRINT_ABL",
+    "PRINT_TALENT",
+    "PRINT_MARK",
+    "PRINT_EXP",
+    "PRINT_PALAM",
+    "PRINT_ITEM",
+    "PRINT_SHOPITEM"
+  ],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nPRINT_ABL 0\nPRINT_TALENT 0\nPRINT_MARK 0\nPRINT_EXP 0\nPRINT_PALAM 0\nPRINT_ITEM\nPRINT_SHOPITEM\nRETURN\n",
+  "output": "\n\n\n\n所持アイテム：なし\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtins": ["ASYNCWAIT", "ASYNCWAITS"],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL ASYNCWAIT(1, -1)\nPRINTSL ASYNCWAITS(1, -1)\nRETURN\n",
+  "fault": "E_ASYNC_TIMEOUT"
+}

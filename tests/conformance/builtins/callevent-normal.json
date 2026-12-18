@@ -1,0 +1,6 @@
+{
+  "builtin": "CALLEVENT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nCALLEVENT EVENTCOM\nPRINTL done\nRETURN\n@EVENTCOM\n#LATER\nPRINTL later\nRETURN\n@EVENTCOM\n#PRI\nPRINTL priority\nRETURN\n",
+  "output": "priority\nlater\ndone\n"
+}

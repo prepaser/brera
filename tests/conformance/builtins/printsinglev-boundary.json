@@ -1,0 +1,12 @@
+{
+  "builtins": [
+    "PRINTSINGLEV"
+  ],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSINGLEV\nPRINTL after\nRETURN\n",
+  "output": "after\n",
+  "relatedBuiltins": [
+    "PRINTSINGLEVD",
+    "PRINTSINGLEVK"
+  ]
+}

@@ -1,0 +1,2 @@
+export const MAX_RESOURCE_DIRECTORIES = 256;
+export const MAX_RESOURCE_FILES = 4096;

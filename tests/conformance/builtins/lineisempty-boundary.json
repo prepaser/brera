@@ -1,0 +1,6 @@
+{
+  "builtin": "LINEISEMPTY",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINT text\nPRINTVL LINEISEMPTY()\nPRINTVL LINEISEMPTY()\nRETURN\n",
+  "output": "text0\n1\n"
+}

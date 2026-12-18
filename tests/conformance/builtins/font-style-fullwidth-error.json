@@ -1,0 +1,7 @@
+{
+  "builtins": ["FONTBOLD", "FONTITALIC", "FONTREGULAR"],
+  "kind": "error",
+  "projectConfig": { "runtimeValues": { "SystemAllowFullSpace": { "type": "int", "value": 0 } } },
+  "source": "@SYSTEM_TITLE\nFONTBOLD　\nFONTITALIC　\nFONTREGULAR　\nRETURN\n",
+  "diagnostic": "E_FULLWIDTH_SPACE"
+}

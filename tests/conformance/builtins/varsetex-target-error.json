@@ -1,0 +1,6 @@
+{
+  "builtin": "VARSETEX",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL VARSETEX(\"MISSING\", 1)\nRETURN\n",
+  "fault": "E_DYNAMIC_VARIABLE"
+}

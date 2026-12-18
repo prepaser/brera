@@ -1,0 +1,8 @@
+{
+  "builtins": [
+    "SETVAR"
+  ],
+  "kind": "error",
+  "source": "#DIM A, 1\n@SYSTEM_TITLE\nPRINTVL SETVAR(\"A\", \"wrong\")\nRETURN\n",
+  "fault": "E_SETVAR_TYPE"
+}

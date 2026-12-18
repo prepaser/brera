@@ -1,0 +1,9 @@
+{
+  "builtin": "STRLENFORM",
+  "kind": "normal",
+  "projectConfig": {
+    "eastAsianLanguage": "KOREAN"
+  },
+  "source": "@SYSTEM_TITLE\nN = 12\nSTRLENFORM A{N}한\nPRINTVL RESULT:0\nRETURN\n",
+  "output": "5\n"
+}

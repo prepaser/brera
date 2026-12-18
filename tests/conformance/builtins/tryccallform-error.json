@@ -1,0 +1,8 @@
+{
+  "builtins": [
+    "TRYCCALLFORM"
+  ],
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nTRYCCALLFORM MISSING_{0}\nPRINTL wrong\nRETURN\n",
+  "diagnostic": "E_TRYCALL_UNCLOSED"
+}

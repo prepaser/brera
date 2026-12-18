@@ -1,0 +1,13 @@
+{
+  "builtin": "GETDISPLAYLINE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL GETDISPLAYLINE(0)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "displayLine",
+      "index": 0,
+      "response": { "type": "error", "message": "console unavailable" }
+    }
+  ],
+  "fault": "E_HOST_REQUEST"
+}

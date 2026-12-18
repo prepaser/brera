@@ -1,0 +1,36 @@
+{
+  "builtin": "LOADGAME",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nBEGIN FIRST\n@EVENTFIRST\nLOADGAME\nPRINTL resumed\nRETURN\n",
+  "projectConfig": {
+    "saveDataCount": 1
+  },
+  "hosts": [
+    {
+      "kind": "readSaveHeader",
+      "path": "save00.sav",
+      "response": {
+        "type": "saveData",
+        "document": null
+      }
+    },
+    {
+      "kind": "readSaveHeader",
+      "path": "save99.sav",
+      "response": {
+        "type": "saveData",
+        "document": null
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "value": 0
+    },
+    {
+      "value": 100
+    }
+  ],
+  "includeButtonLabels": true,
+  "output": "何番をロードしますか？\n[ 0] データがありません\n[99] データがありません\n[100] 戻る\nデータがありません\n何番をロードしますか？\n[ 0] データがありません\n[99] データがありません\n[100] 戻る\nresumed\n"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "CMATCH",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nADDVOIDCHARA\nPRINTVL CMATCH(CFLAG:0, 0, 1, 1)\nRETURN\n",
+  "fault": "E_ARRAY_COUNT_RANGE"
+}

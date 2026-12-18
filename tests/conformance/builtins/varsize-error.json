@@ -1,0 +1,6 @@
+{
+  "builtin": "VARSIZE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL VARSIZE(\"MISSING\")\nRETURN\n",
+  "fault": "E_VARSIZE_VARIABLE"
+}

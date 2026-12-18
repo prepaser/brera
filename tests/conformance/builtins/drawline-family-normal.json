@@ -1,0 +1,11 @@
+{
+  "builtins": ["DRAWLINE", "CUSTOMDRAWLINE", "DRAWLINEFORM"],
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nDRAWLINE\nCUSTOMDRAWLINE *\nLOCAL = 7\nDRAWLINEFORM value={LOCAL}\nRETURN\n",
+  "controlOps": [
+    { "op": "rule", "pattern": "-" },
+    { "op": "rule", "pattern": "*" },
+    { "op": "rule", "pattern": "value=7" }
+  ],
+  "output": ""
+}

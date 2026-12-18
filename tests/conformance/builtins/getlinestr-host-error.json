@@ -1,0 +1,13 @@
+{
+  "builtin": "GETLINESTR",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL GETLINESTR(\"-\")\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "lineString",
+      "pattern": "-",
+      "response": { "type": "error", "message": "console metrics unavailable" }
+    }
+  ],
+  "fault": "E_HOST_REQUEST"
+}

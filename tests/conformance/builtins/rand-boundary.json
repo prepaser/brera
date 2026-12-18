@@ -1,0 +1,6 @@
+{
+  "builtin": "RAND",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nRANDOMIZE 1\nPRINTVL RAND(1)\nPRINTVL RAND(-10, -9)\nRETURN\n",
+  "output": "0\n-10\n"
+}

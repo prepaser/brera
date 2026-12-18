@@ -1,0 +1,34 @@
+{
+  "builtin": "INPUTMOUSEKEY",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nINPUTMOUSEKEY 5000\nPRINTFORML {RESULT:0}|{RESULT:1}|{RESULT:2}|{RESULT:3}|{RESULT:4}|{RESULT:5}|{RESULTS}\nINPUTMOUSEKEY 0\nPRINTFORML {RESULT:0}|{RESULT:1}|{RESULT:2}|{RESULT:3}|{RESULT:4}|{RESULT:5}\nRETURN\n",
+  "inputs": [
+    {
+      "expect": {
+        "kind": "primitiveMouseKey",
+        "timeoutMs": 5000,
+        "canClick": false,
+        "acceptButtons": false,
+        "acceptInput": false
+      },
+      "action": "primitive",
+      "eventType": 1,
+      "value": 1048576,
+      "x": 17,
+      "y": -23,
+      "mapColor": -1,
+      "buttonText": "string choice"
+    },
+    {
+      "expect": {
+        "kind": "primitiveMouseKey",
+        "timeoutMs": null
+      },
+      "action": "primitive",
+      "eventType": 3,
+      "value": 65,
+      "x": 196673
+    }
+  ],
+  "output": "1|1048576|17|-23|-1|0|string choice\n3|65|196673|0|0|0\n"
+}

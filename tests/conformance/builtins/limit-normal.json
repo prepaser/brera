@@ -1,0 +1,6 @@
+{
+  "builtin": "LIMIT",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL LIMIT(10, 0, 5)\nRETURN\n",
+  "output": "5\n"
+}

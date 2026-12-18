@@ -1,0 +1,22 @@
+{
+  "builtins": [
+    "PRINTFORMSL"
+  ],
+  "kind": "error",
+  "source": "#DIMS TEMPLATE = \"broken={1\"\n@SYSTEM_TITLE\nPRINTFORMSL TEMPLATE\nRETURN\n",
+  "fault": "E_STRFORM_SYNTAX",
+  "relatedBuiltins": [
+    "PRINTFORMS",
+    "PRINTFORMSD",
+    "PRINTFORMSDL",
+    "PRINTFORMSDW",
+    "PRINTFORMSK",
+    "PRINTFORMSKL",
+    "PRINTFORMSKW",
+    "PRINTFORMSN",
+    "PRINTFORMSW",
+    "PRINTSINGLEFORMS",
+    "PRINTSINGLEFORMSD",
+    "PRINTSINGLEFORMSK"
+  ]
+}

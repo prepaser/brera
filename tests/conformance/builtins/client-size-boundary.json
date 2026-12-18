@@ -1,0 +1,18 @@
+{
+  "builtins": ["CLIENTWIDTH", "CLIENTHEIGHT"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL CLIENTWIDTH()\nPRINTVL CLIENTHEIGHT()\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "clientSize",
+      "dimension": "width",
+      "response": { "type": "integer", "value": 0 }
+    },
+    {
+      "kind": "clientSize",
+      "dimension": "height",
+      "response": { "type": "integer", "value": 0 }
+    }
+  ],
+  "output": "0\n0\n"
+}

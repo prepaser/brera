@@ -1,0 +1,6 @@
+{
+  "builtin": "CUPCHECK",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nCUPCHECK \"bad\"\nRETURN\n",
+  "diagnostic": "E_CUPCHECK_TYPE"
+}

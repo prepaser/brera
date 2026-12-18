@@ -1,0 +1,6 @@
+{
+  "builtin": "OUTPUTLOG",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL OUTPUTLOG(\"a.log\", 0, 1)\nRETURN\n",
+  "diagnostic": "E_BUILTIN_ARITY"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "TOHALF",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTSL TOHALF(\"ＡＢＣ　１２３！\")\nRETURN\n",
+  "output": "ABC 123!\n"
+}

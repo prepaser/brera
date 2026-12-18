@@ -1,0 +1,29 @@
+{
+  "builtins": ["CLEARTEXTBOX", "GETTEXTBOX", "SETTEXTBOX"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL SETTEXTBOX(\"\")\nPRINTSL GETTEXTBOX()\nPRINTVL SETTEXTBOX(\"한글🙂\")\nCLEARTEXTBOX\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "textBox",
+      "command": "set",
+      "text": "",
+      "response": { "type": "integer", "value": 1 }
+    },
+    {
+      "kind": "textBox",
+      "command": "get",
+      "response": { "type": "text", "value": "" }
+    },
+    {
+      "kind": "textBox",
+      "command": "set",
+      "text": "한글🙂",
+      "response": { "type": "integer", "value": 1 }
+    },
+    {
+      "kind": "textBox",
+      "command": "clear"
+    }
+  ],
+  "output": "1\n\n1\n"
+}

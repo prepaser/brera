@@ -1,0 +1,13 @@
+{
+  "builtin": "GETDISPLAYLINE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTL AAA\nPRINTL BBB\nPRINTSL GETDISPLAYLINE(0)\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "displayLine",
+      "index": 0,
+      "response": { "type": "text", "value": "AAA" }
+    }
+  ],
+  "output": "AAA\nBBB\nAAA\n"
+}

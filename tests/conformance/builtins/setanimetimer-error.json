@@ -1,0 +1,6 @@
+{
+  "builtin": "SETANIMETIMER",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nX = SETANIMETIMER(32768)\nRETURN\n",
+  "fault": "E_SETANIMETIMER_RANGE"
+}

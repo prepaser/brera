@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="generator" content="brera-gen">
+    <meta name="build-time" content="{{ .BuildTime }}">
+    <title>Brera</title>
+    <style>{{ .CSS }}</style>
+  </head>
+  <body>
+    <main class="app idle" data-state="idle">
+      <section class="toolbar">
+        <div>
+          <h1 class="brand-uri"><span class="brand-name">BRERA</span><span class="brand-separator">://</span><span class="brand-view">PLAYER</span></h1>
+          <div class="status-line">
+            <p id="home-status" role="status"></p>
+            <p id="status">Select a project to start.</p>
+            <span id="load-report" role="status" hidden></span>
+          </div>
+        </div>
+        <div class="toolbar-actions">
+          <button id="toolbar-select" type="button" class="toolbar-select" aria-expanded="false" aria-controls="project-select" hidden>Home</button>
+          <button id="cancel-project-selection" type="button" hidden>Cancel loading</button>
+          <button id="confirm-runtime-exit" type="button" hidden>Exit</button>
+          <button id="auto-choice-toggle" type="button" class="runtime-only" hidden>Auto Choices</button>
+          <button id="hot-reload-toggle" type="button" class="runtime-only" hidden>Hot Reload</button>
+          <span id="async-status" class="async-status runtime-only" hidden>Async idle</span>
+          <button id="copy-console" type="button" class="runtime-only" disabled hidden>Copy Console</button>
+          <button id="quick-save" type="button" class="runtime-only" disabled hidden>Quick Save</button>
+          <button id="quick-load" type="button" class="runtime-only" disabled hidden>Quick Load</button>
+          <button id="open-extensions" type="button" class="runtime-only" aria-expanded="false" aria-controls="extension-panel" hidden>Extensions</button>
+          <button id="open-settings" type="button" class="settings-open" aria-expanded="false" aria-controls="settings-panel">Settings</button>
+          <button id="open-editor" type="button" class="editor-open runtime-only" disabled hidden>Editor</button>
+        </div>
+      </section>
+      <section id="settings-panel" class="settings-panel" role="dialog" aria-labelledby="settings-title" hidden>
+        <form id="settings-form" class="settings-form" autocomplete="off">
+          <header class="settings-head">
+            <h2 id="settings-title" class="brand-uri"><span class="brand-name">BRERA</span><span class="brand-separator">://</span><span class="brand-view">SETTINGS</span></h2>
+          </header>
+          <p id="settings-storage-status" class="settings-section" role="status" hidden></p>
+          <section class="settings-section">
+            <h3>Input</h3>
+            <label class="settings-field">
+              <span>Auto Choices</span>
+              <input id="setting-auto-choice" type="checkbox">
+            </label>
+            <label class="settings-field">
+              <span>Keyboard macros</span>
+              <input id="setting-keyboard-macros" type="checkbox" checked>
+            </label>
+            <label class="settings-field">
+              <span>Click blank space to submit an empty string</span>
+              <input id="setting-click-empty-string" type="checkbox" checked>
+            </label>
+            <label class="settings-field">
+              <span>Touch key overlay</span>
+              <select id="setting-touch-overlay">
+                <option value="auto">Auto</option>
+                <option value="on">Always on</option>
+                <option value="off">Off</option>
+              </select>
+            </label>
+          </section>
+          <section class="settings-section">
+            <h3>Save</h3>
+            <label class="settings-field">
+              <span>Quick save storage</span>
+              <select id="setting-quick-save-mode">
+                <option value="auto">Auto</option>
+                <option value="project">Project folder</option>
+                <option value="session">Session memory</option>
+                <option value="browser">Browser storage</option>
+              </select>
+            </label>
+            <label class="settings-field">
+              <span>Memory-only writes</span>
+              <input id="setting-memory-only-writes" type="checkbox">
+            </label>
+          </section>
+          <section class="settings-section">
+            <h3>Runtime</h3>
+            <label class="settings-field">
+              <span>Hot Reload</span>
+              <input id="setting-hot-reload" type="checkbox">
+            </label>
+            <label class="settings-field">
+              <span>Hot reload poll</span>
+              <input id="setting-hot-reload-poll" type="number" min="1" max="120" step="1" value="5">
+            </label>
+            <label class="settings-field">
+              <span>Local resource poll</span>
+              <input id="setting-local-resource-poll" type="number" min="1" max="600" step="1" value="30" title="Seconds between full resource checks for local folders">
+            </label>
+            <label class="settings-field">
+              <span>Debug mode</span>
+              <input id="setting-debug-mode" type="checkbox">
+            </label>
+            <label class="settings-field">
+              <span>Rolling replay diagnostics</span>
+              <input id="setting-rolling-replay" type="checkbox">
+            </label>
+            <label class="settings-field">
+              <span>VM yield interval</span>
+              <input id="setting-vm-yield-ms" type="number" min="1" max="100" step="1" value="8" title="Lower values keep input more responsive during heavy VM loops">
+            </label>
+            <label class="settings-field">
+              <span>Console line limit (0 = safety limit)</span>
+              <input id="setting-max-console-lines" type="number" min="0" max="50000" step="100" value="2000" title="0 keeps lines until Brera's safety limits: 20,000 lines, 100,000 nodes, or 8,388,608 UTF-16 text units">
+            </label>
+            <label class="settings-field">
+              <span>Maximize console height</span>
+              <input id="setting-maximize-console-height" type="checkbox" checked>
+            </label>
+            <label class="settings-field">
+              <span>Show console size</span>
+              <input id="setting-show-console-size" type="checkbox">
+            </label>
+            <div class="settings-field">
+              <span>Console size</span>
+              <button id="reset-console-size" type="button" class="runtime-only" disabled hidden>Reset Size</button>
+            </div>
+          </section>
+          <section class="settings-section settings-font">
+            <h3>Font</h3>
+            <label class="settings-field" for="setting-console-font">
+              <span>Console font</span>
+              <select id="setting-console-font" aria-describedby="console-font-hint">
+                <option value="game">Game default</option>
+                <option value="builtin">Brera Era Mono</option>
+                <option value="system">Font name</option>
+                <option value="file">Font file</option>
+              </select>
+            </label>
+            <label id="console-font-name-field" class="settings-field" for="setting-console-font-name" hidden>
+              <span>Font family name</span>
+              <input id="setting-console-font-name" type="text" maxlength="128" autocomplete="off" placeholder="Noto Sans Mono CJK KR">
+            </label>
+            <div id="console-font-file-field" class="settings-field" hidden>
+              <label class="settings-font-field-label" for="setting-console-font-file">Font file</label>
+              <span class="settings-font-file-control">
+                <input id="setting-console-font-file" type="file" accept=".ttf,.otf,.woff,.woff2" data-max-bytes="16777216">
+                <span id="console-font-file-name"></span>
+                <button id="clear-console-font-file" type="button" hidden>Remove</button>
+              </span>
+            </div>
+            <label class="settings-field">
+              <span>Force console font</span>
+              <input id="setting-console-font-force" type="checkbox" aria-describedby="console-font-hint">
+            </label>
+            <p id="console-font-hint" class="settings-font-hint">Force replaces game fonts, including icons. Font files can be up to 16 MiB.</p>
+            <p id="console-font-status" class="settings-font-status" role="status" aria-live="polite"></p>
+          </section>
+          <section class="settings-section">
+            <h3>Shortcuts</h3>
+            <label class="settings-field">
+              <span>Quick save</span>
+              <input id="setting-quick-save-shortcut" class="shortcut-input" type="text" readonly autocomplete="off" spellcheck="false" placeholder="Not set" aria-describedby="quick-shortcut-hint quick-shortcut-status">
+            </label>
+            <label class="settings-field">
+              <span>Quick load</span>
+              <input id="setting-quick-load-shortcut" class="shortcut-input" type="text" readonly autocomplete="off" spellcheck="false" placeholder="Not set" aria-describedby="quick-shortcut-hint quick-shortcut-status">
+            </label>
+            <p id="quick-shortcut-hint" class="settings-font-hint">Defaults: F8 saves, F9 loads. Select a field, then press a function key or Ctrl/Alt/Meta with a key. Escape cancels; Backspace/Delete clears. Browser and OS shortcuts may take precedence.</p>
+            <p id="quick-shortcut-status" class="settings-font-status" role="status" aria-live="polite"></p>
+          </section>
+          <section class="settings-section settings-about">
+            <h3>About Brera</h3>
+            <div class="settings-about-body">
+              <p class="settings-about-intro">Brera is an Emuera-compatible runtime for browsers and desktop applications.</p>
+              <dl class="settings-about-meta">
+                <div><dt>Version</dt><dd>{{ .Version }}</dd></div>
+                <div><dt>License</dt><dd>{{ .LicenseID }}</dd></div>
+              </dl>
+              <details class="settings-about-license">
+                <summary>GNU Affero General Public License</summary>
+                <pre>{{ .LicenseText }}</pre>
+              </details>
+              <details class="settings-about-license">
+                <summary>Brera Era Mono — SIL Open Font License</summary>
+                <pre>{{ .FontLicense }}</pre>
+              </details>
+              <details class="settings-about-license">
+                <summary>Third-party notices</summary>
+                <pre>{{ .ThirdPartyNotices }}</pre>
+              </details>
+              <p class="settings-about-third-party">Third-party libraries retain their own licenses.</p>
+            </div>
+          </section>
+        </form>
+      </section>
+      <section id="editor-panel" class="editor-panel" role="dialog" aria-modal="false" aria-labelledby="editor-title" hidden>
+        <header class="editor-header">
+          <div>
+            <h2 id="editor-title">In-game Editor</h2>
+            <p id="editor-status" class="editor-status">No game running.</p>
+          </div>
+          <button id="close-editor" type="button" class="editor-close">Close</button>
+        </header>
+        <nav class="editor-tabs" role="tablist" aria-label="Editor sections">
+          <button id="editor-tab-vars-btn" type="button" class="editor-tab-btn active" data-tab="vars" role="tab" aria-selected="true" aria-controls="editor-tab-vars">Variables</button>
+          <button id="editor-tab-source-btn" type="button" class="editor-tab-btn" data-tab="source" role="tab" aria-selected="false" aria-controls="editor-tab-source" tabindex="-1">Source</button>
+          <button id="editor-tab-repl-btn" type="button" class="editor-tab-btn" data-tab="repl" role="tab" aria-selected="false" aria-controls="editor-tab-repl" tabindex="-1">REPL</button>
+          <button id="editor-tab-debugger-btn" type="button" class="editor-tab-btn" data-tab="debugger" role="tab" aria-selected="false" aria-controls="editor-tab-debugger" tabindex="-1">Debugger</button>
+          <button id="editor-tab-diagnostics-btn" type="button" class="editor-tab-btn" data-tab="diagnostics" role="tab" aria-selected="false" aria-controls="editor-tab-diagnostics" tabindex="-1">Diagnostics</button>
+        </nav>
+        <section id="editor-tab-vars" class="editor-tab-pane" role="tabpanel" aria-labelledby="editor-tab-vars-btn">
+          <div class="editor-toolbar">
+            <input id="editor-var-filter" type="search" aria-label="Filter variables" placeholder="Filter" title="Array entries are sampled. Enter an exact numeric index such as SCORE:33 to look up a cell.">
+            <button id="editor-vars-refresh" type="button">Refresh</button>
+            <button id="editor-vars-apply" type="button" disabled>Apply</button>
+            <small class="editor-var-hint">Up to 32 cells per array. Try SCORE:33.</small>
+          </div>
+          <div id="editor-var-list" class="editor-var-list"></div>
+          <nav id="editor-vars-page" aria-label="Variable pages" hidden>
+            <button id="editor-vars-prev" type="button">Previous</button>
+            <span id="editor-vars-range" role="status"></span>
+            <button id="editor-vars-next" type="button">Next</button>
+          </nav>
+        </section>
+        <section id="editor-tab-source" class="editor-tab-pane" role="tabpanel" aria-labelledby="editor-tab-source-btn" hidden>
+          <div class="editor-toolbar">
+            <label class="editor-inline">
+              <span>Stack</span>
+              <select id="editor-stack-frame"></select>
+            </label>
+            <label class="editor-inline editor-check">
+              <input id="editor-raw-source" type="checkbox">
+              <span>Raw source</span>
+            </label>
+            <button id="editor-source-refresh" type="button">Refresh</button>
+            <button id="editor-source-save" type="button" disabled>Apply temporarily</button>
+          </div>
+          <p id="editor-scene-meta" class="editor-scene-meta"></p>
+          <div class="editor-source-wrap">
+            <pre id="editor-source-lines" class="editor-source-lines" aria-hidden="true"></pre>
+            <textarea id="editor-source" class="editor-source" aria-label="Source editor" aria-describedby="editor-scene-meta" spellcheck="false" readonly></textarea>
+          </div>
+        </section>
+        <section id="editor-tab-repl" class="editor-tab-pane" role="tabpanel" aria-labelledby="editor-tab-repl-btn" hidden>
+          <div class="editor-toolbar">
+            <input id="editor-repl-input" type="text" spellcheck="false" autocomplete="off" placeholder="Evaluate an erabasic expression">
+            <button id="editor-repl-run" type="button">Run</button>
+            <button id="editor-repl-clear" type="button">Clear</button>
+          </div>
+          <pre id="editor-repl-output" class="editor-repl-output"></pre>
+        </section>
+        <section id="editor-tab-debugger" class="editor-tab-pane" role="tabpanel" aria-labelledby="editor-tab-debugger-btn" hidden>
+          <div class="editor-toolbar">
+            <button id="editor-debug-pause" type="button">Pause</button>
+            <button id="editor-debug-continue" type="button" disabled>Continue</button>
+            <button id="editor-debug-into" type="button" disabled>Into</button>
+            <button id="editor-debug-over" type="button" disabled>Over</button>
+            <button id="editor-debug-out" type="button" disabled>Out</button>
+          </div>
+          <p id="editor-debug-status" class="editor-status">Runtime is not paused.</p>
+          <div class="editor-debug-grid">
+            <section><h3>Breakpoints</h3><div id="editor-breakpoints" class="editor-debug-list"></div></section>
+            <section><h3>Watches</h3><div class="editor-toolbar"><input id="editor-watch-input" type="text" placeholder="Expression"><button id="editor-watch-add" type="button">Add</button></div><div id="editor-watches" class="editor-debug-list"></div></section>
+            <section><h3>Changed variables</h3><div id="editor-variable-diff" class="editor-debug-list"></div></section>
+          </div>
+        </section>
+        <section id="editor-tab-diagnostics" class="editor-tab-pane" role="tabpanel" aria-labelledby="editor-tab-diagnostics-btn" hidden>
+          <div class="editor-toolbar">
+            <button id="editor-diagnostics-refresh" type="button">Refresh</button>
+            <button id="editor-replay-record" type="button">Record replay</button>
+            <button id="editor-replay-export" type="button" disabled>Stop &amp; export</button>
+            <button id="editor-replay-import" type="button">Import replay</button>
+            <button id="editor-replay-recent" type="button">Export recent</button>
+            <button id="editor-diagnostics-export" type="button">Export diagnostics</button>
+            <input id="editor-replay-file" type="file" accept=".brera-replay,application/octet-stream" hidden>
+          </div>
+          <p id="editor-replay-status" class="editor-status">Replay recorder idle.</p>
+          <div id="editor-diagnostics-list" class="editor-diagnostics-list"></div>
+        </section>
+      </section>
+      <section id="project-select" class="project-select">
+        <div class="project-layout">
+          <section class="project-select-card" aria-labelledby="project-title">
+            <header class="picker-heading">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 4h7l2 3h9v13H3zM3 10h18"/>
+              </svg>
+              <h2 id="project-title">Project</h2>
+            </header>
+            <div class="picker-body">
+              <div>
+                <div id="select-panel-folder" class="source-actions">
+                  <button id="select-folder" type="button" aria-label="Select project folder"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1v9H2zM2 8h16"/></svg>Folder</button>
+                  <button id="select-mode-url" type="button" aria-expanded="false" aria-controls="select-panel-url"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 12 4-4M7 8l-3 3a3.5 3.5 0 0 0 5 5l3-3M8 7l3-3a3.5 3.5 0 0 1 5 5l-3 3"/></svg>URL</button>
+                </div>
+                <div id="select-panel-url" hidden>
+                  <form id="select-url-form" class="source-form" autocomplete="off">
+                    <input id="source-url" name="source-url" type="url" inputmode="url" required aria-label="Project URL" placeholder="https://example.org/game/">
+                    <button id="open-url" type="submit">Select</button>
+                  </form>
+                </div>
+                <section class="project-choice">
+                  <div class="picker-subhead"><h3>Selected</h3></div>
+                  <div id="selected-project" role="status">No project selected.</div>
+                </section>
+              </div>
+              <section class="picker-history">
+                <div class="picker-subhead">
+                  <h3>Recent projects</h3>
+                  <button id="clear-selection-history" type="button" aria-label="Clear project history" hidden>Clear</button>
+                </div>
+                <div id="select-recent-projects" class="select-history" aria-label="Recent projects" hidden></div>
+                <p>No recent projects.</p>
+              </section>
+            </div>
+          </section>
+          <aside id="extension-panel" class="extension-panel" aria-labelledby="extension-panel-title">
+            <header class="picker-heading">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+                <path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/>
+              </svg>
+              <h2 id="extension-panel-title">Extensions</h2>
+              <button id="close-extensions" type="button" aria-label="Close extensions" title="Close extensions">×</button>
+            </header>
+            <div id="extension-overview" class="picker-body">
+              <div>
+                <div class="source-actions">
+                  <button id="select-extension" type="button" aria-label="Add extension folder"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1v9H2zM2 8h16"/></svg>Folder</button>
+                  <button id="select-extension-mode-url" type="button" aria-expanded="false" aria-controls="select-extension-url-actions"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 12 4-4M7 8l-3 3a3.5 3.5 0 0 0 5 5l3-3M8 7l3-3a3.5 3.5 0 0 1 5 5l-3 3"/></svg>URL</button>
+                  <button id="installed-extensions" type="button" aria-label="Installed extensions and ZIP files"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 3h16v4H2zM3.5 7v10h13V7M8 10h4"/></svg>ZIP</button>
+                </div>
+                <form id="select-extension-url-actions" class="source-form" hidden>
+                  <input id="extension-url" name="extension-url" type="url" required aria-label="Extension URL" autocomplete="off" placeholder="https://example.org/mods/">
+                  <button id="apply-extension-url" type="submit">Add</button>
+                </form>
+                <button id="cancel-extension-selection" type="button" hidden>Cancel extension loading</button>
+                <div class="picker-subhead">
+                  <h3 id="extension-list-title">Selected</h3>
+                  <span id="select-extension-label" class="select-extension-label" role="status">None</span>
+                  <button id="manage-extensions" type="button" hidden>Edit</button>
+                  <button id="clear-extension" type="button" hidden>Clear external</button>
+                </div>
+                <div id="extension-list"></div>
+                <section id="extension-pending" hidden>
+                  <h3>Next launch</h3>
+                  <div id="extension-next"></div>
+                  <button id="restart-extensions" type="button">Restart to apply</button>
+                </section>
+                <div class="extension-actions">
+                  <label id="extension-options"><input id="extension-review" type="checkbox"> Review patches before launch</label>
+                  <button id="last-extension-report" type="button" hidden>Last report</button>
+                </div>
+              </div>
+              <section class="picker-history">
+                <div class="picker-subhead">
+                  <h3>Recent extensions</h3>
+                  <button id="clear-extension-history" type="button" aria-label="Clear extension history" hidden>Clear</button>
+                </div>
+                <div id="select-recent-extensions" class="select-history" aria-label="Recent extensions" hidden></div>
+                <p>No recent extensions.</p>
+              </section>
+            </div>
+          </aside>
+          <section class="project-launch" aria-labelledby="launch-title">
+            <header class="picker-heading">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/>
+              </svg>
+              <h2 id="launch-title">Launch</h2>
+            </header>
+            <div class="picker-body">
+              <div>
+                <button id="start-project" type="button" disabled>
+                  <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 1.5v13L14 8z"/></svg>
+                  Start game
+                </button>
+                <div class="picker-subhead"><h3>Current setup</h3></div>
+                <div id="launch-summary" role="status">Choose a project to start.</div>
+                <p id="select-recent" role="status"></p>
+              </div>
+              <section class="picker-history">
+                <div class="picker-subhead">
+                  <h3>Recent launches</h3>
+                  <button id="clear-launch-history" type="button" aria-label="Clear launch history" hidden>Clear</button>
+                </div>
+                <div id="select-recent-launches" class="select-history" aria-label="Recent launches" hidden></div>
+                <p>No recent launches.</p>
+              </section>
+            </div>
+          </section>
+        </div>
+      </section>
+      <dialog id="game-picker" class="game-picker" aria-labelledby="game-picker-heading">
+        <div class="game-picker-inner">
+          <h2 id="game-picker-heading">Select a game</h2>
+          <p class="game-picker-hint">This folder contains multiple ERA projects. Pick one to run.</p>
+          <input id="game-filter" class="game-filter" type="search" autocomplete="off" placeholder="Filter games…" aria-label="Filter games" aria-describedby="game-count">
+          <p id="game-count" class="game-count" role="status"></p>
+          <ul id="game-list" class="game-list"></ul>
+          <button id="cancel-picker" class="game-picker-cancel" type="button">Cancel</button>
+        </div>
+      </dialog>
+      <section id="debug-panel" class="debug-panel" hidden>
+        <header>Debug output</header>
+        <pre id="debug-output"></pre>
+      </section>
+      <section class="playfield" hidden>
+        <canvas id="console-background" class="console-background" aria-hidden="true"></canvas>
+        <canvas id="gfx-overlay" class="gfx-overlay gfx-overlay-back" aria-hidden="true"></canvas>
+        <section id="console" class="console" aria-live="polite"></section>
+        <output id="console-size" class="console-size runtime-only" hidden></output>
+        <canvas id="gfx-overlay-front" class="gfx-overlay gfx-overlay-front" aria-hidden="true"></canvas>
+        <section id="console-island" class="console-island" aria-live="polite"></section>
+      </section>
+      <form id="input-line" class="input-line" hidden autocomplete="off">
+        <button type="button" id="input-toggle" class="input-toggle" aria-expanded="true" title="Collapse input">
+          <span class="input-toggle-label">Input</span>
+          <span class="input-toggle-icon" aria-hidden="true">▼</span>
+        </button>
+        <label for="command-input">Input</label>
+        <input id="command-input" name="command" disabled>
+        <button id="send-input" type="submit" disabled>Send</button>
+      </form>
+      <aside id="touch-overlay" class="touch-overlay" hidden aria-label="Touch keys">
+        <div class="touch-pad">
+          <button type="button" id="touch-up" class="touch-key" aria-label="Up">↑</button>
+          <button type="button" id="touch-down" class="touch-key" aria-label="Down">↓</button>
+          <button type="button" id="touch-enter" class="touch-key touch-key-enter" aria-label="Enter">↵</button>
+        </div>
+      </aside>
+    </main>
+    <dialog id="extension-manager" class="extension-dialog" aria-labelledby="extension-manager-heading">
+      <form method="dialog">
+        <header><h2 id="extension-manager-heading">Manage extensions</h2></header>
+        <div class="extension-body">
+          <div class="package-install">
+            <label>Install ZIP <input id="extension-zip" type="file" accept=".zip,application/zip"></label>
+            <small>Install and uninstall take effect immediately. Removing a source keeps its files.</small>
+          </div>
+          <p>Choose packages for the next launch. Higher priorities load later. Ties follow package ID order.</p>
+          <div class="package-list"></div>
+          <p class="package-order" aria-live="polite"></p>
+        </div>
+        <p role="status" aria-live="polite"></p>
+        <footer>
+          <button id="extension-reset" type="button">Defaults</button>
+          <button id="extension-cancel" type="button">Cancel</button>
+          <button id="extension-apply" type="submit">Apply</button>
+        </footer>
+      </form>
+    </dialog>
+    <dialog id="extension-report" class="extension-dialog" aria-labelledby="extension-report-heading">
+      <form method="dialog">
+        <header><h2 id="extension-report-heading">Extension report</h2></header>
+        <div class="extension-body"></div>
+        <footer>
+          <button id="extension-back" value="cancel" autofocus>Back</button>
+          <button id="extension-continue" value="continue">Continue</button>
+        </footer>
+      </form>
+    </dialog>
+    <script id="brera-wasm" type="application/octet-stream">{{ .WASM }}</script>
+    <script>
+      if (globalThis.crypto?.subtle && typeof globalThis.crypto.randomUUID === "function") {
+        {{ .JS }}
+      } else {
+        document.getElementById("project-select").hidden = true;
+        document.getElementById("open-settings").hidden = true;
+        document.getElementById("status").textContent = "Brera requires WebCrypto. Open the HTML directly or serve it over HTTPS or loopback HTTP.";
+      }
+    </script>
+  </body>
+</html>

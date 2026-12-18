@@ -1,0 +1,10 @@
+{
+  "builtins": [
+    "GETVAR",
+    "GETVARS",
+    "SETVAR"
+  ],
+  "kind": "boundary",
+  "source": "#DIM A, 1\n#DIMS S, 1\n@SYSTEM_TITLE\nA:0 = -1\nS:0 = \"\"\nPRINTVL GETVAR(\"  a  \")\nPRINTS \"[\"\nPRINTS GETVARS(\"s\")\nPRINTSL \"]\"\nPRINTVL SETVAR(\"A\", 0)\nPRINTVL GETVAR(\"A\")\nADDVOIDCHARA\nTARGET = 0\nCFLAG:0:0 = 9\nPRINTVL GETVAR(\"CFLAG\")\nPRINTVL GETVAR(\"CHARANUM\")\nRETURN\n",
+  "output": "-1\n[]\n1\n0\n9\n1\n"
+}

@@ -1,0 +1,10 @@
+{
+  "builtin": "MONEYSTR",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTSL MONEYSTR(-7, \"D4\")\nRETURN\n",
+  "projectConfig": {
+    "moneyLabel": "원",
+    "moneyFirst": false
+  },
+  "output": "-0007원\n"
+}

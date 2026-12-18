@@ -1,0 +1,6 @@
+{
+  "builtin": "PRINT_TALENT",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINT_TALENT 0\nRETURN\n",
+  "fault": "E_CHARACTER_RANGE"
+}

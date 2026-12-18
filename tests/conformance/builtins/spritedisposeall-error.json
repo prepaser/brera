@@ -1,0 +1,11 @@
+{
+  "builtin": "SPRITEDISPOSEALL",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL SPRITEDISPOSEALL(0)\nRETURN\n",
+  "hosts": [{
+    "kind": "graphics",
+    "command": "spriteDisposeAll",
+    "response": { "type": "error", "message": "host failed" }
+  }],
+  "fault": "E_HOST_REQUEST"
+}

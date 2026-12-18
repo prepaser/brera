@@ -1,0 +1,16 @@
+{
+  "builtin": "DELDATA",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nDELDATA 0\nDELDATA 2147483647\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "deleteFile",
+      "path": "save00.sav"
+    },
+    {
+      "kind": "deleteFile",
+      "path": "save2147483647.sav"
+    }
+  ],
+  "output": ""
+}

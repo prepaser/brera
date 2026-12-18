@@ -1,0 +1,6 @@
+{
+  "builtin": "GETCONFIGS",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTSL GETCONFIGS(\"Text color\")\nRETURN\n",
+  "fault": "E_CONFIG_TYPE"
+}

@@ -1,0 +1,6 @@
+{
+  "builtin": "MIN",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL MIN(9223372036854775807)\nRETURN\n",
+  "output": "9223372036854775807\n"
+}

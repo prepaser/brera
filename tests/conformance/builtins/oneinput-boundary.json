@@ -1,0 +1,30 @@
+{
+  "builtins": ["ONEINPUT", "ONEINPUTS"],
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nONEINPUT 42\nPRINTVL RESULT\nONEINPUTS \"世界\"\nPRINTSL RESULTS\nRETURN\n",
+  "inputs": [
+    {
+      "value": "-1",
+      "error": "E_INPUT_ONE",
+      "expect": {
+        "kind": "integer",
+        "one": true
+      }
+    },
+    {
+      "value": "",
+      "expect": {
+        "kind": "integer",
+        "one": true
+      }
+    },
+    {
+      "value": "",
+      "expect": {
+        "kind": "string",
+        "one": true
+      }
+    }
+  ],
+  "output": "42\n世界\n"
+}

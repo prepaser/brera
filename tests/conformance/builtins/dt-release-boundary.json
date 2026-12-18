@@ -1,0 +1,6 @@
+{
+  "builtin": "DT_RELEASE",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL DT_RELEASE(\"missing\")\nPRINTVL DT_CREATE(\"Case\")\nPRINTVL DT_CREATE(\"case\")\nPRINTVL DT_RELEASE(\"Case\")\nPRINTVL DT_EXIST(\"Case\")\nPRINTVL DT_EXIST(\"case\")\nRETURN\n",
+  "output": "1\n1\n1\n1\n0\n1\n"
+}

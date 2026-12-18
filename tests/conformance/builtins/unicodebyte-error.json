@@ -1,0 +1,6 @@
+{
+  "builtin": "UNICODEBYTE",
+  "kind": "error",
+  "source": "@SYSTEM_TITLE\nPRINTVL UNICODEBYTE(\"\")\nRETURN\n",
+  "fault": "E_BUILTIN_RANGE"
+}

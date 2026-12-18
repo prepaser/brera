@@ -1,0 +1,10 @@
+{
+  "builtin": "BARSTR",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL BARSTR(5, 10, 8)\nRETURN\n",
+  "projectConfig": {
+    "barChar1": "#",
+    "barChar2": "-"
+  },
+  "output": "[####----]\n"
+}

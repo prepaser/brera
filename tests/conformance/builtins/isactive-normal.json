@@ -1,0 +1,12 @@
+{
+  "builtin": "ISACTIVE",
+  "kind": "normal",
+  "source": "@SYSTEM_TITLE\nPRINTVL ISACTIVE()\nRETURN\n",
+  "hosts": [
+    {
+      "kind": "activeState",
+      "response": { "type": "integer", "value": 1 }
+    }
+  ],
+  "output": "1\n"
+}

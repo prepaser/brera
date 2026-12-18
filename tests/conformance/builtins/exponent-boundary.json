@@ -1,0 +1,6 @@
+{
+  "builtin": "EXPONENT",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nPRINTVL EXPONENT(-1)\nRETURN\n",
+  "output": "0\n"
+}

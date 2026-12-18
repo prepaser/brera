@@ -1,0 +1,6 @@
+{
+  "builtin": "ENUMFUNCENDSWITH",
+  "kind": "boundary",
+  "source": "@SYSTEM_TITLE\nRESULTS:0 = \"KEEP\"\nPRINTVL ENUMFUNCENDSWITH(\"\")\nPRINTSL RESULTS:0\nRETURN\n@LAST_FOO\nRETURN\n",
+  "output": "0\nKEEP\n"
+}
