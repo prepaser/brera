@@ -2189,6 +2189,7 @@ export class ProjectHost {
       }
       this.#lifecycleEpoch = previousEpoch;
       this.#cbgInvalidator?.();
+      this.#imageInvalidator?.();
     };
     try {
       this.captureSpriteAnimationStarts(previousCbgLayers);
@@ -2771,14 +2772,13 @@ export class ProjectHost {
     this.invalidateDynamicSpriteImages(false);
     for (const [key, sprite] of this.#dynamicSprites) {
       this.retireSprite(key, sprite);
-      if (sprite.kind === "anime") sprite.frames.length = 0;
-      else this.#disposedClientBackgroundSprites.add(sprite);
       this.#spriteGenerations.delete(key);
     }
     this.#dynamicSprites.clear();
     try {
       if (!includeStatic) {
         for (const key of this.#disposedStaticSprites) {
+          this.#resolvedSprites.delete(key);
           this.advanceSpriteGeneration(key);
         }
         this.#disposedStaticSprites.clear();
@@ -2800,7 +2800,6 @@ export class ProjectHost {
       let staticCount = 0;
       for (const [key, sprite] of sprites) {
         if (this.#disposedStaticSprites.has(key)) continue;
-        if (sprite) this.#disposedClientBackgroundSprites.add(sprite);
         if (!sprite) continue;
         this.retireSprite(key, sprite);
         this.advanceSpriteGeneration(key);

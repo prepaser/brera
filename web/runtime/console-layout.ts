@@ -485,7 +485,7 @@ function wrapLine(line: ConsoleLine, options: ConsoleWrapOptions, append?: (row:
           pieceWidth = 0;
           flush();
           pieceStart = positionPixels(segment.position, options) ?? width;
-        } else if (!piece && segment.position === undefined && width >= maxWidth) {
+        } else if (!piece && hasContent && segment.position === undefined && width + characterWidth > maxWidth) {
           flush();
           pieceStart = 0;
         }

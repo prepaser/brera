@@ -1547,6 +1547,7 @@ fn source_size_diagnostics() -> Vec<Diagnostic> {
 pub(super) enum SourceDisposition {
     Compile,
     Hotkey,
+    HotkeyAlias,
     ShadowedCompanion,
 }
 
@@ -1686,6 +1687,7 @@ impl SourcePlan {
             match disposition {
                 SourceDisposition::Compile => selected.push(source),
                 SourceDisposition::Hotkey => hotkey = Some(source),
+                SourceDisposition::HotkeyAlias => {}
                 SourceDisposition::ShadowedCompanion => diagnostics.push(Diagnostic::warning(
                     "W_SHADOWED_SOURCE_COMPANION",
                     format!("{} is shadowed by its earlier base source", source.1.path),
@@ -1721,15 +1723,33 @@ pub(super) fn source_dispositions<'a>(
     } else {
         HashSet::new()
     };
-    let mut found_hotkey = false;
+    let selected_hotkey = sources
+        .iter()
+        .enumerate()
+        .filter(|(_, (layer, path))| {
+            path.eq_ignore_ascii_case("HOTKEY.ERB")
+                && !shadowed.contains(&(*layer, path.to_ascii_lowercase()))
+        })
+        .min_by(|(_, (left_layer, left)), (_, (right_layer, right))| {
+            left_layer.cmp(right_layer).then_with(|| left.cmp(right))
+        })
+        .map(|(index, (layer, _))| (index, *layer));
     sources
         .iter()
-        .map(|(layer, path)| {
+        .enumerate()
+        .map(|(index, (layer, path))| {
             if shadowed.contains(&(*layer, path.to_ascii_lowercase())) {
                 SourceDisposition::ShadowedCompanion
-            } else if !found_hotkey && path.eq_ignore_ascii_case("HOTKEY.ERB") {
-                found_hotkey = true;
-                SourceDisposition::Hotkey
+            } else if path.eq_ignore_ascii_case("HOTKEY.ERB") {
+                if selected_hotkey == Some((index, *layer)) {
+                    SourceDisposition::Hotkey
+                } else if selected_hotkey
+                    .is_some_and(|(_, selected_layer)| selected_layer == *layer)
+                {
+                    SourceDisposition::HotkeyAlias
+                } else {
+                    SourceDisposition::Compile
+                }
             } else {
                 SourceDisposition::Compile
             }

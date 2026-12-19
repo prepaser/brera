@@ -115,7 +115,7 @@ export class AdaptiveTaskPool {
     };
   }
 
-  submit(
+  submitOwned(
     snapshot: Uint8Array,
     functionName: string,
     arguments_: readonly RuntimeValue[],
@@ -135,11 +135,16 @@ export class AdaptiveTaskPool {
       resolve = resolve_;
       reject = reject_;
     });
-    const snapshotCopy = snapshot.slice();
-    this.#snapshotBytes += snapshotCopy.byteLength;
+    // A decoded snapshot normally shares its buffer with the small response header.
+    const buffer = snapshot.buffer;
+    const owned = buffer instanceof ArrayBuffer && buffer.byteLength <= snapshot.byteLength * 2 &&
+      buffer.byteLength <= MAX_ASYNC_TASK_SNAPSHOT_BYTES && this.#snapshotBytes + buffer.byteLength <= snapshotBudget
+      ? structuredClone(snapshot, { transfer: [buffer] })
+      : snapshot.slice();
+    this.#snapshotBytes += owned.buffer.byteLength;
     const job: TaskJob = {
       context: this.#context,
-      snapshot: snapshotCopy,
+      snapshot: owned,
       functionName,
       arguments: [...arguments_],
       resolve,
@@ -231,8 +236,10 @@ export class AdaptiveTaskPool {
 
   private async checkpoint(job: TaskJob): Promise<void> {
     while (this.#paused && !job.cancelled && !this.#disposed) {
-      job.parked = true;
-      this.signal();
+      if (!job.parked) {
+        job.parked = true;
+        this.signal();
+      }
       await this.changed();
     }
     job.parked = false;
@@ -450,7 +457,7 @@ export class AdaptiveTaskPool {
   }
 
   private release(job: TaskJob): void {
-    if (job.snapshot) this.#snapshotBytes -= job.snapshot.byteLength;
+    if (job.snapshot) this.#snapshotBytes -= job.snapshot.buffer.byteLength;
     job.snapshot = null;
   }
 

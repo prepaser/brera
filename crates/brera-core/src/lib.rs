@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 
-pub const COMPILER_SEMANTIC_VERSION: u32 = 3;
+pub const COMPILER_SEMANTIC_VERSION: u32 = 4;
 
 use brera_model::__internal as identifier;
 use brera_model::__internal as variable;
@@ -122,8 +122,8 @@ pub use expr::{
     EnumerateNamesExpr, ExprBindingOptions, ExprCode, ExprCompiler, ExprOp, FormatExpr,
     FunctionExpr, GetNumExpr, IndexedExpr, MapGetKeysExpr, MutateExpr, NameMatch, NameRegistry,
     RegexMatchExpr, ReplaceExpr, ResolvedIndexNames, StringJoinExpr, TernaryExpr, UnaryOp,
-    XmlAddExpr, XmlGetExpr, XmlRemoveExpr, XmlReplaceExpr, XmlSetExpr, visit_builtin_calls,
-    visit_function_calls,
+    VariableLayouts, XmlAddExpr, XmlGetExpr, XmlRemoveExpr, XmlReplaceExpr, XmlSetExpr,
+    visit_builtin_calls, visit_function_calls,
 };
 pub use form::FormCompiler;
 pub use hotkey::{HotkeyExpression, HotkeyInstruction, HotkeyProgram};

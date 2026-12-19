@@ -63,6 +63,16 @@ try {
         } : { status: 503 });
         return;
       }
+      if (request.method() === "PROPFIND" && url.pathname === "/games/a%20b/ERB/") {
+        await route.fulfill({
+          status: 207,
+          contentType: "application/xml",
+          body: `<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">
+            <d:response><d:href>/games/a%20b/ERB/MAIN.ERB</d:href></d:response>
+          </d:multistatus>`,
+        });
+        return;
+      }
       if (request.method() === "PROPFIND" && url.pathname === "/games/a%20b/extensions/") {
         await route.fulfill({
           status: 207,
@@ -106,7 +116,7 @@ try {
         await route.fulfill({
           status: 200,
           contentType: "application/json",
-          body: JSON.stringify({ version: 1, files: ["ERB/MAIN.ERB"] }),
+          body: JSON.stringify({ version: 1, files: ["ERB/OLD.ERB"] }),
         });
         return;
       }

@@ -15,6 +15,7 @@ import {
 import { mapProviderTasks, sourceReceiptEntries } from "./provider-revision.js";
 import { digestBytes as digestProviderBytes, digestRevision as digestProviderRevision } from "./provider-http.js";
 import { LocalFileProvider } from "./provider-local.js";
+import { WebDavFileProvider } from "./provider-webdav.js";
 import type {
   FileProvider,
   ProviderCapabilities,
@@ -176,7 +177,9 @@ export class ScopedFileProvider implements FileProvider {
   }
 
   async loadProjectFiles(options: ProviderRequestOptions = {}): Promise<readonly ProviderFile[] | null> {
+    options.signal?.throwIfAborted();
     this.#scanReceipt = null;
+    if (this.#base instanceof WebDavFileProvider) return null;
     const selected = await this.selectProjectPack(options);
     this.#scanReceipt = selected?.receipt ?? null;
     return selected?.files ?? null;
@@ -258,7 +261,9 @@ export class ScopedFileProvider implements FileProvider {
   }
 
   async listProjectFiles(options: ProviderRequestOptions = {}): Promise<readonly string[] | null> {
+    options.signal?.throwIfAborted();
     this.#scanReceipt = null;
+    if (this.#base instanceof WebDavFileProvider) return null;
     const selected = await this.selectProjectIndex(options);
     this.#scanReceipt = selected?.receipt ?? null;
     return selected?.paths ?? null;
@@ -344,6 +349,10 @@ export class ScopedFileProvider implements FileProvider {
     paths: readonly string[],
     options: ProviderRequestOptions = {},
   ): Promise<ProviderSourceRevision> {
+    if (this.#base instanceof WebDavFileProvider) {
+      const receipt: ProviderScanReceipt = { kind: "files", files: await this.captureScopedFiles(paths, options) };
+      return { receipt, revision: await scopedReceiptRevision(receipt) };
+    }
     const pack = await this.selectProjectPack(options, true);
     if (pack?.receipt?.kind === "artifact") {
       return { receipt: pack.receipt, revision: await scopedReceiptRevision(pack.receipt) };

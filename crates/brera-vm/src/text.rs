@@ -574,7 +574,7 @@ pub(crate) fn string_find(
     let start = if unicode {
         start
     } else {
-        encoded_index_to_utf16(target, start, language)
+        encoded_index_to_utf16(&target_units, start, language)
     };
     if start < 0 || start as usize >= target_units.len() {
         return -1;
@@ -620,18 +620,9 @@ pub(crate) fn find_utf16(target: &[u16], word: &[u16]) -> Option<usize> {
     None
 }
 
-fn encoded_index_to_utf16(
-    value: &brera_core::EraString,
-    index: i32,
-    language: EastAsianLanguage,
-) -> i32 {
+fn encoded_index_to_utf16(units: &[u16], index: i32, language: EastAsianLanguage) -> i32 {
     if index <= 0 {
         return 0;
-    }
-    let units = value.to_utf16();
-    let total = encoded_length_utf16(units.iter().copied(), language) as i32;
-    if index >= total {
-        return units.len() as i32;
     }
     let mut bytes = 0;
     for (offset, unit) in units.iter().enumerate() {
@@ -761,6 +752,27 @@ mod tests {
             string_find(&target, &high, 0, false, EastAsianLanguage::Japanese),
             1
         );
+    }
+
+    #[test]
+    fn encoded_string_find_handles_offsets_inside_and_after_multibyte_units() {
+        let target = "A한글B".into();
+        let word = "글".into();
+        for (start, expected) in [
+            (-1, 3),
+            (0, 3),
+            (1, 3),
+            (2, 3),
+            (3, 3),
+            (4, -1),
+            (6, -1),
+            (100, -1),
+        ] {
+            assert_eq!(
+                string_find(&target, &word, start, false, EastAsianLanguage::Korean),
+                expected
+            );
+        }
     }
 
     #[test]

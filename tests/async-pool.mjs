@@ -42,20 +42,33 @@ try {
   assert.ok(address && typeof address === "object");
   await page.goto(`http://127.0.0.1:${address.port}/`);
   await page.addScriptTag({ path: script });
-  const result = await page.evaluate(async () => {
+  let reloadTimer;
+  let rejectReload;
+  const reloadTimeout = new Promise((_, reject) => { rejectReload = reject; });
+  await page.exposeFunction("reloadWatchdog", (start) => {
+    clearTimeout(reloadTimer);
+    if (start) reloadTimer = setTimeout(() => rejectReload(new Error("async reload watchdog timed out")), 20_000);
+  });
+  const result = await Promise.race([page.evaluate(async () => {
     const admissionPool = new BreraAsyncPoolTest.AdaptiveTaskPool();
     admissionPool.configure({ type: "load", bundle: { profile: "emuEe", sources: [] } });
     const lease = await admissionPool.pause();
-    const queued = admissionPool.submit(new Uint8Array(), "UNUSED", []);
+    const transferred = new Uint8Array([0, 4, 5]);
+    const alias = transferred.subarray(0, 1);
+    const queued = admissionPool.submitOwned(transferred.subarray(1), "UNUSED", []);
+    const shared = new Uint8Array([7, 8, 9]);
+    const partial = admissionPool.submitOwned(shared.subarray(1, 2), "UNUSED", []);
+    const ownership = { transferred: transferred.byteLength, alias: alias.byteLength, partialBuffer: shared.byteLength };
     const queuedStatus = queued.status;
     const drained = admissionPool.cancelAllAndWait();
     await drained;
     const queuedResult = await queued.result;
+    const partialResult = await partial.result;
     lease.resume();
     lease.resume();
     let snapshotAdmissionError = "";
     try {
-      admissionPool.submit(
+      admissionPool.submitOwned(
         new Uint8Array(BreraAsyncPoolTest.MAX_ASYNC_TASK_SNAPSHOT_BYTES + 1),
         "UNUSED",
       );
@@ -291,6 +304,8 @@ try {
       memorySyncs,
       memoryOutput: memoryOutputs.filter((op) => op.op === "text").map((op) => op.text).join(""),
       snapshotAdmissionError,
+      ownership,
+      partialResult,
       queuedStatus,
       queuedResult,
       gatedCancellation,
@@ -383,7 +398,11 @@ try {
     runtime.dispose();
 
     const reloadEvents = [];
+    const concurrency = Object.getOwnPropertyDescriptor(navigator, "hardwareConcurrency");
+    Object.defineProperty(navigator, "hardwareConcurrency", { configurable: true, value: 4 });
     const reloadRuntime = BreraAsyncPoolTest.createRuntimeController({ onEvent: (event) => reloadEvents.push(event) });
+    if (concurrency) Object.defineProperty(navigator, "hardwareConcurrency", concurrency);
+    else delete navigator.hardwareConcurrency;
     const reloadBundle = (value) => ({
       profile: "emuEe",
       sources: [{
@@ -410,7 +429,7 @@ try {
       }],
     });
     let sharedBuffer;
-    let heldCancel;
+    const heldCancel = [];
     let holdCancel = false;
     const reloadPostMessage = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (message, transfer) {
@@ -421,7 +440,7 @@ try {
       if (holdCancel && message?.packet instanceof ArrayBuffer &&
         BreraAsyncPoolTest.decodePacket(new Uint8Array(message.packet)).request.type === "taskCancel") {
         const worker = this;
-        heldCancel = () => reloadPostMessage.call(worker, message, transfer);
+        heldCancel.push(() => reloadPostMessage.call(worker, message, transfer));
         return;
       }
       return reloadPostMessage.call(this, message, transfer);
@@ -440,27 +459,31 @@ try {
       await waitForReload(() => reloadEvents.at(-1)?.type === "needInput");
       const memory = await BreraAsyncPoolTest.evaluateRuntimeExpression(reloadRuntime, "MEM");
       const task = await BreraAsyncPoolTest.startAsyncRuntimeTask(reloadRuntime, "SPIN", [memory]);
+      const otherTask = await BreraAsyncPoolTest.startAsyncRuntimeTask(reloadRuntime, "SPIN", [memory]);
       await waitForReload(() => sharedBuffer && Atomics.load(new Int32Array(sharedBuffer), 0) !== 0);
+      await waitForReload(() => task.status === 1 && otherTask.status === 1);
       const view = new Int32Array(sharedBuffer);
+      await globalThis.reloadWatchdog(true);
       const first = await BreraAsyncPoolTest.beginRuntimeReload(reloadRuntime);
       const parked = Atomics.load(view, 0);
       await new Promise((resolve) => setTimeout(resolve, 30));
-      const parkedStable = Atomics.load(view, 0) === parked && task.status === 1;
+      const parkedStable = Atomics.load(view, 0) === parked && task.status === 1 && otherTask.status === 1;
       await BreraAsyncPoolTest.hotReloadRuntime(reloadRuntime, reloadBundle(2));
       await BreraAsyncPoolTest.abortRuntimeReload(first);
       const deadline = performance.now() + 5_000;
       while (Atomics.load(view, 0) === parked && performance.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 0));
-      const resumed = Atomics.load(view, 0) !== parked && task.status === 1;
+      const resumed = Atomics.load(view, 0) !== parked && task.status === 1 && otherTask.status === 1;
       const second = await BreraAsyncPoolTest.beginRuntimeReload(reloadRuntime);
       await BreraAsyncPoolTest.hotReloadRuntime(reloadRuntime, reloadBundle(2));
       holdCancel = true;
       const finalized = BreraAsyncPoolTest.finalizeRuntimeReload(second);
-      await waitForReload(() => heldCancel);
+      await waitForReload(() => heldCancel.length === 2);
       const early = await Promise.race([finalized.then(() => true), new Promise((resolve) => setTimeout(() => resolve(false), 30))]);
       const pendingStatus = task.status;
-      heldCancel();
+      heldCancel.forEach((release) => release());
       await finalized;
-      const result = await task.result;
+      const result = await Promise.all([task.result, otherTask.result]);
+      await globalThis.reloadWatchdog(false);
       Atomics.store(view, 0, 7);
       await new Promise((resolve) => setTimeout(resolve, 30));
       const afterCancel = Atomics.load(view, 0);
@@ -1123,7 +1146,7 @@ try {
         .join(""),
       terminal: events.at(-1)?.type,
     };
-  }).catch((error) => {
+  }), reloadTimeout]).finally(() => clearTimeout(reloadTimer)).catch((error) => {
     throw new Error(`${error.message}\n${browserErrors.join("\n")}`);
   });
   assert.deepEqual(result.add, {
@@ -1131,6 +1154,8 @@ try {
     value: { type: "int", value: 42 },
   });
   assert.match(result.snapshotAdmissionError, /async task snapshot byte limit/);
+  assert.deepEqual(result.ownership, { transferred: 0, alias: 0, partialBuffer: 3 });
+  assert.deepEqual(result.partialResult, { state: "cancelled" });
   assert.deepEqual(result.memorySyncs, [0, 2, 0, 1]);
   assert.equal(result.memoryOutput, "MEMORY=34");
   assert.equal(result.queuedStatus, 0);
@@ -1153,7 +1178,7 @@ try {
   assert.equal(result.reloadAsync.resumed, true);
   assert.equal(result.reloadAsync.early, false);
   assert.equal(result.reloadAsync.pendingStatus, 1);
-  assert.deepEqual(result.reloadAsync.result, { state: "cancelled" });
+  assert.deepEqual(result.reloadAsync.result, [{ state: "cancelled" }, { state: "cancelled" }]);
   assert.equal(result.reloadAsync.afterCancel, 7);
   assert.match(result.reloadAsync.snapshotError, /cannot preserve shared memory handles/);
   assert.ok(result.reloadAsync.snapshotBytes > 0);

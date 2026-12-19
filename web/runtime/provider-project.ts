@@ -23,9 +23,14 @@ export function isRuntimeConfigFile(path: string): boolean {
 }
 
 export function isProjectFile(path: string): boolean {
-  const name = normalizeScanPath(path).split("/").at(-1) ?? path;
-  const extension = name.split(".").pop()?.toLowerCase() ?? "";
+  const extension = projectExtension(path);
   return isRuntimeConfigFile(path) || PROJECT_DATA_EXTENSIONS.has(extension) || PROJECT_TEXT_EXTENSIONS.has(extension);
+}
+
+export function projectExtension(path: string): string {
+  const name = normalizeScanPath(path).split("/").at(-1) ?? path;
+  const dot = name.lastIndexOf(".");
+  return dot < 0 ? "" : name.slice(dot + 1).toLowerCase();
 }
 
 export class ProjectArtifactTooLargeError extends Error {

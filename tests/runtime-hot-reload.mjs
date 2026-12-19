@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { build } from "esbuild";
 import { launchChromium } from "./lib/browser.mjs";
 
@@ -867,7 +868,95 @@ try {
   });
   assert.equal(staleInspection.error, "runtime changed while inspection was pending");
   assert.deepEqual(staleInspection.sources, ["ERB/STALE_INSPECTION.ERB"]);
+  await verifyEditorPublication(browser);
   console.log("runtime hot reload ok");
 } finally {
   await browser.close();
+}
+
+async function verifyEditorPublication(browser) {
+  const html = await readFile(new URL(process.env.BRERA_TEST_PAGE ?? "../brera.html", import.meta.url));
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(html);
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const page = await browser.newPage();
+  try {
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.evaluate(async () => {
+      const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("publication", { create: true });
+      const write = async (name, text) => {
+        const file = await root.getFileHandle(name, { create: true });
+        const stream = await file.createWritable();
+        await stream.write(text);
+        await stream.close();
+      };
+      await write("MAIN.ERB", "@SYSTEM_TITLE\nINPUT\nRETURN\n");
+      await write("OTHER.ERB", "@HELPER\nRETURN 1\n");
+      globalThis.showDirectoryPicker = async () => root;
+      globalThis.writeReloadFixture = write;
+      const post = Worker.prototype.postMessage;
+      let finalized = false;
+      Worker.prototype.postMessage = function(message, ...args) {
+        if (message?.packet instanceof ArrayBuffer) {
+          const text = new TextDecoder().decode(message.packet);
+          if (text.includes("reloadFinalize")) finalized = true;
+          else if (finalized && text.includes("inspect") && !globalThis.releaseInspection) {
+            const worker = this;
+            const handler = worker.onmessage;
+            worker.onmessage = event => {
+              if (event.data?.id !== message.id) return handler?.call(worker, event);
+              globalThis.releaseInspection = () => {
+                worker.onmessage = handler;
+                handler?.call(worker, event);
+              };
+            };
+          }
+        }
+        return post.call(this, message, ...args);
+      };
+    });
+    await page.locator("#select-folder").click();
+    await page.locator("#start-project").click();
+    await page.waitForFunction(() => document.querySelector("#status")?.dataset.inputKind === "integer");
+    await page.locator("#open-settings").click();
+    await page.locator("#setting-hot-reload-poll").fill("1");
+    await page.locator("#setting-hot-reload").check();
+    await page.locator("#open-settings").click();
+    await page.locator("#open-editor").click();
+    await page.locator("#editor-tab-source-btn").click();
+    await page.locator("#editor-source").fill("@SYSTEM_TITLE\nINPUT\n; draft\nRETURN\n");
+    await page.evaluate(() => writeReloadFixture("OTHER.ERB", "@HELPER\nRETURN 2\n"));
+    await page.waitForFunction(() => typeof globalThis.releaseInspection === "function", null, { timeout: 30000 });
+    assert.equal(await page.locator("#editor-source").isEditable(), false);
+    await page.evaluate(() => globalThis.releaseInspection());
+    await page.waitForFunction(() => !document.querySelector("#editor-source")?.readOnly);
+    assert.match(await page.locator("#editor-source").inputValue(), /; draft/);
+    await page.evaluate(() => {
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function(message, ...args) {
+        if (message?.packet instanceof ArrayBuffer && !globalThis.releaseRejectedReload &&
+          /reload(?:Streamed|Artifact)/u.test(new TextDecoder().decode(message.packet))) {
+          const worker = this;
+          globalThis.releaseRejectedReload = () => post.call(worker, message, ...args);
+          return;
+        }
+        return post.call(this, message, ...args);
+      };
+    });
+    await page.evaluate(() => writeReloadFixture("MAIN.ERB", "@SYSTEM_TITLE\nPRINTL changed\nRETURN\n"));
+    await page.waitForFunction(() => typeof globalThis.releaseRejectedReload === "function", null, { timeout: 30000 });
+    await page.locator("#editor-tab-vars-btn").click();
+    await page.locator("#editor-var-filter").fill("MONEY");
+    await page.waitForFunction(() => /inspection.*(?:unavailable|reload)|(?:reload|operation|transaction).*inspection/i.test(document.querySelector("#editor-status")?.textContent ?? ""));
+    await page.waitForTimeout(500);
+    await page.locator("#editor-var-list").evaluate(element => { element.replaceChildren(); });
+    await page.evaluate(() => globalThis.releaseRejectedReload());
+    await page.waitForFunction(() => /Hot reload requires restart/i.test(document.querySelector("#status")?.dataset.notice ?? ""), null, { timeout: 30000 });
+    await page.waitForFunction(() => document.querySelector("#editor-var-list")?.textContent?.includes("MONEY"), null, { timeout: 30000 });
+  } finally {
+    await page.close();
+    await new Promise(resolve => server.close(resolve));
+  }
 }

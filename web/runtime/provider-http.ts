@@ -65,7 +65,7 @@ export async function digestRevision(entries: readonly string[]): Promise<string
   return digestBytes(new TextEncoder().encode(entries.join("\n")));
 }
 
-async function httpReceiptRevision(receipt: ProviderScanReceipt): Promise<string> {
+export async function httpReceiptRevision(receipt: ProviderScanReceipt): Promise<string> {
   return digestRevision(sourceReceiptEntries(receipt));
 }
 
@@ -689,8 +689,22 @@ export class HttpFileProvider implements FileProvider {
   }
 
   protected relativePath(url: URL, preserveSourceName = false, preserveDirectoryName = false, listingDirectory?: string): string | null {
-    if (url.origin !== this.root.origin || !url.pathname.startsWith(this.root.pathname)) return null;
-    const encoded = url.pathname.slice(this.root.pathname.length);
+    if (url.origin !== this.root.origin) return null;
+    const root = this.root.pathname;
+    let encoded: string;
+    if (url.pathname.startsWith(root)) {
+      encoded = url.pathname.slice(root.length);
+    } else {
+      const segments = root.split("/").slice(1, -1);
+      const parts = url.pathname.split("/").slice(1);
+      if (parts.length <= segments.length) return null;
+      try {
+        if (segments.some((segment, index) => decodeURIComponent(segment) !== decodeURIComponent(parts[index]!))) return null;
+      } catch {
+        return null;
+      }
+      encoded = parts.slice(segments.length).join("/");
+    }
     if (/%(?![\da-f]{2})/i.test(encoded)) return null;
     let path: string;
     try {

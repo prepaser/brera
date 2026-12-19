@@ -1469,10 +1469,56 @@ try {
       await rename(source, destination);
     },
   });
-  await new Promise((resolve) => setTimeout(resolve, 150));
-  assert.equal(crossBRenameStarted, false, "separate publication roots bypassed shared inner resources");
-  releaseCrossA();
+  try {
+    const crossDeadline = Date.now() + 10_000;
+    while ((await readdir(lockBuildDir)).filter((name) => name.startsWith(".desktop-publication-intent-") && name.endsWith(".json")).length < 2) {
+      if (Date.now() >= crossDeadline) throw new Error("second publisher did not register its intent");
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.equal(crossBRenameStarted, false, "separate publication roots bypassed shared inner resources");
+  } finally {
+    releaseCrossA();
+  }
   await Promise.all([crossAPublish, crossBPublish]);
+
+  {
+    const sharedDir = join(lockBuildDir, "shared-destination");
+    await mkdir(sharedDir);
+    const sharedOutput = join(sharedDir, "bin");
+    const sharedHTML = join(sharedDir, "brera.html");
+    const sharedA = join(lockBuildDir, "shared-staging-a");
+    const sharedB = join(lockBuildDir, "shared-staging-b");
+    await Promise.all([mkdir(sharedA), mkdir(sharedB)]);
+    await Promise.all([writeFile(join(sharedA, "brera"), "first"), writeFile(join(sharedA, "brera.html"), "first html"), writeFile(join(sharedB, "brera"), "second"), writeFile(join(sharedB, "brera.html"), "second html")]);
+    let releaseFirst;
+    let firstCommitted;
+    const firstCommittedPromise = new Promise((resolve) => { firstCommitted = resolve; });
+    const firstPublish = publishDesktop({
+      artifacts: [{ name: "brera", staged: join(sharedA, "brera") }], outputDir: sharedOutput, stagedHTML: join(sharedA, "brera.html"), outputHTML: sharedHTML,
+      journalDir: crossRootA, recoverySettings: { ...lockSettings, publicationLockDir: crossRootA, outputDir: sharedOutput, outputHTML: sharedHTML },
+      async onCommitted() { firstCommitted(); await new Promise((resolve) => { releaseFirst = resolve; }); },
+    });
+    await firstCommittedPromise;
+    let secondRenameStarted = false;
+    const secondPublish = publishDesktop({
+      artifacts: [{ name: "brera", staged: join(sharedB, "brera") }], outputDir: sharedOutput, stagedHTML: join(sharedB, "brera.html"), outputHTML: sharedHTML,
+      journalDir: crossRootB, recoverySettings: { ...lockSettings, publicationLockDir: crossRootB, outputDir: sharedOutput, outputHTML: sharedHTML },
+      async renameFile(source, destination) { secondRenameStarted = true; await rename(source, destination); },
+    });
+    try {
+      const deadline = Date.now() + 10_000;
+      while ((await readdir(sharedDir)).filter((name) => name.startsWith(".desktop-publication-intent-") && name.endsWith(".json")).length < 2) {
+        if (Date.now() >= deadline) throw new Error("second shared-output publisher did not register its intent");
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      assert.equal(secondRenameStarted, false, "publisher replaced shared outputs before the first finished");
+    } finally {
+      releaseFirst();
+    }
+    await Promise.all([firstPublish, secondPublish]);
+    assert.equal(await readFile(join(sharedOutput, "brera"), "utf8"), "second");
+    assert.equal(await readFile(sharedHTML, "utf8"), "second html");
+  }
 
   const windowsOutput = join(directory, "windows-output");
   const windowsBackup = join(windowsOutput, ".test-brera.exe-backup-stale");

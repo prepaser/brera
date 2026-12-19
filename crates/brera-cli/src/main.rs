@@ -1342,13 +1342,20 @@ fn collect_project_files(
     } else {
         output.extend(files);
         for directory in standard_roots {
-            collect_files(&directory, search_subdirectory, output)?;
-            if !search_subdirectory {
+            if search_subdirectory {
+                collect_files(&directory, true, output)?;
+            } else {
                 let is_erb = directory
                     .file_name()
                     .and_then(|name| name.to_str())
                     .is_some_and(|name| name.eq_ignore_ascii_case("erb"));
-                collect_nested_data_files(&directory, is_erb, output)?;
+                let (directories, files) = read_directory_entries(&directory)?;
+                output.extend(files);
+                for child in directories {
+                    if !is_skipped_directory(&child) {
+                        collect_nested_data_files(&child, is_erb, output)?;
+                    }
+                }
             }
         }
         Ok(())
@@ -2398,7 +2405,9 @@ mod tests {
         fs::write(project.join("MAIN.ERB"), "@SYSTEM_TITLE\nRETURN\n").unwrap();
         fs::write(project.join("nested/INNER.ERB"), "@INNER\nRETURN\n").unwrap();
         fs::write(project.join("nested/INDEX.ERD"), "").unwrap();
+        fs::write(project.join("INDEX.ERD"), "").unwrap();
         fs::write(root.join("CSV/nested/VarExtAddon.csv"), "").unwrap();
+        fs::write(root.join("CSV/VarExtData.csv"), "").unwrap();
         fs::write(root.join("CSV/nested/INDEX.ERD"), "").unwrap();
         symlink(&root, project.join("loop")).unwrap();
 
@@ -2412,8 +2421,10 @@ mod tests {
         assert_eq!(
             paths,
             vec![
+                PathBuf::from("CSV/VarExtData.csv"),
                 PathBuf::from("CSV/nested/INDEX.ERD"),
                 PathBuf::from("CSV/nested/VarExtAddon.csv"),
+                PathBuf::from("ERB/INDEX.ERD"),
                 PathBuf::from("ERB/MAIN.ERB"),
                 PathBuf::from("ERB/nested/INDEX.ERD"),
                 PathBuf::from("ERB/nested/INNER.ERB"),
@@ -2429,7 +2440,9 @@ mod tests {
         assert_eq!(
             top_level_paths,
             vec![
+                PathBuf::from("CSV/VarExtData.csv"),
                 PathBuf::from("CSV/nested/VarExtAddon.csv"),
+                PathBuf::from("ERB/INDEX.ERD"),
                 PathBuf::from("ERB/MAIN.ERB"),
                 PathBuf::from("ERB/nested/INDEX.ERD"),
             ]

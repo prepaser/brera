@@ -2309,7 +2309,7 @@ console.log("quick store browser ok");
 async function checkEqualProjectRecovery(page, native) {
   const result = await page.evaluate(async (native) => {
     const cases = [];
-    for (const [index, mode] of ["failed", "uncertain", "uncertainAfter", "success", "alias"].entries()) {
+    for (const [index, mode] of ["failed", "uncertain", "uncertainAfter", "success", "alias", "aliasPendingEqual", "aliasPendingDifferent"].entries()) {
       const key = (0xa100 + index * 2).toString(16).padStart(64, "0");
       const alias = (0xa101 + index * 2).toString(16).padStart(64, "0");
       let project = Uint8Array.of(2);
@@ -2334,14 +2334,15 @@ async function checkEqualProjectRecovery(page, native) {
           return true;
         },
       };
-      const store = new BreraQuickStoreTest.QuickStore(provider, key, "", mode === "alias" ? [alias] : []);
-      const fallback = mode === "alias" ? new BreraQuickStoreTest.QuickStore(provider, alias) : store;
+      const isAlias = mode.startsWith("alias");
+      const store = new BreraQuickStoreTest.QuickStore(provider, key, "", isAlias ? [alias] : []);
+      const fallback = isAlias ? new BreraQuickStoreTest.QuickStore(provider, alias) : store;
       await fallback.write(Uint8Array.of(1), "auto", false);
       const before = [...await store.read("auto", false)];
       writeMode = mode === "success" || mode === "uncertain" || mode === "uncertainAfter" ? mode : "failed";
       let error = null;
-      try { await store.write(Uint8Array.of(2), "project", false); } catch (failure) { error = failure.name; }
-      const after = [...await new BreraQuickStoreTest.QuickStore(provider, key, "", mode === "alias" ? [alias] : []).read("auto", false)];
+      try { await (mode.startsWith("aliasPending") ? fallback : store).write(Uint8Array.of(mode === "aliasPendingDifferent" ? 3 : 2), "project", false); } catch (failure) { error = failure.name; }
+      const after = [...await new BreraQuickStoreTest.QuickStore(provider, key, "", isAlias ? [alias] : []).read("auto", false)];
       const direct = [...await store.read("project", false)];
       const browser = [...await store.read("browser", false)];
       writeMode = "success";
@@ -2357,6 +2358,8 @@ async function checkEqualProjectRecovery(page, native) {
     { mode: "uncertainAfter", before: [1], error: "QuickSaveUncertainError", after: [1], direct: [2], browser: [1], recovered: [2] },
     { mode: "success", before: [1], error: null, after: [2], direct: [2], browser: [1], recovered: [2] },
     { mode: "alias", before: [1], error: "Error", after: [1], direct: [2], browser: [1], recovered: [2] },
+    { mode: "aliasPendingEqual", before: [1], error: "Error", after: [1], direct: [2], browser: [1], recovered: [2] },
+    { mode: "aliasPendingDifferent", before: [1], error: "Error", after: [1], direct: [2], browser: [1], recovered: [2] },
   ]);
 }
 
@@ -2498,7 +2501,47 @@ async function checkAutoAliases(page, native) {
     await journal(18, 7, 9);
     project = Uint8Array.of(3);
     const conflictedJournal = await bytes(make(20, [18, 19]));
-    return { recovered, location, afterWrite, oldAlias, readConflict, writeConflict, projectAfterConflict, primary, browserPrimary, autoBrowserPrimary, memory, pendingConflict, committed, afterPendingWrite, absentConflict, migrationError, afterMigrationError, afterMigrationRetry, committedBeforeWrite, conflictedJournal };
+
+    const readFailureProvider = {
+      ...provider,
+      identity: "alias-preflight-read-failure",
+      async readFile() { throw new Error("project read failed"); },
+    };
+    const readFailureStore = new BreraQuickStoreTest.QuickStore(readFailureProvider, key(21), "", [key(22)]);
+    const readFailureLocation = await readFailureStore.write(Uint8Array.of(4), "auto", false);
+    const readFailureValue = await bytes(readFailureStore, "browser");
+    const projectReadFailure = await error(() => new BreraQuickStoreTest.QuickStore(readFailureProvider, key(23), "", [key(24)]).write(Uint8Array.of(5), "project", false));
+    await journal(25, 7, 9);
+    const pendingReadFailure = await error(() => new BreraQuickStoreTest.QuickStore(readFailureProvider, key(26), "", [key(25)]).write(Uint8Array.of(5), "auto", false));
+
+    project = Uint8Array.of(9);
+    offline = true;
+    await make(27).write(Uint8Array.of(8), "auto", false);
+    await journal(27, 7, 9);
+    offline = false;
+    const originalReadJournal = globalThis.breraDesktopReadQuickSaveJournal;
+    const changedProvider = {
+      ...provider,
+      async writeFileIfUnchanged(_path, data) {
+        project = data.slice();
+        if (native) {
+          globalThis.breraDesktopReadQuickSaveJournal = async (target, nonce) => {
+            const value = await originalReadJournal(target, nonce);
+            if (target !== key(27) || !value) return value;
+            return JSON.stringify({ ...JSON.parse(value), token: "changed" });
+          };
+        } else await journal(27, 6, 9);
+        return true;
+      },
+    };
+    let changedJournal;
+    try {
+      changedJournal = await error(() => new BreraQuickStoreTest.QuickStore(changedProvider, key(28), "", [key(27)]).write(Uint8Array.of(5), "project", false));
+    } finally {
+      if (native) globalThis.breraDesktopReadQuickSaveJournal = originalReadJournal;
+    }
+    const preservedAlias = await bytes(make(27), "browser");
+    return { recovered, location, afterWrite, oldAlias, readConflict, writeConflict, projectAfterConflict, primary, browserPrimary, autoBrowserPrimary, memory, pendingConflict, committed, afterPendingWrite, absentConflict, migrationError, afterMigrationError, afterMigrationRetry, committedBeforeWrite, conflictedJournal, readFailureLocation, readFailureValue, projectReadFailure, pendingReadFailure, changedJournal, preservedAlias };
   }, native);
   const conflict = "conflicting quick saves for the same project";
   assert.deepEqual(result, {
@@ -2508,6 +2551,8 @@ async function checkAutoAliases(page, native) {
     migrationError: "project quick save completed, but browser fallback state could not be synchronized",
     afterMigrationError: [8], afterMigrationRetry: [7],
     committedBeforeWrite: [5], conflictedJournal: [6],
+    readFailureLocation: "browser", readFailureValue: [4], projectReadFailure: "project folder is not writable", pendingReadFailure: "project read failed",
+    changedJournal: conflict, preservedAlias: [8],
   });
 }
 

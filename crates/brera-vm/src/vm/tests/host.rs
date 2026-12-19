@@ -375,10 +375,17 @@ fn replacing_a_loaded_data_table_invalidates_query_plans() {
         value: SavePayload::DataTable { schema, data },
     };
     let mut tables = runtime
-        .validate_extended_entries(std::slice::from_ref(&entry), true, false)
+        .validate_extended_entries(
+            std::slice::from_ref(&entry),
+            super::super::persistence::ExtendedSaveScope::Slot,
+        )
         .unwrap();
     runtime
-        .load_extended_entry(&entry, true, false, &mut tables)
+        .load_extended_entry(
+            &entry,
+            super::super::persistence::ExtendedSaveScope::Slot,
+            &mut tables,
+        )
         .unwrap();
     assert_eq!(
         runtime

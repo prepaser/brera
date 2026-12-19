@@ -28,6 +28,17 @@ const line = (id, segments) => ({
 });
 const text = (value, extra = {}) => ({ text: value, ...extra });
 
+for (const prefix of [47, 48]) {
+  const options = { columns: 49, buttonWrap: false, compatiLinefeedAs1739: false };
+  const plain = line(70, [text("0".repeat(prefix) + "界X")]);
+  const styled = line(71, [text("0".repeat(prefix)), text("界X", { color: 255 })]);
+  assert.deepEqual(projectConsoleLines([styled], options).map(row => row.text),
+    projectConsoleLines([plain], options).map(row => row.text));
+}
+assert.deepEqual(projectConsoleLines([line(72, [text("界X")])], {
+  columns: 1, buttonWrap: false, compatiLinefeedAs1739: false,
+}).map(row => row.text), ["界", "X"]);
+
 assert.deepEqual(
   projectConsoleLines([line(1, [text("abcdef")])], {
     columns: 3,

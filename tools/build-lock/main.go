@@ -148,18 +148,18 @@ retry:
 			}
 		}
 		if !known {
-			if *tryOnly {
-				_ = unlockFile(guard)
-				_ = guard.Close()
-				fmt.Println("busy")
-				os.Exit(0)
-			}
 			info, statErr := os.Stat(*path)
 			if statErr == nil && time.Since(info.ModTime()) >= time.Duration(*graceMs)*time.Millisecond {
 				_ = unlockFile(guard)
 				_ = guard.Close()
 				fmt.Fprintf(os.Stderr, "build lock owner identity requires manual recovery: %s\n", *path)
 				os.Exit(1)
+			}
+			if *tryOnly {
+				_ = unlockFile(guard)
+				_ = guard.Close()
+				fmt.Println("busy")
+				os.Exit(0)
 			}
 			_ = unlockFile(guard)
 			_ = guard.Close()

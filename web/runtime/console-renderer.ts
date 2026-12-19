@@ -58,6 +58,7 @@ export class ConsoleRenderer {
   readonly #ownerCounts = new Map<number, number>();
   #activeGeneration: string | null = null;
   #visibleIds: number[] = [];
+  readonly #choiceRows = new Map<number, HTMLButtonElement[]>();
   #orderInvalid = true;
   #pinnedBeforeImageRefresh: boolean | undefined;
   #imageRefreshFrame: number | null = null;
@@ -445,6 +446,7 @@ export class ConsoleRenderer {
 
     const previousGeneration = this.#activeGeneration;
     const generationChanged = previousGeneration !== activeGeneration;
+    let choicesChanged = false;
     for (const line of visible) {
       retained.add(line.id);
       let cached = this.#rows.get(line.id);
@@ -471,6 +473,7 @@ export class ConsoleRenderer {
             line,
           };
           this.#rows.set(line.id, cached);
+          choicesChanged = this.#trackChoiceRow(line.id, cached.element) || choicesChanged;
         }
       }
       if (appendCompatible && cached.element !== previousElement) {
@@ -487,6 +490,13 @@ export class ConsoleRenderer {
       if (!retained.has(id)) {
         cleanupRenderResources(cached.element, this.#imageMaps);
         this.#rows.delete(id);
+        choicesChanged = this.#choiceRows.delete(id) || choicesChanged;
+      }
+    }
+    for (const id of this.#choiceRows.keys()) {
+      if (!retained.has(id)) {
+        this.#choiceRows.delete(id);
+        choicesChanged = true;
       }
     }
     const mounted = new Set<Element>(elements);
@@ -506,7 +516,10 @@ export class ConsoleRenderer {
       }
     }
     this.#activeGeneration = activeGeneration;
+    choicesChanged ||= this.#choiceRows.size > 0 && (this.#visibleIds.length !== visibleIds.length ||
+      this.#visibleIds.some((id, index) => id !== visibleIds[index]));
     this.#visibleIds = visibleIds;
+    if (choicesChanged) this.#updateChoiceTabs();
     this.#orderInvalid = false;
     if (atBottom) setScrollTop(this.#element, this.#element.scrollHeight);
     rememberScrollGeometry(this.#element);
@@ -531,9 +544,11 @@ export class ConsoleRenderer {
     const atBottom = this.#pinnedBeforeImageRefresh ?? isAtBottom(this.#element);
     this.#pinnedBeforeImageRefresh = undefined;
     let depthChanged = false;
+    let choicesChanged = false;
     if (removed.length) {
       const removedIds = new Set(removed.map((line) => line.id));
       while (this.#visibleIds.length && removedIds.has(this.#rowOwners.get(this.#visibleIds[0]!)!)) {
+        choicesChanged = this.#choiceRows.has(this.#visibleIds[0]!) || choicesChanged;
         depthChanged = this.removeFirstRow() || depthChanged;
       }
     }
@@ -548,16 +563,19 @@ export class ConsoleRenderer {
           element,
           line: row,
         });
+        choicesChanged = this.#trackChoiceRow(row.id, element) || choicesChanged;
         this.#rowOwners.set(row.id, line.id);
         this.#ownerCounts.set(line.id, (this.#ownerCounts.get(line.id) ?? 0) + 1);
         this.#visibleIds.push(row.id);
         this.#element.append(element);
         depthChanged ||= row.segments.some((segment) => segment.division !== undefined);
         while (this.#visibleIds.length > rowLimit) {
+          choicesChanged = this.#choiceRows.has(this.#visibleIds[0]!) || choicesChanged;
           depthChanged = this.removeFirstRow() || depthChanged;
         }
       }
     }
+    if (choicesChanged) this.#updateChoiceTabs();
     if (atBottom) setScrollTop(this.#element, this.#element.scrollHeight);
     rememberScrollGeometry(this.#element);
     updateConsoleSelection(this.#element);
@@ -566,6 +584,7 @@ export class ConsoleRenderer {
 
   private removeFirstRow(): boolean {
     const id = this.#visibleIds.shift()!;
+    this.#choiceRows.delete(id);
     const owner = this.#rowOwners.get(id)!;
     const cached = this.#rows.get(id);
     if (cached) {
@@ -581,6 +600,25 @@ export class ConsoleRenderer {
       this.#layoutRows.delete(owner);
     }
     return cached?.line.segments.some((segment) => segment.division !== undefined) ?? false;
+  }
+
+  #trackChoiceRow(id: number, element: HTMLElement): boolean {
+    const previous = this.#choiceRows.delete(id);
+    const buttons = [...element.querySelectorAll<HTMLButtonElement>("button.console-choice:enabled")];
+    if (buttons.length) this.#choiceRows.set(id, buttons);
+    return previous || buttons.length > 0;
+  }
+
+  #updateChoiceTabs(): void {
+    const seen = new Set<object>();
+    for (const id of this.#visibleIds) {
+      for (const button of this.#choiceRows.get(id) ?? []) {
+        const identity = choiceIdentities.get(button);
+        if (!identity || button.disabled) continue;
+        button.tabIndex = seen.has(identity) ? -1 : 0;
+        seen.add(identity);
+      }
+    }
   }
 
   #rememberScrollPin(): void {

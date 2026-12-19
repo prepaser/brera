@@ -20,26 +20,19 @@ export async function makeWorkspaceTemp(prefix) {
 
 export async function goTestEnvironment(directory, overrides = {}) {
   const goTmp = join(directory, ".go-tmp");
-  const goCache = overrides.GOCACHE ?? process.env.BRERA_TEST_GOCACHE ?? join(directory, ".go-cache");
   const goModCache = overrides.GOMODCACHE ?? process.env.BRERA_TEST_GOMODCACHE ?? join(root, "build/.go-mod-cache");
   const goPath = overrides.GOPATH ?? process.env.BRERA_TEST_GOPATH ?? join(root, "build/.go-path");
   await Promise.all([
     mkdir(goTmp, { recursive: true }),
-    mkdir(goCache, { recursive: true }),
     mkdir(goModCache, { recursive: true }),
     mkdir(goPath, { recursive: true }),
   ]);
-  const goRoot = execFileSync("go", ["env", "GOROOT"], {
+  const goEnv = JSON.parse(execFileSync("go", ["env", "-json", "GOROOT", "GOCACHE"], {
     encoding: "utf8",
-    env: {
-      ...process.env,
-      TMPDIR: directory,
-      GOCACHE: goCache,
-      GOMODCACHE: goModCache,
-      GOPATH: goPath,
-      GOTOOLCHAIN: "auto",
-    },
-  }).trim();
+    env: { ...process.env, TMPDIR: directory, GOMODCACHE: goModCache, GOPATH: goPath, GOTOOLCHAIN: "auto" },
+  }));
+  const goCache = overrides.GOCACHE ?? process.env.BRERA_TEST_GOCACHE ?? goEnv.GOCACHE;
+  await mkdir(goCache, { recursive: true });
   return {
     ...process.env,
     TMPDIR: directory,
@@ -48,7 +41,7 @@ export async function goTestEnvironment(directory, overrides = {}) {
     GOMODCACHE: goModCache,
     GOPATH: goPath,
     GOTOOLCHAIN: "local",
-    PATH: `${join(goRoot, "bin")}${delimiter}${process.env.PATH ?? ""}`,
+    PATH: `${join(goEnv.GOROOT, "bin")}${delimiter}${process.env.PATH ?? ""}`,
     ...overrides,
   };
 }

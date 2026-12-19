@@ -78,6 +78,7 @@ let rollingInvalidations = 0;
 const state = {
   activeGame: { runtime: {}, runtimeEpoch: 1 }, launchEpoch: 2, loadingEpoch: 2,
   runtimeExit: null,
+  projectSwitcherPause: null,
   loadingRuntime: null, loadingFinishFrame: 9,
   extensionPendingReselect: true,
   app: { classList: {

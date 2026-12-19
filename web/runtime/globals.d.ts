@@ -1,5 +1,5 @@
 declare global {
-  type BreraRestartSource = Exclude<import("./recent-selection-store.js").RememberedSource, { kind: "local" }>;
+  type BreraRestartSource = Exclude<import("./recent-selection-store.js").LaunchSource, { kind: "local" }>;
   interface BreraRestartContext {
     project: BreraRestartSource | { kind: "player" };
     extension: BreraRestartSource | null;

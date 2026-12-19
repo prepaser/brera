@@ -38,6 +38,26 @@ func TestDecodeRestartContext(t *testing.T) {
 	}
 }
 
+func TestRestartPackagesRoundTrip(t *testing.T) {
+	for _, packages := range [][]RestartPackage{
+		{},
+		{{Path: "group/a", ID: "a", Name: "Package A", Priority: -3}},
+	} {
+		context := RestartContext{
+			Project:   RestartSource{Kind: "url", Name: "game", URL: "https://example.test/game/"},
+			Extension: &RestartSource{Kind: "url", Name: "extensions", URL: "https://example.test/extensions/", Packages: &packages},
+		}
+		data, err := marshalRestartContext(context)
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, err := decodeRestartContext(string(data))
+		if err != nil || result.Extension == nil || result.Extension.Packages == nil || !slices.Equal(*result.Extension.Packages, packages) {
+			t.Fatalf("packages did not survive restart: %#v, %v", result, err)
+		}
+	}
+}
+
 func TestRestartMultipleExtensions(t *testing.T) {
 	project := t.TempDir()
 	first := t.TempDir()

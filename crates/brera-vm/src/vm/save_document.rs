@@ -275,7 +275,7 @@ impl Vm {
             .variable_layouts
             .iter()
             .enumerate()
-            .filter(|(_, layout)| global_layout(layout) && layout.save_data)
+            .filter(|(_, layout)| global_save_layout(layout))
             .map(|(variable, layout)| SaveEntry {
                 key: self.program.variables[variable].clone(),
                 value: self.save_payload(variable as VariableId, layout, None),

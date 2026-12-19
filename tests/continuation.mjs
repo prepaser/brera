@@ -86,7 +86,7 @@ assert.deepEqual(largeEncoded, encodePacket({
 }));
 const controller = new AbortController();
 controller.abort();
-await assert.rejects(() => encodeQuickContinuation(Uint8Array.of(1), consoleSnapshot, "a".repeat(64), undefined, undefined, controller.signal), /abort/i);
+await assert.rejects(() => encodeQuickContinuation(Uint8Array.of(1), consoleSnapshot, "a".repeat(64), undefined, undefined, undefined, controller.signal), /abort/i);
 assert.throws(() => decodeQuickContinuation(encodePacket({
   kind: "brera-quick-continuation", version: 2, runtime: Uint8Array.of(1), console: consoleSnapshot,
   scope: "a".repeat(64), memoryOverlay: { files: [], deleted: [] },

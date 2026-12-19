@@ -30,4 +30,4 @@ __pycache__/
 /.tmp/
 /.brera-generator-output.lock.guard
 /.desktop-publication-build-lock.guard
-/.desktop-publish-*-build-lock.guard
+.desktop-publish-*-build-lock.guard

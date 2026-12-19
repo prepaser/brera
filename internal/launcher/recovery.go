@@ -501,7 +501,7 @@ func (s *Server) leaseTempName(rel string) (string, error) {
 	if _, err := rand.Read(b); err != nil {
 		return "", err
 	}
-	return ".brera-lease-temp-" + hex.EncodeToString(b) + ".tmp", nil
+	return path.Join(path.Dir(rel), ".brera-lease-temp-"+hex.EncodeToString(b)+".tmp"), nil
 }
 
 func (s *Server) deleteLeaseOriginal(rel string) (string, error) {
@@ -739,7 +739,7 @@ func (s *Server) cleanupLeaseBatch() bool {
 				// Keep completion serialized with mutations, even when no artifact
 				// needed removal.
 				s.mu.Lock()
-				s.mu.Unlock()
+				defer s.mu.Unlock()
 				return true
 			}
 		}
@@ -771,7 +771,7 @@ func (s *Server) cleanupLeaseBatch() bool {
 			childRel = path.Join(rel, childRel)
 		}
 		_, leaseBackup := leaseBackupTarget(childRel)
-		needsMutationLock := isOwnedDeleteQuarantineName(name) || isDeleteLeaseName(name) || leaseBackup || isBackupMarkerName(name) || (artifactScan && isLeaseArtifactName(name))
+		needsMutationLock := isOwnedDeleteQuarantineName(name) || isDeleteLeaseName(name) || leaseBackup || isBackupMarkerName(name) || isLeaseArtifactName(name)
 		var release func()
 		if needsMutationLock {
 			ctx, cancel := context.WithTimeout(context.Background(), cleanupBatchBudget)
@@ -807,7 +807,7 @@ func (s *Server) cleanupLeaseBatch() bool {
 			s.recoverBackupMarkerLocked(context.Background(), childRel)
 		}
 		info, statErr := s.root.Lstat(childRel)
-		if artifactScan && isLeaseArtifactName(name) && statErr == nil && info.Mode().IsRegular() && time.Since(info.ModTime()) >= standaloneLeaseGrace {
+		if isLeaseArtifactName(name) && statErr == nil && info.Mode().IsRegular() && time.Since(info.ModTime()) >= standaloneLeaseGrace {
 			_ = s.root.Remove(childRel)
 		}
 		s.mu.Unlock()

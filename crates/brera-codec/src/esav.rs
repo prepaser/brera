@@ -654,7 +654,7 @@ impl<'a> Reader<'a> {
         Ok((dimensions, length))
     }
 
-    fn int_array(&mut self, rank: usize) -> Result<Payload, CodecError> {
+    fn int_array(&mut self, rank: usize, character: bool) -> Result<Payload, CodecError> {
         let (dimensions, length) = self.dimensions(rank)?;
         self.reserve_array_elements(length)?;
         let mut values = Vec::new();
@@ -681,7 +681,7 @@ impl<'a> Reader<'a> {
             .saturating_mul(std::mem::size_of::<(usize, i64)>());
         let dense_bytes = length.saturating_mul(std::mem::size_of::<i64>());
         if length <= 2_000_000
-            && !crate::sparse_decode_worthwhile(length, values.len())
+            && !crate::sparse_decode_worthwhile(length, values.len(), character)
             && self
                 .array_allocation_bytes
                 .checked_add(dense_bytes)
@@ -715,7 +715,7 @@ impl<'a> Reader<'a> {
         })
     }
 
-    fn string_array(&mut self, rank: usize) -> Result<Payload, CodecError> {
+    fn string_array(&mut self, rank: usize, character: bool) -> Result<Payload, CodecError> {
         let (dimensions, length) = self.dimensions(rank)?;
         self.reserve_array_elements(length)?;
         let mut values = Vec::new();
@@ -749,7 +749,7 @@ impl<'a> Reader<'a> {
             .saturating_mul(std::mem::size_of::<(u32, String)>());
         let dense_bytes = length.saturating_mul(std::mem::size_of::<String>());
         if length <= 2_000_000
-            && !crate::sparse_decode_worthwhile(length, values.len())
+            && !crate::sparse_decode_worthwhile(length, values.len(), character)
             && self
                 .array_allocation_bytes
                 .checked_add(dense_bytes)
@@ -899,7 +899,7 @@ impl<'a> Reader<'a> {
         Ok(())
     }
 
-    fn entry(&mut self) -> Result<Option<Result<Entry, u8>>, CodecError> {
+    fn entry(&mut self, character: bool) -> Result<Option<Result<Entry, u8>>, CodecError> {
         let kind = self.u8()?;
         if matches!(kind, EOC | EOF | SEPARATOR) {
             return Ok(Some(Err(kind)));
@@ -907,13 +907,13 @@ impl<'a> Reader<'a> {
         let key = self.string()?;
         let value = match kind {
             INT_VALUE => Payload::Int(self.compressed_int()?),
-            INT_ARRAY => self.int_array(1)?,
-            INT_ARRAY_2D => self.int_array(2)?,
-            INT_ARRAY_3D => self.int_array(3)?,
+            INT_ARRAY => self.int_array(1, character)?,
+            INT_ARRAY_2D => self.int_array(2, character)?,
+            INT_ARRAY_3D => self.int_array(3, character)?,
             STR_VALUE => Payload::String(self.string()?),
-            STR_ARRAY => self.string_array(1)?,
-            STR_ARRAY_2D => self.string_array(2)?,
-            STR_ARRAY_3D => self.string_array(3)?,
+            STR_ARRAY => self.string_array(1, character)?,
+            STR_ARRAY_2D => self.string_array(2, character)?,
+            STR_ARRAY_3D => self.string_array(3, character)?,
             MAP => {
                 let count = self.len32("map length", MAX_MAP_ENTRIES)?;
                 self.reserve_map_entries(count)?;
@@ -967,7 +967,7 @@ impl<'a> Reader<'a> {
         let mut keys = HashSet::new();
         let mut separator = None;
         while self.position < self.bytes.len() {
-            match self.entry()? {
+            match self.entry(allow_separator)? {
                 Some(Ok(entry)) => {
                     if !keys.insert((entry.key.clone(), payload_namespace(&entry.value))) {
                         return Err(CodecError::Invalid(format!(

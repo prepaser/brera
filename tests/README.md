@@ -26,7 +26,7 @@ Whitespace checks cover staged, unstaged, and untracked files.
 
 `test:release` runs `test:release:portable`, which adds fuzz, visual, and size gates, followed by `test:release:performance` on the reference host. Both stages are required for release and can run independently. Portable gates do not require game sources or external analyzers.
 
-Go-backed browser tests use isolated caches by default. Set `BRERA_TEST_GOCACHE` to an absolute cache directory to reuse compilation during a full local suite; an explicit per-test `GOCACHE` override still takes precedence.
+Go-backed tests share the standard Go build cache by default. Set `BRERA_TEST_GOCACHE` to an absolute cache directory to choose another location. An explicit per-test `GOCACHE` override still takes precedence. Temporary work directories remain isolated.
 
 `spec/runtime-config.json` is the canonical runtime configuration registry. Normal validation checks its shape and typed defaults without requiring external source files.
 

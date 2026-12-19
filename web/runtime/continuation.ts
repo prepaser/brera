@@ -17,6 +17,17 @@ export interface QuickContinuation {
   fingerprint?: string;
   scope: string;
   memoryOverlay: QuickMemoryOverlay;
+  prompt?: QuickPrompt;
+}
+
+export interface QuickPrompt {
+  readonly value: string;
+  readonly position: readonly [number, number, number] | null;
+}
+
+function isPrompt(prompt: QuickPrompt): boolean {
+  return typeof prompt?.value === "string" && (prompt.position === null ||
+    (Array.isArray(prompt.position) && prompt.position.length === 3 && prompt.position.every(Number.isSafeInteger)));
 }
 
 export interface QuickMemoryOverlay {
@@ -36,6 +47,7 @@ export async function encodeQuickContinuation(
   scope: string,
   fingerprint?: string,
   memoryOverlay: QuickMemoryOverlay = { files: [], deleted: [] },
+  prompt?: QuickPrompt,
   signal?: AbortSignal,
 ): Promise<Uint8Array> {
   signal?.throwIfAborted();
@@ -52,6 +64,7 @@ export async function encodeQuickContinuation(
     ...(fingerprint ? { fingerprint } : {}),
     scope,
     memoryOverlay,
+    ...(prompt && { prompt }),
   } satisfies QuickContinuation;
   const chunks: Uint8Array[] = [];
   let length = 0;
@@ -89,6 +102,7 @@ export function decodeQuickContinuation(data: Uint8Array): QuickContinuation {
     value.kind !== "brera-quick-continuation" || value.version !== 1 ||
     !(value.runtime instanceof Uint8Array) || value.console?.version !== 1 ||
     (value.fingerprint !== undefined && typeof value.fingerprint !== "string") ||
+    (value.prompt !== undefined && !isPrompt(value.prompt)) ||
     typeof value.scope !== "string" || !QUICK_SCOPE_PATTERN.test(value.scope) ||
     !isMemoryOverlay(value.memoryOverlay)
   ) throw new Error("invalid quick continuation");

@@ -116,15 +116,20 @@ export class ProjectFileStore {
   }
 
   private async readProviderFile(path: string, signal?: AbortSignal): Promise<Uint8Array | null> {
-    const verification = this.#resourceVerification;
-    const data = await this.#provider.readFile(path, signal);
-    signal?.throwIfAborted();
-    if (verification && isResourceFile(path)) {
-      const digest = data === null ? "missing" : await digestBytes(data);
+    const verification = this.#resourceVerification && isResourceFile(path) ? this.#resourceVerification : null;
+    try {
+      const data = await this.#provider.readFile(path, signal);
       signal?.throwIfAborted();
-      verification.matches &&= digest === (verification.digests.get(path) ?? "missing");
+      if (verification) {
+        const digest = data === null ? "missing" : await digestBytes(data);
+        signal?.throwIfAborted();
+        verification.matches &&= digest === (verification.digests.get(path) ?? "missing");
+      }
+      return data;
+    } catch (error) {
+      if (verification) verification.matches = false;
+      throw error;
     }
-    return data;
   }
 
   private verifyResourceListing(directory: string, providerDirectory: string | undefined, recursive: boolean, paths: readonly string[]): void {

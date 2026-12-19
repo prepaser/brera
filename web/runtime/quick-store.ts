@@ -110,6 +110,11 @@ interface NativeQuickOwner {
   readonly tokens: ReadonlyMap<string, string>;
 }
 
+interface ObservedAlias {
+  readonly digest: Uint8Array | null;
+  readonly pending?: PendingProjectSave;
+}
+
 class NativeQuickLockError extends Error {}
 
 class QuickSaveTimeoutError extends Error {
@@ -311,7 +316,7 @@ export class QuickStore {
       try {
         const location = await this.withTransaction(
           async (owner, operationSignal) => {
-            const aliases = new Map<string, Uint8Array>();
+            const aliases = new Map<string, ObservedAlias>();
             if (this.#aliases.length) await this.readAuto(operationSignal, aliases, owner);
             let projectWritten = false;
             let projectVerified = false;
@@ -511,25 +516,47 @@ export class QuickStore {
     return withNativeQuickTransactions([key], operation, signal, drainOnAbort);
   }
 
-  private async readAuto(signal?: AbortSignal, aliases?: Map<string, Uint8Array>, owner?: NativeQuickOwner): Promise<Uint8Array | null> {
+  private async readAuto(signal?: AbortSignal, aliases?: Map<string, ObservedAlias>, owner?: NativeQuickOwner): Promise<Uint8Array | null> {
     if (!this.#aliases.length) return this.readAutoForKey(this.#key, signal, owner);
 
+    const preflight = aliases ? new Map<string, PendingProjectSave | null>() : null;
+    if (preflight) {
+      for (const key of [this.#key, ...this.#aliases]) {
+        if (this.#ambiguousAliases.has(key)) continue;
+        preflight.set(key, await this.withAliasOwner(key, owner, signal, (aliasOwner) => pendingProjectSave(key, signal, aliasOwner)));
+      }
+    }
     let project: Uint8Array | null | undefined;
     const readProject = async (): Promise<Uint8Array | null> => {
-      if (project === undefined) project = await this.readProjectFile(signal);
+      if (project === undefined) {
+        try {
+          project = await this.readProjectFile(signal);
+        } catch (error) {
+          signal?.throwIfAborted();
+          if (!preflight || [...preflight.values()].some(Boolean) ||
+            error instanceof NativeQuickLockError || error instanceof QuickSaveConflictError ||
+            error instanceof QuickSaveTimeoutError || error instanceof QuickSaveUncertainError ||
+            error instanceof BrowserQuickStorageError || error instanceof ConditionalWriteUnsupportedError ||
+            isWriteUncertain(error)) throw error;
+          project = null;
+        }
+      }
       return project;
     };
     const ignored = new Set<string>();
     const pendingAliases = new Set<string>();
     const readAuthority = async (key: string): Promise<Uint8Array | null> => this.withAliasOwner(key, owner, signal, async (aliasOwner) => {
       const pending = await pendingProjectSave(key, signal, aliasOwner);
+      if (preflight && !samePendingProjectSave(pending, preflight.get(key) ?? null)) throw new QuickSaveAliasConflictError();
       if (pending) {
         const stored = await readProject();
         const digest = stored ? await digestBytes(stored) : null;
         const state = classifyPendingProjectSave(pending, digest, stored);
         if (state === "placeholder") {
           pendingAliases.add(key);
-          return bounded(await browserRead(key, signal, aliasOwner));
+          const data = await browserRead(key, signal, aliasOwner);
+          if (aliases && key !== this.#key) aliases.set(key, { digest: data ? await digestBytes(data) : null, pending });
+          return bounded(data);
         }
         if (state !== "unchanged") {
           await finalizeProjectSave(key, signal, pending.journal, aliasOwner).catch(() => undefined);
@@ -537,6 +564,11 @@ export class QuickStore {
           return null;
         }
         pendingAliases.add(key);
+        if (aliases && key !== this.#key) {
+          const data = await browserRead(key, signal, aliasOwner);
+          aliases.set(key, { digest: data ? await digestBytes(data) : null, pending });
+          return await browserAuthoritative(key, signal, aliasOwner) ? bounded(data) : null;
+        }
       }
       return await browserAuthoritative(key, signal, aliasOwner) ? bounded(await browserRead(key, signal, aliasOwner)) : null;
     });
@@ -563,7 +595,7 @@ export class QuickStore {
         if (!ignored.has(key)) otherAliases.push(key);
         continue;
       }
-      if (aliases && !pendingAliases.has(key)) aliases.set(key, await digestBytes(data));
+      if (aliases && !pendingAliases.has(key)) aliases.set(key, { digest: await digestBytes(data) });
       if (!primary && candidate && !equalBytes(candidate, data)) throw new QuickSaveAliasConflictError();
       if (!primary && !candidate) candidate = data;
     }
@@ -585,17 +617,22 @@ export class QuickStore {
     return fallback;
   }
 
-  private async clearSavedAliases(aliases: ReadonlyMap<string, Uint8Array>, signal?: AbortSignal, owner?: NativeQuickOwner, fallback = false, conflictsOnly = false): Promise<void> {
+  private async clearSavedAliases(aliases: ReadonlyMap<string, ObservedAlias>, signal?: AbortSignal, owner?: NativeQuickOwner, fallback = false, conflictsOnly = false): Promise<void> {
     for (const [key, observed] of aliases) {
+      if (fallback && observed.pending) continue;
       await this.withAliasOwner(key, owner, signal, async (aliasOwner) => {
         const current = await browserRead(key, signal, aliasOwner);
-        if (!current || !equalBytes(await digestBytes(current), observed)) {
+        if (!equalOptionalDigest(current ? await digestBytes(current) : null, observed.digest)) {
           if (fallback && current && await browserAuthoritative(key, signal, aliasOwner)) {
             await browserWrite(this.#key, current, true, signal, owner);
           }
           throw new QuickSaveAliasConflictError();
         }
-        if (!conflictsOnly) await clearBrowserAuthority(key, signal, aliasOwner);
+        const pending = await pendingProjectSave(key, signal, aliasOwner);
+        if (!samePendingProjectSave(pending, observed.pending ?? null)) throw new QuickSaveAliasConflictError();
+        if (pending) {
+          await finalizeProjectSave(key, signal, pending.journal, aliasOwner);
+        } else if (!conflictsOnly) await clearBrowserAuthority(key, signal, aliasOwner);
       }, true);
     }
   }
@@ -919,6 +956,12 @@ interface PendingProjectSave {
   readonly desired: Uint8Array;
   readonly previous: Uint8Array | null;
   readonly journal?: string;
+}
+
+function samePendingProjectSave(left: PendingProjectSave | null, right: PendingProjectSave | null): boolean {
+  if (!left || !right) return left === right;
+  return equalBytes(left.desired, right.desired) &&
+    equalOptionalDigest(left.previous, right.previous) && left.journal === right.journal;
 }
 
 type PendingProjectSaveState = "committed" | "unchanged" | "placeholder" | "conflicted";

@@ -39,6 +39,37 @@ try {
     "></section>
   `);
   await page.addScriptTag({ path: bundle });
+  await page.evaluate(() => {
+    const root = document.createElement("section");
+    root.id = "wrapped-choices";
+    document.body.append(root);
+    const model = new BreraChoiceTest.ConsoleModel();
+    model.apply([
+      { op: "button", label: "abcdefghijklmnop", value: { type: "int", value: 7 } },
+      { op: "newline" },
+      { op: "button", label: "next", value: { type: "int", value: 7 } },
+      { op: "newline" },
+    ]);
+    model.activateChoices(1, true);
+    const inputs = [];
+    const renderer = new BreraChoiceTest.ConsoleRenderer(root, { limit: 20, onInput: value => { inputs.push(value); return true; } });
+    renderer.setWrapOptions({ columns: 5, buttonWrap: false, compatiLinefeedAs1739: false });
+    renderer.render(model.lines, model.activeChoiceGeneration, true, "integer");
+    globalThis.wrapped = { root, model, renderer, inputs };
+  });
+  const wrapped = page.locator("#wrapped-choices button");
+  assert.deepEqual(await wrapped.evaluateAll(buttons => buttons.map(b => b.tabIndex)), [0, -1, -1, -1, 0]);
+  await wrapped.nth(0).focus();
+  await page.keyboard.press("Tab");
+  assert.equal(await wrapped.nth(4).evaluate(b => b === document.activeElement), true);
+  await wrapped.nth(1).click();
+  assert.deepEqual(await page.evaluate(() => wrapped.inputs), ["7"]);
+  await page.evaluate(() => {
+    wrapped.renderer.setLimit(3);
+    wrapped.renderer.render(wrapped.model.lines, wrapped.model.activeChoiceGeneration, true, "integer");
+  });
+  assert.deepEqual(await wrapped.evaluateAll(buttons => buttons.map(b => b.tabIndex)), [0, -1, 0]);
+  await page.evaluate(() => globalThis.wrapped.root.remove());
   const result = await page.evaluate(async () => {
     await document.fonts.load('15px "Brera Era Mono"');
     const model = new BreraChoiceTest.ConsoleModel();
@@ -283,7 +314,7 @@ try {
     return { root: describe(reboundRoot), island: describe(reboundIslandRoot) };
   });
   assert.deepEqual(reboundButtons.root, [
-    { value: "1", generation: "1", disabled: true },
+    { value: "1", generation: "0", disabled: true },
     { value: "12", generation: "3", disabled: false },
     { value: "2", generation: "3", disabled: false },
   ]);

@@ -26,10 +26,18 @@ const (
 )
 
 type RestartSource struct {
-	Kind     string `json:"kind"`
-	Name     string `json:"name,omitempty"`
-	Identity string `json:"identity,omitempty"`
-	URL      string `json:"url,omitempty"`
+	Kind     string            `json:"kind"`
+	Name     string            `json:"name,omitempty"`
+	Identity string            `json:"identity,omitempty"`
+	URL      string            `json:"url,omitempty"`
+	Packages *[]RestartPackage `json:"packages,omitempty"`
+}
+
+type RestartPackage struct {
+	Path     string `json:"path"`
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Priority int32  `json:"priority"`
 }
 
 type RestartContext struct {
@@ -147,6 +155,16 @@ func (context RestartContext) validateExtensions() error {
 }
 
 func validateRestartSource(source RestartSource, project bool) error {
+	if project && source.Packages != nil {
+		return errors.New("packages are only valid for extensions")
+	}
+	if source.Packages != nil {
+		for _, pkg := range *source.Packages {
+			if pkg.ID == "" || pkg.Name == "" || hasControl(pkg.Path) || hasControl(pkg.ID) || hasControl(pkg.Name) {
+				return errors.New("invalid restart extension package")
+			}
+		}
+	}
 	if source.Kind == "library" {
 		if !project && source.Name == "Installed extensions" && source.Identity == "" && source.URL == "" {
 			return nil

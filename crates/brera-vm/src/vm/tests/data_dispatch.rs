@@ -439,7 +439,10 @@ fn unique_table_conflicts_survive_game_and_global_loads() {
         },
     );
     global
-        .validate_extended_entries(std::slice::from_ref(&entry), false, true)
+        .validate_extended_entries(
+            std::slice::from_ref(&entry),
+            super::super::persistence::ExtendedSaveScope::Global,
+        )
         .unwrap();
     global
         .validate_global_entries(std::slice::from_ref(&entry))
@@ -460,7 +463,10 @@ fn unique_table_conflicts_survive_game_and_global_loads() {
     assert!(game.load_document(0, &invalid_save).is_err());
     assert!(
         global
-            .validate_extended_entries(std::slice::from_ref(&invalid), false, true)
+            .validate_extended_entries(
+                std::slice::from_ref(&invalid),
+                super::super::persistence::ExtendedSaveScope::Global
+            )
             .is_err()
     );
     assert!(global.load_global_entry(&invalid).is_err());
@@ -474,7 +480,10 @@ fn unique_table_conflicts_survive_game_and_global_loads() {
     };
     assert!(
         global
-            .validate_extended_entries(std::slice::from_ref(&invalid_schema), false, true)
+            .validate_extended_entries(
+                std::slice::from_ref(&invalid_schema),
+                super::super::persistence::ExtendedSaveScope::Global
+            )
             .is_err()
     );
     assert!(global.load_global_entry(&invalid_schema).is_err());

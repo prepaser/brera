@@ -30,6 +30,13 @@ try {
   const settle = (page) => page.evaluate(() => new Promise((resolve) =>
     requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
+  const redrawPage = await open('@SYSTEM_TITLE\nREDRAW 0\nPRINTBUTTON "PICK",7\nPRINTL\nBINPUT\nREDRAW 1\nPRINTFORML result={RESULT}\nINPUT\nRETURN\n');
+  const pick = redrawPage.locator("#console button").filter({ hasText: "PICK" });
+  await pick.click({ timeout: 10_000 });
+  await redrawPage.waitForFunction(() => document.querySelector("#console").textContent.includes("result=7"));
+  assert.equal(await pick.isDisabled(), true);
+  await redrawPage.close();
+
   const waitPage = await open("@SYSTEM_TITLE\nPRINTL continue\nWAIT\nINPUTMOUSEKEY 0\nPRINTFORML received={RESULT:0}\nINPUT\nRETURN\n");
   await waitKind(waitPage, "enterKey");
   await waitPage.locator("#console").click({ position: { x: 10, y: 10 } });

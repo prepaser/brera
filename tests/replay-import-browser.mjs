@@ -12,7 +12,7 @@ const colors = await Promise.all(["red", "blue"].map(async (name) =>
 ));
 
 async function installProject(page, initialColor = 1, options = {}) {
-  const source = options.source ?? "@SYSTEM_TITLE\nTINPUT 10000,7\nPRINTFORML result={RESULT}\nHTML_PRINT \"<img src='image' width='20px' height='20px'>\"\nINPUT\nPRINTL replay-ready\nINPUT\nPRINTSL GETLINESTR(\"-\")\nDRAWLINE\nCUSTOMDRAWLINE 界-\nPRINTL recording-step\nINPUT\nRETURN\n";
+  const source = options.source ?? "@SYSTEM_TITLE\nTINPUT 10000,7\nPRINTFORML result={RESULT}\nHTML_PRINT \"<img src='image' width='20px' height='20px'>\"\nINPUT\nPRINTL replay-ready\nINPUT\nPRINTSL GETTEXTBOX()\nPRINTSL GETLINESTR(\"-\")\nDRAWLINE\nCUSTOMDRAWLINE 界-\nPRINTL recording-step\nINPUT\nRETURN\n";
   const spriteCsv = options.spriteCsv ?? "image,image.avif\n";
   await page.evaluate(({ colors, initialColor, source, spriteCsv, replayText }) => {
     const file = {
@@ -172,6 +172,7 @@ try {
   await assertReplayImport(page, /resources changed/);
   await page.evaluate(() => { window.assetByte = 1; });
   await page.locator("#editor-replay-file").setInputFiles([]);
+  await page.locator("#command-input").fill("unsent");
   await page.locator("#editor-replay-file").setInputFiles(path);
   await assertReplayImport(page);
 

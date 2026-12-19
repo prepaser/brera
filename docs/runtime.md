@@ -479,14 +479,14 @@ The compatibility digest includes the names and IDs of all builtins. Renaming a 
 
 Console snapshot validation uses the same retained history/open accounting as the producer, including the separate HTML island and pending-choice copies. Worker snapshot serialization shares restore admission for call frames, output, dense and sparse values, pending state, collections and retained runtime strings, without copying the full snapshot just to check it. Quick Save rejects an over-budget snapshot before publishing a replacement file; the existing 64 MiB envelope limit still applies.
 
-A quick save contains:
+Quick Save captures the following state.
 
-- VM variables and random state;
-- project and extension identity;
-- project/extension scope, content fingerprint, and executable-program compatibility;
-- call frames, loops, program counters, pending input, and the TimePoint generator state.
+- VM variables and random state
+- Console history, memory-only files, input text (including an unsent draft) and textbox placement
+- Project and extension identity, scope, content fingerprint and executable compatibility
+- Call frames, loops, program counters, pending input and the TimePoint generator state
 
-Quick Load validates the executable program and continuation ABI. Project and Auto modes with Memory-only writes enabled use an explicit session save first, then follow the selected backend's normal read order. Session mode can also load the page's latest cached save.
+Older version 1 continuations without textbox state resume with a blank field at the default position. Quick Load validates the executable program and continuation ABI. Project and Auto modes with Memory-only writes enabled use an explicit session save first, then follow the selected backend's normal read order. Session mode can also load the page's latest cached save.
 
 Quick Load reports a busy runtime if a host request is in progress. Retry after the request finishes.
 

@@ -5713,3 +5713,80 @@ fn snapshot_view_preserves_data_table_select_history() {
         vec![3, 4, 2, 1]
     );
 }
+
+#[test]
+fn slot_load_uses_current_extended_storage_registration() {
+    let previous = ExtendedDataConfig {
+        save_maps: vec!["progress".into(), "dual".into()],
+        save_xmls: vec!["doc".into()],
+        save_data_tables: vec!["table".into()],
+        ..ExtendedDataConfig::default()
+    };
+    let mut old = vm_with_extended("@SYSTEM_TITLE\nRETURN\n", previous);
+    for key in ["progress", "dual"] {
+        old.data.string_maps.insert(
+            key.into(),
+            [("marker".into(), "old".into())].into_iter().collect(),
+        );
+    }
+    old.data.xml_documents.insert("doc".into(), "<old/>".into());
+    let mut table = DataTable::new();
+    table.add_row(&[]).unwrap();
+    old.data.data_tables.insert("table".into(), table);
+    let slot = old.save_document(String::new()).unwrap();
+
+    let current = ExtendedDataConfig {
+        save_maps: vec!["dual".into()],
+        global_maps: vec!["progress".into(), "dual".into()],
+        global_xmls: vec!["doc".into()],
+        global_data_tables: vec!["table".into()],
+        ..ExtendedDataConfig::default()
+    };
+    let mut vm = vm_with_extended("@SYSTEM_TITLE\nRETURN\n", current);
+    for key in ["progress", "dual"] {
+        vm.data.string_maps.insert(
+            key.into(),
+            [("marker".into(), "new".into())].into_iter().collect(),
+        );
+    }
+    vm.data.xml_documents.insert("doc".into(), "<new/>".into());
+    vm.data.data_tables.insert("table".into(), DataTable::new());
+    vm.load_document(0, &slot).unwrap();
+    assert_eq!(
+        vm.data.string_maps[&brera_core::EraString::from("progress")]
+            [&brera_core::EraString::from("marker")],
+        brera_core::EraString::from("new")
+    );
+    assert_eq!(
+        vm.data.string_maps[&brera_core::EraString::from("dual")]
+            [&brera_core::EraString::from("marker")],
+        brera_core::EraString::from("old")
+    );
+    assert_eq!(
+        vm.data.xml_documents[&brera_core::EraString::from("doc")],
+        "<new/>"
+    );
+    assert_eq!(
+        vm.data.data_tables[&brera_core::EraString::from("table")]
+            .rows
+            .len(),
+        0
+    );
+}
+
+#[test]
+fn global_load_ignores_variable_without_savedata() {
+    let mut old = vm("#DIM GLOBAL SAVEDATA PROGRESS, 1\n@SYSTEM_TITLE\nRETURN\n");
+    let variable = old.variable_ids["PROGRESS"];
+    old.set_internal(variable, vec![0], Value::Int(42));
+    let global = old.global_document().unwrap();
+
+    let mut current = vm("#DIM GLOBAL PROGRESS, 1\n@SYSTEM_TITLE\nRETURN\n");
+    let variable = current.variable_ids["PROGRESS"];
+    current.set_internal(variable, vec![0], Value::Int(7));
+    current.validate_global_entries(&global.variables).unwrap();
+    for entry in &global.variables {
+        current.load_global_entry(entry).unwrap();
+    }
+    assert_eq!(current.get(variable, &[0]), &Value::Int(7));
+}

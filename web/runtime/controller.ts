@@ -1476,7 +1476,7 @@ export class RuntimeSession implements RuntimeController {
     if (response.type === "error") throw new Error(response.message);
     if (response.type !== "bytes")
       throw new Error(`unexpected response ${response.type}`);
-    return this.#taskPool.submit(response.data, functionName, arguments_);
+    return this.#taskPool.submitOwned(response.data, functionName, arguments_);
   }
 
   private async startTrackedAsyncTask(

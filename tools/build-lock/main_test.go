@@ -8,12 +8,37 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestOwnerIdentityRequiresStartTime(t *testing.T) {
 	alive, known := ownerIdentityStatus(owner{PID: os.Getpid(), HelperPID: 999999999})
 	if alive || known {
 		t.Fatalf("owner without a start time = alive=%v known=%v", alive, known)
+	}
+}
+
+func TestTryReportsExpiredUnknownOwner(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".build-lock")
+	metadata, err := json.Marshal(owner{Version: 1, PID: os.Getpid(), HelperPID: os.Getpid(), Token: "existing"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, metadata, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(path, old, old); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(os.Args[0], "-test.run=^TestBuildLockHelper$", "--", "--lock", path, "--token", "test", "--try", "--unknown-owner-grace-ms", "1000")
+	cmd.Env = append(os.Environ(), "BRERA_TEST_BUILD_LOCK_HELPER=1")
+	output, err := cmd.CombinedOutput()
+	if err == nil || !strings.Contains(string(output), "owner identity requires manual recovery") {
+		t.Fatalf("unknown owner returned %v: %s", err, output)
+	}
+	if got, err := os.ReadFile(path); err != nil || string(got) != string(metadata) {
+		t.Fatalf("unknown owner changed: %q, %v", got, err)
 	}
 }
 

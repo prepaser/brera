@@ -8,8 +8,11 @@ const browser = await launchChromium();
 function installFixture(page, source = [
   "@SYSTEM_TITLE",
   'PRINTL "shortcut fixture"',
+  "LOCAL = MOVETEXTBOX(10,5,200)",
+  'SETTEXTBOX "1"',
   "INPUT",
   'PRINTFORML "value={RESULT}"',
+  'SETTEXTBOX "3"',
   "INPUT",
   "RETURN",
   "",
@@ -82,6 +85,7 @@ try {
     input.dispatchEvent(event);
     return event.defaultPrevented;
   }), false, "default shortcuts must leave F5 refresh available");
+  await page.locator("#command-input").fill("42");
   await page.keyboard.press("F8");
   await page.waitForFunction(() => document.querySelector("#status")?.dataset.notice?.includes("Quick saved"));
   assert.equal(await page.locator("#command-input").evaluate(input => document.activeElement === input), true, "quick save must restore command input focus");
@@ -89,10 +93,14 @@ try {
   await page.locator("#input-line").evaluate(form => form.requestSubmit());
   await waitForStatus(page, "Waiting input");
   assert.match(await page.locator("#console").innerText(), /value=2/);
+  assert.equal(await page.locator("#command-input").inputValue(), "3");
   await page.keyboard.press("F9");
   await page.waitForFunction(() => document.querySelector("#status")?.dataset.notice?.includes("Quick loaded"));
   assert.equal(await page.locator("#command-input").evaluate(input => document.activeElement === input), true, "quick load must restore command input focus");
   assert.doesNotMatch(await page.locator("#console").innerText(), /value=2/);
+
+  assert.equal(await page.locator("#command-input").inputValue(), "42");
+  assert.deepEqual(await page.locator("#command-input").evaluate(input => [input.style.position, input.style.width]), ["fixed", "200px"]);
 
   const waitPage = await browser.newPage();
   await waitPage.goto(new URL("../brera.html", import.meta.url).href);

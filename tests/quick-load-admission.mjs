@@ -79,6 +79,7 @@ try {
       isSelectionBlocked: () => false, isLoading: () => false, coordinateSourceOperation: (_runtime, operation) => operation(),
       snapshotRuntimeForQuickSave: async () => Uint8Array.of(1), runtimeState: () => "waitingInput",
       getConsoleSnapshot: () => model.snapshot(),
+      getPrompt: () => ({ value: "", position: null }),
       prepareConsoleRestore(snapshot) {
         const next = new ConsoleModel();
         next.restore(snapshot);

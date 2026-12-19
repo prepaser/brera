@@ -747,7 +747,7 @@ try {
     host.setImageInvalidator(() => renderer.invalidateImages());
     renderer.setImageResolver((name) => host.spriteImage(name));
     try {
-      renderer.render([{
+      const lines = [{
         id: 1,
         text: "",
         alignment: "LEFT",
@@ -766,8 +766,16 @@ try {
             yPx: true,
           },
         }],
-      }]);
+      }];
+      renderer.render(lines);
       const before = await waitForImage(true);
+      files.delete("resources/sprites.csv");
+      const stage = await host.prepareResourceReload();
+      renderer.setWrapOptions({ columns: 48, buttonWrap: false, compatiLinefeedAs1739: false });
+      renderer.render(lines);
+      await waitForImage(false);
+      stage.rollback();
+      await waitForImage(true);
       await host.graphics("spriteDispose", [{ type: "string", value: "STATIC" }]);
       const after = await waitForImage(false);
       await host.graphics("spriteDisposeAll", [{ type: "int", value: 0 }]);
@@ -1625,10 +1633,28 @@ try {
     );
     await host.renderClientBackground(context, context, 1, 1, -1);
     const afterWrite = [...context.getImageData(0, 0, 1, 1).data];
+    const pixel = async () => {
+      context.clearRect(0, 0, 1, 1);
+      await host.renderClientBackground(context, context, 1, 1, -1);
+      return [...context.getImageData(0, 0, 1, 1).data];
+    };
+    await host.graphics("spriteDispose", [string("ICON")]);
+    await host.graphics("spriteDisposeAll", [int(0)]);
+    const disposed = await pixel();
+    const attached = await host.graphics("cbgSetSprite", [string("ICON"), int(0), int(0), int(-1)]);
+    const restored = await pixel();
+    await host.graphics("spriteDisposeAll", [int(1)]);
+    const retained = await pixel();
+    const registered = await host.spriteCreated("ICON");
     host.dispose();
-    return { initial, afterWrite };
+    return { initial, afterWrite, disposed, attached, restored, retained, registered };
   });
   assert.deepEqual(resourceCbg, {
+    disposed: [0, 0, 0, 0],
+    attached: 1,
+    restored: [0, 255, 0, 255],
+    retained: [0, 255, 0, 255],
+    registered: false,
     initial: [255, 0, 0, 255],
     afterWrite: [0, 255, 0, 255],
   });

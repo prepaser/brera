@@ -213,6 +213,17 @@ async function installUrlProvider(page, requests) {
         targets: ["*"],
       }),
       "/extension/PATCH.ERB": 'PATCH("native base marker", "native extension marker")\n@NATIVE_EXIT_EXTENSION\nRETURN\n',
+      "/collection-project/": '<a href=".brera-project.json">project</a><a href="ERB/">ERB/</a>',
+      "/collection-project/.brera-project.json": JSON.stringify({ version: 1, files: ["ERB/MAIN.ERB"] }),
+      "/collection-project/ERB/": '<a href="MAIN.ERB">MAIN.ERB</a>',
+      "/collection-project/ERB/MAIN.ERB": '@SYSTEM_TITLE\nPRINTL "collection base"\nINPUT\nQUIT_AND_RESTART\nRETURN\n',
+      "/collection/": '<a href="a/">a/</a><a href="b/">b/</a>',
+      "/collection/a/": '<a href="extension.json">extension.json</a><a href="PATCH.ERB">PATCH.ERB</a>',
+      "/collection/b/": '<a href="extension.json">extension.json</a><a href="PATCH.ERB">PATCH.ERB</a>',
+      "/collection/a/extension.json": JSON.stringify({ apiVersion: 1, id: "collection-a", name: "Collection A", targets: ["*"], priority: 10 }),
+      "/collection/b/extension.json": JSON.stringify({ apiVersion: 1, id: "collection-b", name: "Collection B", targets: ["*"], priority: 20 }),
+      "/collection/a/PATCH.ERB": 'PATCH("collection base", "selected a")\n@COLLECTION_A\nRETURN\n',
+      "/collection/b/PATCH.ERB": 'PATCH("collection base", "selected b")\n@COLLECTION_B\nRETURN\n',
     };
     const body = bodies[url.pathname];
     await route.fulfill({
@@ -423,6 +434,7 @@ try {
     assert.equal(context.project.url, "https://runtime-exit.test/project/");
     assert.equal(context.extension.kind, "url");
     assert.equal(context.extension.url, "https://runtime-exit.test/extension/");
+    assert.deepEqual(context.extension.packages, [{ path: "", id: "runtime-exit-native-extension", name: "Native exit extension", priority: 100 }]);
     assert.equal(context.restarted, true);
     await page.waitForTimeout(100);
     assert.equal(await page.evaluate(() => globalThis.__runtimeExitNativeCalls.restart.length), 2);
@@ -464,6 +476,60 @@ try {
     assert.deepEqual(local.urlRequests.slice(beforeConsumedReload), []);
   } finally {
     await local.close();
+  }
+
+  const collection = await browser.newPage({ viewport: { width: 1100, height: 740 } });
+  try {
+    const requests = [];
+    await installUrlProvider(collection, requests);
+    await gotoWithDiagnostic(collection, html);
+    await installNativeBridge(collection);
+    await collection.locator("#select-extension-mode-url").click();
+    await collection.locator("#extension-url").fill("https://runtime-exit.test/collection/");
+    await collection.locator("#apply-extension-url").click();
+    await collection.locator("#manage-extensions").click();
+    const manager = collection.locator("#extension-manager");
+    const a = manager.locator('[data-extension-id="collection-a"] input[type="checkbox"]');
+    const b = manager.locator('[data-extension-id="collection-b"] input[type="checkbox"]');
+    await a.waitFor();
+    await b.uncheck();
+    await collection.locator("#extension-apply").click();
+    await manager.waitFor({ state: "hidden" });
+    await collection.locator("#select-mode-url").click();
+    await collection.locator("#source-url").fill("https://runtime-exit.test/collection-project/");
+    await collection.locator("#select-url-form").evaluate(form => form.requestSubmit());
+    await collection.locator("#start-project").click();
+    await waitForPage(collection, "collection input", () => document.querySelector("#status")?.dataset.inputKind === "integer");
+    assert.match(await collection.locator("#console").textContent(), /selected a/);
+    await collection.locator("#toolbar-select").click();
+    await collection.locator("#manage-extensions").click();
+    await a.uncheck();
+    await b.check();
+    await collection.locator("#extension-apply").click();
+    await manager.waitFor({ state: "hidden" });
+    await collection.locator("#toolbar-select").click();
+    assert.match(await collection.locator("#console").textContent(), /selected a/);
+    await collection.locator("#command-input").fill("0");
+    await collection.locator("#command-input").press("Enter");
+    await waitForPrompt(collection, "Restart");
+    await collection.locator("#confirm-runtime-exit").click();
+    await waitForPage(collection, "collection restart bridge", () => globalThis.__runtimeExitNativeCalls.restart.length === 1);
+    const [serialized, nonce] = await collection.evaluate(() => globalThis.__runtimeExitNativeCalls.restart[0]);
+    assert.deepEqual(JSON.parse(serialized).extension.packages, [{ path: "a", id: "collection-a", name: "Collection A", priority: 10 }]);
+    await collection.addInitScript(({ serialized, nonce }) => {
+      globalThis.__BRERA_DESKTOP__ = true;
+      globalThis.__BRERA_DESKTOP_NONCE__ = nonce;
+      globalThis.__BRERA_RESTART_CONTEXT__ = JSON.parse(serialized);
+      globalThis.breraDesktopBeginPage = async () => {};
+      globalThis.breraDesktopHeartbeat = async () => {};
+      globalThis.breraDesktopEndPage = async () => {};
+    }, { serialized, nonce });
+    await reloadWithDiagnostic(collection);
+    await waitForPage(collection, "collection restart input", () => document.querySelector("#status")?.dataset.inputKind === "integer");
+    assert.match(await collection.locator("#console").textContent(), /selected a/);
+    assert.doesNotMatch(await collection.locator("#console").textContent(), /selected b/);
+  } finally {
+    await collection.close();
   }
 
   const player = await browser.newPage({ viewport: { width: 1100, height: 740 } });

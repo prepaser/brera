@@ -509,7 +509,7 @@ pub fn has_unsupported_dotnet_regex(pattern: &str) -> bool {
                     if matches!(next, b'K' | b'h' | b'H' | b'R' | b'N') {
                         return true;
                     }
-                    index += 2;
+                    index += 1 + pattern[index + 1..].chars().next().unwrap().len_utf8();
                 } else {
                     index += 1;
                 }
@@ -1308,6 +1308,19 @@ mod tests {
         let regex = regex(r"[(?<a\-b>]");
         assert!(!has_unsupported_dotnet_regex(r"[(?<a\-b>]"));
         assert_eq!(replace_dotnet(&regex, "?", "x").unwrap(), "x");
+    }
+
+    #[test]
+    fn accepts_escaped_multibyte_punctuation_in_character_classes() {
+        for pattern in [r"[\。]", r"[\、]", r"[\😀]"] {
+            assert!(!has_unsupported_dotnet_regex(pattern));
+        }
+        assert_eq!(
+            replace_dotnet_utf16(&r"[\。]".into(), &"甲。乙".into(), &"!".into())
+                .unwrap()
+                .to_string_lossy(),
+            "甲!乙"
+        );
     }
 
     #[test]

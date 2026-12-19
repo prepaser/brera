@@ -4,6 +4,36 @@ use crate::{
 };
 
 #[test]
+fn root_hotkey_aliases_are_excluded_from_sources_and_identity() {
+    let source = |path: &str, text: &str, layer| ProgramSource {
+        path: path.into(),
+        text: text.into(),
+        layer,
+    };
+    let bundle = ProgramBundle {
+        sources: vec![
+            source("hotkey.erb", "@ALIAS_ONLY\nRETURN\n", 0),
+            source("MAIN.ERB", "@SYSTEM_TITLE\nRETURN\n", 0),
+            source("HOTKEY.ERB", "@HOTKEY(KEY)\nRETURN -1\n", 0),
+            source("nested/HOTKEY.ERB", "@NESTED\nRETURN\n", 0),
+            source("HOTKEY.ERB", "@EXTENSION\nRETURN\n", 1),
+        ],
+        ..ProgramBundle::default()
+    };
+    let mut changed = bundle.clone();
+    changed.sources[0].text = "@DIFFERENT_ALIAS\nRETURN\n".into();
+    assert_eq!(
+        super::program_bundle_id(&bundle),
+        super::program_bundle_id(&changed)
+    );
+    let program = compile_bundle(bundle).expect("compile hotkey aliases");
+    assert!(program.hotkey.is_some());
+    assert!(program.function_id("ALIAS_ONLY").is_none());
+    assert!(program.function_id("NESTED").is_some());
+    assert!(program.function_id("EXTENSION").is_some());
+}
+
+#[test]
 fn dynamic_verifier_checks_required_and_reference_arguments() {
     let program = compile_bundle(ProgramBundle {
         sources: vec![ProgramSource {

@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { build } from "esbuild";
 import { launchChromium } from "./lib/browser.mjs";
+import { installWebDavRoute } from "./lib/era-provider-harness.mjs";
+import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { encode } from "@msgpack/msgpack";
 
 const bundle = await build({
   stdin: {
@@ -28,6 +33,26 @@ try {
     route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>provider list test</title>" }));
   await page.goto("https://provider.test/");
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  const project = await mkdtemp(join(tmpdir(), "brera-dav-scan-"));
+  try {
+    await mkdir(join(project, "ERB"));
+    await writeFile(join(project, "ERB", "MAIN.ERB"), "@SYSTEM_TITLE\nPRINTL OLD\nRETURN\n");
+    await writeFile(join(project, ".brera-project.json"), JSON.stringify({ version: 1, files: ["ERB/MAIN.ERB"] }));
+    await writeFile(join(project, ".brera-project.msgpack"), encode({ version: 1, files: [{ path: "ERB/MAIN.ERB", data: new TextEncoder().encode("@SYSTEM_TITLE\nPRINTL PACK\nRETURN\n") }] }));
+    const dav = await installWebDavRoute(page, { projectPath: project, overlay: "memory" });
+    try {
+      const edit = await page.evaluate(async (url) => {
+        const { WebDavFileProvider, scanProviderBundle } = BreraProviderListTest;
+        const first = new WebDavFileProvider(url);
+        const initial = await scanProviderBundle(first);
+        await first.writeFile("ERB/MAIN.ERB", new TextEncoder().encode("@SYSTEM_TITLE\nPRINTL NEW\nRETURN\n"));
+        const next = await scanProviderBundle(new WebDavFileProvider(url));
+        return [initial.sources[0].text, next.sources[0].text];
+      }, dav.url);
+      assert.match(edit[0], /OLD/);
+      assert.match(edit[1], /NEW/);
+    } finally { await dav.dispose(); }
+  } finally { await rm(project, { recursive: true, force: true }); }
   const result = await page.evaluate(async () => {
     const calls = [];
     let deleteHeaders = null;

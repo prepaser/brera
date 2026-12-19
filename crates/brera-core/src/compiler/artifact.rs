@@ -222,6 +222,7 @@ pub fn program_bundle_id(bundle: &crate::ProgramBundle) -> u64 {
         match disposition {
             super::SourceDisposition::Compile => selected.push(source),
             super::SourceDisposition::Hotkey => hotkey_source = Some(source),
+            super::SourceDisposition::HotkeyAlias => {}
             super::SourceDisposition::ShadowedCompanion => {}
         }
     }

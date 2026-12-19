@@ -174,12 +174,12 @@ try {
       activeWithFocus,
     };
   });
-  assert.deepEqual(result.initialLines, ["OL", "DE", "R", "A", "Z", "", ""]);
-  assert.equal(result.initialLines[5], "", "unfinished printing is not a display line");
+  assert.deepEqual(result.initialLines, ["OL", "DE", "R", "A", "", "Z", ""]);
+  assert.equal(result.initialLines[6], "", "unfinished printing is not a display line");
   assert.equal(result.measuredInitially, true, "GETDISPLAYLINE warms images not mounted in the renderer");
   assert.equal(result.invalidated, true, "sprite changes invalidate intrinsic image measurements");
-  assert.equal(result.updated, "AZ", "updated image dimensions change the cached physical projection");
-  assert.equal(result.updatedTail, "");
+  assert.equal(result.updated, "A", "updated image dimensions change the cached physical projection");
+  assert.equal(result.updatedTail, "Z");
   assert.equal(result.measuredAfterChange, true);
   assert.equal(result.staleSizeIgnored, true, "late image results from an invalidated sprite generation are ignored");
   assert.equal(result.staleProjectResult, "", "disposed project display requests return no stale output");

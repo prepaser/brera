@@ -2401,6 +2401,7 @@ const cancelledReloadFiles = new Map([
 ]);
 let cancelledReloadSignal;
 let blockCancelledReloadRead = false;
+let failSpriteRead = false;
 const cancelledReloadProvider = {
   ...provider,
   async list(path) {
@@ -2414,6 +2415,10 @@ const cancelledReloadProvider = {
     return [];
   },
   async readFile(path, signal) {
+    if (failSpriteRead && path === "resources/sprites.csv") {
+      failSpriteRead = false;
+      throw new Error("HTTP 503");
+    }
     if (blockCancelledReloadRead && path === "resources/sprites.csv") {
       cancelledReloadSignal = signal;
       await new Promise((resolve) => {
@@ -2451,6 +2456,10 @@ for (const stageContents of [new TextEncoder().encode("Updated,face.png\n"), nul
   assert.equal(await cancelledReloadHost.spriteCreated("face"), true);
   assert.equal(await cancelledReloadHost.spriteCreated("updated"), false);
 }
+failSpriteRead = true;
+const incompleteReload = await cancelledReloadHost.prepareResourceReload(undefined, admittedResources);
+assert.equal(incompleteReload.commit(), false);
+assert.equal(await cancelledReloadHost.spriteCreated("face"), true);
 const verifiedReload = await cancelledReloadHost.prepareResourceReload(undefined, admittedResources);
 assert.equal(verifiedReload.commit(), true);
 cancelledReloadHost.dispose();

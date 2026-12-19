@@ -21,7 +21,7 @@ import type { RuntimeLoadReport } from "./runtime-types.js";
 import type { WorkerCompileProgress } from "./transport.js";
 import { ReplaySession } from "./replay-session.js";
 import type { LaunchSource, RecentLaunch, RememberedSource } from "./recent-selection-store.js";
-import { normalizeUnknownSource, sourcesEqual } from "./recent-selection-store.js";
+import { normalizeSources, normalizeUnknownSource, sourcesEqual } from "./recent-selection-store.js";
 import { InputCountdown } from "./input-countdown.js";
 import { KeyNavigation } from "./key-navigation.js";
 import {
@@ -127,6 +127,7 @@ import {
   runtimeResourceFingerprint,
 } from "./project-fingerprint.js";
 import { createQuickUi, type QuickUiSession } from "./quick-ui.js";
+import type { QuickPrompt } from "./continuation.js";
 import { encodePacket, PROTOCOL_VERSION } from "./protocol.js";
 import { abortableHostWait as abortable } from "./runtime-helpers.js";
 import {
@@ -553,6 +554,10 @@ const quickUi = createQuickUi({
   snapshotRuntimeForQuickSave,
   runtimeState,
   getConsoleSnapshot: () => model.snapshot(),
+  getPrompt: () => ({
+    value: input?.value ?? "",
+    position: activeInput?.acceptInput ? activeTextBoxPosition : pendingTextBoxPosition,
+  }),
   prepareConsoleRestore,
   rebindConsoleChoices,
   renderConsole,
@@ -1480,8 +1485,7 @@ function submitConsoleChoice(value: string, echo = false): void {
       if (!inputEvent) return false;
       const accepted = await prepareReplayInput(activeRuntime, epoch, inputEvent, replayInput);
       if (accepted) {
-        if (input && input.value === draft && textBoxRevision === draftRevision) input.value = "";
-        beginInputSubmission();
+        beginValueSubmission(draft, draftRevision);
       }
       return accepted;
     },
@@ -1571,8 +1575,7 @@ async function submitTypedInput(value: string): Promise<void> {
               throw macro.controller.signal.reason ??
                 new DOMException("Input macro was cancelled", "AbortError");
             }
-            if (input && input.value === value && textBoxRevision === draftRevision) input.value = "";
-            beginInputSubmission();
+            beginValueSubmission(value, draftRevision);
             return true;
           },
         });
@@ -2138,8 +2141,7 @@ function submitConsoleMouse(
             () => pendingMapInput === pending && !inputInteractionBlocked(true),
           );
           if (accepted) {
-            if (input && input.value === draft && textBoxRevision === draftRevision) input.value = "";
-            beginInputSubmission();
+            beginValueSubmission(draft, draftRevision);
           }
           return accepted;
         },
@@ -2165,6 +2167,11 @@ function cancelPendingMapInput(): void {
     pending.cancelRead();
     pending.releaseTimer();
   }
+}
+
+function beginValueSubmission(draft = input?.value, revision = textBoxRevision): void {
+  if (input && input.value === draft && textBoxRevision === revision) input.value = "";
+  beginInputSubmission();
 }
 
 function beginInputSubmission(): void {
@@ -2279,7 +2286,15 @@ function renderConsole(): void {
   renderConsoleNow();
 }
 
-function prepareConsoleRestore(snapshot: ConsoleSnapshot): () => void {
+function restorePrompt(prompt?: QuickPrompt): void {
+  textBoxRevision += 1;
+  if (input) input.value = prompt?.value ?? "";
+  pendingTextBoxPosition = prompt?.position ?? null;
+  activeTextBoxPosition = null;
+  applyTextBoxPosition(null);
+}
+
+function prepareConsoleRestore(snapshot: ConsoleSnapshot, prompt?: QuickPrompt): () => void {
   const next = new ConsoleModel(expandOutputRule);
   const { buttonWrap, compatiLinefeedAs1739 } = model.physicalWrapOptions;
   next.setWrapOptions(buttonWrap, compatiLinefeedAs1739);
@@ -2288,6 +2303,7 @@ function prepareConsoleRestore(snapshot: ConsoleSnapshot): () => void {
   return () => {
     model = next;
     modelGeneration += 1;
+    restorePrompt(prompt);
     activeGame?.adapter.resetRedraw(model.redrawEnabled);
     viewport?.sync();
     renderer?.setWrapOptions(model.physicalWrapOptions);
@@ -2376,10 +2392,10 @@ function renderConsoleNow(): void {
 }
 
 function scheduleConsoleRender(): void {
-  if (consoleRenderFrame !== null || !model.redrawEnabled) return;
+  if (consoleRenderFrame !== null || (!model.redrawEnabled && !activeInput)) return;
   consoleRenderFrame = requestAnimationFrame(() => {
     consoleRenderFrame = null;
-    if (model.redrawEnabled) renderConsoleNow();
+    if (model.redrawEnabled || activeInput) renderConsoleNow();
   });
 }
 
@@ -3043,6 +3059,7 @@ async function reloadProject(game: ActiveGameRecord, watch: ReloadWatch, signal:
     }
     reloadProgressStatusRevision = null;
     if (current()) finishReloadBusy(busyToken);
+    if (!faulted && game.current()) editor.reloadSettled();
     if (restartRolling && game.current()) {
       void ensureRollingReplay(runtime, epoch).catch(() => {
         if (game.current()) rollingReplayRecorder.cancel();
@@ -3750,7 +3767,7 @@ async function activateDesktopProjectMount(
 ): Promise<void> {
   const previous = desktopProjectMount;
   desktopProjectMount = mount;
-  if (!previous || previous.mountId === mount?.mountId) return;
+  if (!previous || previous.mountId === mount?.mountId || previous.mountId === chosenProject?.mount?.mountId) return;
   try {
     await releaseDesktopMount(previous);
   } catch (error) {
@@ -3858,7 +3875,7 @@ async function reopenSource(source: RememberedSource, kind: "project" | "extensi
 async function discardReopenedSource(source: ReopenedSource | null): Promise<void> {
   const mount = source?.mount;
   if (!mount || !desktopKnownMounts.has(mount.mountId) ||
-    desktopProjectMount?.mountId === mount.mountId || desktopExtensionMountInUse(mount)) return;
+    desktopProjectMount?.mountId === mount.mountId || chosenProject?.mount?.mountId === mount.mountId || desktopExtensionMountInUse(mount)) return;
   await discardDesktopMount(mount, false);
 }
 
@@ -4043,7 +4060,7 @@ function resetActiveRuntime(owner: RuntimeController, epoch: number): void {
   setProjectLoading(false, epoch);
 }
 
-function consumeRestartContext(): { project: BreraRestartContext["project"]; extensions: BreraRestartSource[] } | null | false {
+function consumeRestartContext(): { project: BreraRestartContext["project"]; extensions: readonly BreraRestartSource[] } | null | false {
   const value = globalThis.__BRERA_RESTART_CONTEXT__;
   globalThis.__BRERA_RESTART_CONTEXT__ = undefined;
   if (!globalThis.__BRERA_DESKTOP_NONCE__ || !value || typeof value !== "object") return null;
@@ -4051,7 +4068,7 @@ function consumeRestartContext(): { project: BreraRestartContext["project"]; ext
   const project = raw.project?.kind === "player" && globalThis.__BRERA_LAUNCHER__ === true
     ? { kind: "player" as const } : normalizeUnknownSource(raw.project);
   const entries = raw.extension === null ? raw.extensions ?? [] : raw.extensions ? null : [raw.extension];
-  const selected = Array.isArray(entries) ? entries.map(normalizeUnknownSource) : null;
+  const selected = Array.isArray(entries) ? normalizeSources(entries) : null;
   if (raw.restarted !== true || !project || project.kind === "local" || project.kind === "library" ||
       !selected?.every((source): source is BreraRestartSource => source !== null && source.kind !== "local")) {
     setStatus("Invalid restart context; select the project again");
@@ -4104,7 +4121,7 @@ function showLauncherRetry(): void {
 function nativeRestartContext(source: NonNullable<ActiveProjectSource>): BreraRestartContext {
   const project = globalThis.__BRERA_LAUNCHER__ === true
     ? { kind: "player" as const } : rememberedSources.get(source.provider);
-  const selected = rememberedExtensionSources(source.extensions);
+  const selected = launchSources(activeGame?.watch?.selectedExtension() ?? null);
   if (!project || project.kind === "local" || project.kind === "library" ||
       !selected?.every((entry): entry is BreraRestartSource => entry.kind !== "local")) {
     throw new Error("This project cannot be reopened after an app restart");
@@ -4288,9 +4305,7 @@ async function launch(
     clearReplayIdentity();
     hotkeysEnabled = false;
     hotkeyQueue = Promise.resolve();
-    pendingTextBoxPosition = null;
-    activeTextBoxPosition = null;
-    applyTextBoxPosition(null);
+    restorePrompt();
     editor.detach();
     setStatus("Loading project assets");
     if (epoch !== launchEpoch) return null;
@@ -4743,17 +4758,6 @@ function launchSources(selection: LoadedExtensionSelection | null): LaunchSource
     if (!remembered) return null;
     const packages = source.extensions.map(({ packagePath: path, manifest: { id, name, priority } }) => ({ path, id, name, priority }));
     selected.push({ ...remembered, packages });
-  }
-  return selected;
-}
-
-function rememberedExtensionSources(sources: readonly ExtensionSource[]): RememberedSource[] | null {
-  const selected: RememberedSource[] = [];
-  for (const source of sources) {
-    if (source.automatic) continue;
-    const remembered = installedLibrary(source.root) ? installedSource : rememberedSources.get(source.root);
-    if (!remembered) return null;
-    selected.push(remembered);
   }
   return selected;
 }
@@ -5554,7 +5558,8 @@ async function submitReplayInput(activeRuntime: RuntimeController, input: Replay
     (!activeInput?.displayTimeRemain || !inputCountdown.restore(input.countdown))) {
     throw new Error("replay countdown does not match the current input");
   }
-  beginInputSubmission();
+  if (input.type === "value" || input.type === "mouse" || input.type === "hotkey") beginValueSubmission();
+  else beginInputSubmission();
   switch (input.type) {
     case "value":
       await activeRuntime.submitInput(input.value, input.echo ?? false, {

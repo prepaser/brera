@@ -681,7 +681,7 @@ let presentationFailure = false;
 const presentationErrors = [];
 const budgetRenderer = new ClientBackgroundRenderer(clientCanvas, clientCanvas, budgetConsole, {
   ...timedHost,
-  renderClientBackgroundPlanes: async (_depths, _width, _height, _selected, _current, _signal, frame) => {
+  renderClientBackgroundPlanes: async (_depths, _height, _selected, _current, _signal, frame) => {
     scales.push(frame.scale);
     if (presentationFailure) throw new Error("decode failed");
     if (frame.scale > 0.8) throw new ClientBackgroundPlaneBudgetError();

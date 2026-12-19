@@ -284,7 +284,7 @@ function isDirectoryHandle(value: unknown): value is FileSystemDirectoryHandle {
     typeof handle.isSameEntry === "function";
 }
 
-function normalizeSources(values: readonly unknown[]): readonly LaunchSource[] | null {
+export function normalizeSources(values: readonly unknown[]): readonly LaunchSource[] | null {
   const sources: LaunchSource[] = [];
   for (const value of values) {
     const source = normalizeUnknownSource(value);
@@ -294,7 +294,7 @@ function normalizeSources(values: readonly unknown[]): readonly LaunchSource[] |
       sources.push(source);
       continue;
     }
-    if (!Array.isArray(packages) || !packages.length) return null;
+    if (!Array.isArray(packages)) return null;
     const selected: LaunchPackage[] = [];
     for (const pkg of packages) {
       if (!pkg || typeof pkg.path !== "string" || typeof pkg.id !== "string" || typeof pkg.name !== "string" || !Number.isInteger(pkg.priority)) return null;

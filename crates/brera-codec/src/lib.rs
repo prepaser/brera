@@ -42,8 +42,8 @@ pub mod legacy_text;
 pub mod project;
 pub mod translation;
 
-fn sparse_decode_worthwhile(length: usize, stored: usize) -> bool {
-    length >= 4_096 && stored.saturating_mul(4) < length
+fn sparse_decode_worthwhile(length: usize, stored: usize, character: bool) -> bool {
+    (character || length >= 4_096) && stored.saturating_mul(4) < length
 }
 
 pub mod dat {
@@ -776,7 +776,7 @@ pub mod game {
                             | esav::Payload::DataTable { .. }
                     )
                 {
-                    return Some(entry_from_esav(entry));
+                    return Some(entry_from_esav(entry, false));
                 }
                 if metadata_seen {
                     return Some(Err(CodecError::Invalid(
@@ -800,7 +800,12 @@ pub mod game {
             characters: document
                 .characters
                 .into_iter()
-                .map(|entries| entries.into_iter().map(entry_from_esav).collect())
+                .map(|entries| {
+                    entries
+                        .into_iter()
+                        .map(|entry| entry_from_esav(entry, true))
+                        .collect()
+                })
                 .collect::<Result<_, _>>()?,
             variables,
             user_character_variables: document.user_character_variables,
@@ -899,7 +904,7 @@ pub mod game {
         Ok(())
     }
 
-    fn entry_from_esav(entry: esav::Entry) -> Result<SaveEntry, CodecError> {
+    fn entry_from_esav(entry: esav::Entry, character: bool) -> Result<SaveEntry, CodecError> {
         Ok(SaveEntry {
             key: entry.key,
             value: match entry.value {
@@ -911,7 +916,7 @@ pub mod game {
                     dimensions,
                     default,
                     values,
-                } => sparse_int_payload(dimensions, default, values)?,
+                } => sparse_int_payload(dimensions, default, values, character)?,
                 esav::Payload::SparseIntArrayRange {
                     dimensions,
                     default_ranges,
@@ -932,7 +937,7 @@ pub mod game {
                     dimensions,
                     default,
                     values,
-                } => sparse_string_payload(dimensions, default, values)?,
+                } => sparse_string_payload(dimensions, default, values, character)?,
                 esav::Payload::SparseStringArrayRange {
                     dimensions,
                     default_ranges,
@@ -1054,12 +1059,13 @@ pub mod game {
         dimensions: Vec<u32>,
         default: i64,
         values: Vec<(u32, i64)>,
+        character: bool,
     ) -> Result<SavePayload, CodecError> {
         let length = save_array_length(&dimensions)
             .ok_or_else(|| CodecError::Invalid("ESAV array dimensions exceed size limit".into()))?;
         esav::validate_sparse_values(&values, length, |value| *value == default)?;
         if length > MAX_DENSE_DECODE_ELEMENTS
-            || super::sparse_decode_worthwhile(length, values.len())
+            || super::sparse_decode_worthwhile(length, values.len(), character)
             || length
                 .checked_mul(std::mem::size_of::<i64>())
                 .is_none_or(|bytes| bytes > MAX_SAVE_ARRAY_ALLOCATION_BYTES)
@@ -1087,12 +1093,13 @@ pub mod game {
         dimensions: Vec<u32>,
         default: String,
         values: Vec<(u32, String)>,
+        character: bool,
     ) -> Result<SavePayload, CodecError> {
         let length = save_array_length(&dimensions)
             .ok_or_else(|| CodecError::Invalid("ESAV array dimensions exceed size limit".into()))?;
         esav::validate_sparse_values(&values, length, |value| value == &default)?;
         if length > MAX_DENSE_DECODE_ELEMENTS
-            || super::sparse_decode_worthwhile(length, values.len())
+            || super::sparse_decode_worthwhile(length, values.len(), character)
             || length
                 .checked_mul(std::mem::size_of::<brera_core::EraString>())
                 .is_none_or(|bytes| bytes > MAX_SAVE_ARRAY_ALLOCATION_BYTES)
@@ -1846,6 +1853,81 @@ mod tests {
         ] {
             assert!(matches!(result, Err(CodecError::Invalid(_))));
         }
+    }
+
+    #[test]
+    fn sparse_character_arrays_keep_defaults_and_sparse_representation() {
+        for length in [1000_u32, 4095, 4096] {
+            let entries = vec![
+                SaveEntry {
+                    key: "CUSTOM".into(),
+                    value: SavePayload::SparseIntArray {
+                        dimensions: vec![length],
+                        default: 0,
+                        default_ranges: Vec::new(),
+                        values: vec![(3, 7)],
+                    },
+                },
+                SaveEntry {
+                    key: "TEXT".into(),
+                    value: SavePayload::SparseStringArray {
+                        dimensions: vec![length],
+                        default: "".into(),
+                        default_ranges: Vec::new(),
+                        values: vec![(4, "hello".into())],
+                    },
+                },
+            ];
+            let document = SaveDocument {
+                legacy_text: false,
+                code: 0,
+                version: 0,
+                description: String::new(),
+                characters: vec![entries.clone()],
+                variables: Vec::new(),
+                user_character_variables: Vec::new(),
+            };
+            for compressed in [false, true] {
+                let bytes = game::encode(&document, compressed).unwrap();
+                let loaded = game::decode(&bytes).unwrap();
+                assert_eq!(loaded.characters[0], entries);
+            }
+        }
+
+        let document = esav::Document {
+            legacy_text: false,
+            file_type: esav::SLOT,
+            code: 0,
+            version: 0,
+            description: String::new(),
+            characters: vec![vec![
+                esav::Entry {
+                    key: "N".into(),
+                    value: esav::Payload::SparseIntArray {
+                        dimensions: vec![1000],
+                        default: 23,
+                        values: vec![(4, 0)],
+                    },
+                },
+                esav::Entry {
+                    key: "S".into(),
+                    value: esav::Payload::SparseStringArray {
+                        dimensions: vec![1000],
+                        default: "base".into(),
+                        values: vec![(5, "".into())],
+                    },
+                },
+            ]],
+            variables: Vec::new(),
+            user_character_variables: Vec::new(),
+        };
+        let loaded = game::document_to_save(document).unwrap();
+        assert!(
+            matches!(&loaded.characters[0][0].value, SavePayload::SparseIntArray { default: 23, values, .. } if values == &[(4, 0)])
+        );
+        assert!(
+            matches!(&loaded.characters[0][1].value, SavePayload::SparseStringArray { default, values, .. } if default == &brera_core::EraString::from("base") && values == &[(5, brera_core::EraString::from(""))])
+        );
     }
 
     #[test]

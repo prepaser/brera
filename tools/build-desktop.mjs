@@ -1146,12 +1146,12 @@ async function withPublicationPathLocks(settings, paths, signal, action) {
       const parentCaseInsensitive = identity ? false : await pathIsCaseInsensitive(canonicalParent, settings);
       const parentStat = identity ? null : await stat(canonicalParent);
       const lockKey = identity?.key ?? (parentCaseInsensitive ? `directory:${parentStat.dev}:${parentStat.ino}:${canonicalParent}` : `path:${key}`);
-      const lockName = `desktop-publish-path-${createHash("sha256").update(lockKey).digest("hex").slice(0, 32)}`;
+      const lockName = identity?.lock ?? `desktop-publish-path-${createHash("sha256").update(lockKey).digest("hex").slice(0, 32)}`;
       if (locks.some((lock) => lock.key === lockKey)) continue;
       locks.push({
         key: lockKey,
         settings: {
-          buildDir: publicationLockDir,
+          buildDir: canonicalParent,
           lock: lockName,
           processStartTime: settings.processStartTime,
           processIsRunning: settings.processIsRunning,

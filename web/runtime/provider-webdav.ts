@@ -4,6 +4,9 @@ import {
   READ_WRITE_CAPABILITIES,
   type ProviderEntry,
   type ProviderProgressObserver,
+  type ProviderRequestOptions,
+  type ProviderScanReceipt,
+  type ProviderSourceRevision,
   type ProviderWriteRead,
   type WebDavCleanupRecord,
 } from "./provider-types.js";
@@ -15,6 +18,7 @@ import {
 } from "./provider-paths.js";
 import {
   HttpFileProvider,
+  httpReceiptRevision,
   abortSignalInit,
   assertFileWriteSize,
   cancelResponseBody,
@@ -56,6 +60,19 @@ export class WebDavFileProvider extends HttpFileProvider {
   override readonly kind = "webdav";
   override readonly capabilities = READ_WRITE_CAPABILITIES;
   override readonly writable = true;
+  override async loadProjectFiles(options: ProviderRequestOptions = {}): Promise<null> {
+    options.signal?.throwIfAborted();
+    return null;
+  }
+  override async listProjectFiles(options: ProviderRequestOptions = {}): Promise<null> {
+    options.signal?.throwIfAborted();
+    return null;
+  }
+  override async captureSourceRevision(paths: readonly string[], options: ProviderRequestOptions = {}): Promise<ProviderSourceRevision> {
+    const files = await this.captureFileRevision(paths, options);
+    const receipt: ProviderScanReceipt = { kind: "files", files };
+    return { receipt, revision: await httpReceiptRevision(receipt) };
+  }
   readonly #ownedWrites = new Map<
     string,
     { readonly data: Uint8Array; readonly etag: string; readonly owner: WeakRef<Uint8Array> }

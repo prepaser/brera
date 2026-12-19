@@ -94,6 +94,8 @@ export class RuntimeEditor {
   readonly #nextPage: HTMLButtonElement | null;
   #variableOffset = 0;
   #variablesLoaded = false;
+  #sourceIntentRevision = 0;
+  readonly #sourceReloads = new Set<object>();
   #filterTimer: number | undefined;
   readonly #sourceSelect: HTMLSelectElement | null;
   readonly #rawSource: HTMLInputElement | null;
@@ -215,6 +217,7 @@ export class RuntimeEditor {
     if (this.#replayStopBusy) this.#replay?.cancelExport?.();
     this.#replay?.cancel();
     this.#attachmentEpoch += 1;
+    this.#sourceReloads.clear();
     this.#renderedSourceBaseline = null;
     this.#runtime = runtime;
     this.#bundle = cloneBundle(bundle);
@@ -261,6 +264,7 @@ export class RuntimeEditor {
     if (this.#replayStopBusy) this.#replay?.cancelExport?.();
     this.#replay?.cancel();
     this.#attachmentEpoch += 1;
+    this.#sourceReloads.clear();
     this.#renderedSourceBaseline = null;
     this.#runtime = null;
     this.#bundle = null;
@@ -531,6 +535,7 @@ export class RuntimeEditor {
         refreshEpoch === this.#refreshEpoch &&
         runtime === this.#runtime
       ) {
+        if (readVariables) this.#variablesLoaded = false;
         this.setStatus(error instanceof Error ? error.message : String(error));
       }
     }
@@ -583,8 +588,8 @@ export class RuntimeEditor {
     this.#nextPage?.addEventListener("click", () => this.changeVariablePage(this.#variableOffset + VARIABLE_PAGE_SIZE));
     this.#filter?.addEventListener("input", () => this.changeVariablePage(0, true));
 
-    this.#sourceSelect?.addEventListener("change", () => this.requestSourceRender());
-    this.#rawSource?.addEventListener("change", () => this.requestSourceRender());
+    this.#sourceSelect?.addEventListener("change", () => { this.#sourceIntentRevision++; this.requestSourceRender(); });
+    this.#rawSource?.addEventListener("change", () => { this.#sourceIntentRevision++; this.requestSourceRender(); });
     this.#sourceSave?.addEventListener("click", () => void this.saveSource());
     this.#replRun?.addEventListener("click", () => void this.evaluateRepl());
     this.#replInput?.addEventListener("keydown", (event) => {
@@ -781,82 +786,94 @@ export class RuntimeEditor {
     const runtime = this.#runtime;
     const epoch = this.#attachmentEpoch;
     if (this.#interactionBlocked || !runtime) return;
-    const previousMemory = this.#sources.memory;
-    const previousRaw = this.#sources.raw;
-    const previousMemoryIdentity = this.sourceIdentities(previousMemory);
-    const previousRawIdentity = this.sourceIdentities(previousRaw);
-    const selection = sourceSelection(
-      this.#draftState.sourceSelectionOverride ?? this.#sourceSelect?.value ?? "",
-      this.#inspection?.frames ?? [],
-    );
-    const selectedMemoryIndex = selection && !isRawOnlySelection(selection)
-      ? this.memorySourceIndex(selection.source)
-      : -1;
-    const selectedIdentity = selection
-      ? isRawOnlySelection(selection)
-        ? { raw: true, key: previousRawIdentity.identities[selection.rawIndex] ?? "" }
-        : { raw: false, key: previousMemoryIdentity.identities[selectedMemoryIndex] ?? "" }
-      : null;
-    const breakpointSources = new Map(
-      this.#debugState.breakpoints.map((breakpoint) => [
-        breakpoint.id,
-        previousMemoryIdentity.identities[this.memorySourceIndex(breakpoint.source)] ?? "",
-      ]),
-    );
-    this.#bundle = cloneBundle(bundle);
-    this.#workspace = workspace;
-    this.#sourceSession.replace(workspace.rawReader ?? null);
-    this.#sources = {
-      memory: bundleSources(this.#bundle),
-      raw: workspaceRawSources(workspace),
-    };
-    const memoryIdentityRemap = remapSourceIdentityMap(
-      previousMemory,
-      this.#sources.memory,
-      previousMemoryIdentity.identities,
-    );
-    const rawIdentityRemap = remapSourceIdentityMap(
-      previousRaw,
-      this.#sources.raw,
-      previousRawIdentity.identities,
-    );
-    this.rekeySourceState(memoryIdentityRemap, rawIdentityRemap);
-    this.#diagnostics = [...diagnostics];
-    if (epoch !== this.#attachmentEpoch || runtime !== this.#runtime) return;
-    const renderEditor = this.#panel?.hidden !== true;
-    await this.refresh({ render: renderEditor });
-    if (epoch !== this.#attachmentEpoch || runtime !== this.#runtime) return;
-    const nextRawIdentity = this.sourceIdentities(this.#sources.raw);
-    this.#debugState.replaceBreakpoints(this.#debugState.breakpoints.flatMap((breakpoint) => {
-      const source = this.runtimeSourceIndexByMemoryIdentity(
-        memoryIdentityRemap.get(breakpointSources.get(breakpoint.id) ?? "") ?? "",
+    const sourceReload = {};
+    this.#sourceReloads.add(sourceReload);
+    this.setSourceReadOnly(true);
+    try {
+      const previousMemory = this.#sources.memory;
+      const previousRaw = this.#sources.raw;
+      const previousMemoryIdentity = this.sourceIdentities(previousMemory);
+      const previousRawIdentity = this.sourceIdentities(previousRaw);
+      const selection = sourceSelection(
+        this.#draftState.sourceSelectionOverride ?? this.#sourceSelect?.value ?? "",
+        this.#inspection?.frames ?? [],
       );
-      if (source < 0) {
-        this.#breakpointDrafts.delete(breakpoint.id);
-        this.#appliedBreakpointConditions.delete(breakpoint.id);
-        return [];
+      const selectedMemoryIndex = selection && !isRawOnlySelection(selection)
+        ? this.memorySourceIndex(selection.source)
+        : -1;
+      const selectedIdentity = selection
+        ? isRawOnlySelection(selection)
+          ? { raw: true, key: previousRawIdentity.identities[selection.rawIndex] ?? "" }
+          : { raw: false, key: previousMemoryIdentity.identities[selectedMemoryIndex] ?? "" }
+        : null;
+      const breakpointSources = new Map(
+        this.#debugState.breakpoints.map((breakpoint) => [
+          breakpoint.id,
+          previousMemoryIdentity.identities[this.memorySourceIndex(breakpoint.source)] ?? "",
+        ]),
+      );
+      this.#bundle = cloneBundle(bundle);
+      this.#workspace = workspace;
+      this.#sourceSession.replace(workspace.rawReader ?? null);
+      this.#sources = {
+        memory: bundleSources(this.#bundle),
+        raw: workspaceRawSources(workspace),
+      };
+      const memoryIdentityRemap = remapSourceIdentityMap(
+        previousMemory,
+        this.#sources.memory,
+        previousMemoryIdentity.identities,
+      );
+      const rawIdentityRemap = remapSourceIdentityMap(
+        previousRaw,
+        this.#sources.raw,
+        previousRawIdentity.identities,
+      );
+      this.rekeySourceState(memoryIdentityRemap, rawIdentityRemap);
+      this.#diagnostics = [...diagnostics];
+      if (epoch !== this.#attachmentEpoch || runtime !== this.#runtime) return;
+      const renderEditor = this.#panel?.hidden !== true;
+      await this.refresh({ render: renderEditor });
+      if (epoch !== this.#attachmentEpoch || runtime !== this.#runtime) return;
+      const nextRawIdentity = this.sourceIdentities(this.#sources.raw);
+      this.#debugState.replaceBreakpoints(this.#debugState.breakpoints.flatMap((breakpoint) => {
+        const source = this.runtimeSourceIndexByMemoryIdentity(
+          memoryIdentityRemap.get(breakpointSources.get(breakpoint.id) ?? "") ?? "",
+        );
+        if (source < 0) {
+          this.#breakpointDrafts.delete(breakpoint.id);
+          this.#appliedBreakpointConditions.delete(breakpoint.id);
+          return [];
+        }
+        breakpoint.source = source;
+        return [breakpoint];
+      }));
+      if (selectedIdentity) {
+        const source = selectedIdentity.raw
+          ? sourceIndexByIdentity(
+              nextRawIdentity,
+              rawIdentityRemap.get(selectedIdentity.key) ?? "",
+            )
+          : this.runtimeSourceIndexByMemoryIdentity(
+              memoryIdentityRemap.get(selectedIdentity.key) ?? "",
+            );
+        this.#draftState.setSourceSelectionOverride(source < 0
+          ? ""
+          : `${selectedIdentity.raw ? "raw" : "source"}:${source}`);
+        if (renderEditor) {
+          this.renderSourceOptions();
+          await this.renderSource();
+        }
       }
-      breakpoint.source = source;
-      return [breakpoint];
-    }));
-    if (selectedIdentity) {
-      const source = selectedIdentity.raw
-        ? sourceIndexByIdentity(
-            nextRawIdentity,
-            rawIdentityRemap.get(selectedIdentity.key) ?? "",
-          )
-        : this.runtimeSourceIndexByMemoryIdentity(
-            memoryIdentityRemap.get(selectedIdentity.key) ?? "",
-          );
-      this.#draftState.setSourceSelectionOverride(source < 0
-        ? ""
-        : `${selectedIdentity.raw ? "raw" : "source"}:${source}`);
-      if (renderEditor) {
-        this.renderSourceOptions();
-        await this.renderSource();
-      }
+      await this.syncBreakpoints();
+    } finally {
+      this.#sourceReloads.delete(sourceReload);
+      if (epoch === this.#attachmentEpoch && runtime === this.#runtime && !this.#interactionBlocked) this.requestSourceRender();
     }
-    await this.syncBreakpoints();
+  }
+
+  reloadSettled(): void {
+    if (!this.#interactionBlocked && this.#panel?.hidden !== true && !this.#variablesLoaded && this.tabVisible("vars")) void this.refresh();
   }
 
   private async debugCommand(command: "pause" | "continue" | "stepInto" | "stepOver" | "stepOut"): Promise<void> {
@@ -1753,6 +1770,7 @@ export class RuntimeEditor {
   }
 
   private sourceChanged(): void {
+    this.#sourceIntentRevision++;
     this.captureSourceDraft();
   }
 
@@ -1820,6 +1838,7 @@ export class RuntimeEditor {
     this.#largeSource?.setStatus(Boolean(draft), conflicted);
     const editable =
       !this.#draftState.sourceBusy &&
+      this.#sourceReloads.size === 0 &&
       !this.#interactionBlocked &&
       this.#runtime !== null &&
       this.#debugState.pause === null &&
@@ -1922,8 +1941,20 @@ export class RuntimeEditor {
 
   private saveSource(): Promise<void> {
     const epoch = this.#attachmentEpoch;
+    const revision = this.#sourceIntentRevision;
+    const runtime = this.#runtime;
+    const rendered = this.#renderedSourceBaseline;
+    const selection = this.#sourceSelect?.value;
+    const raw = this.#rawSource?.checked;
+    const document = this.#largeSource?.document ?? this.#source?.value;
     return coordinateSessionOperation(this.#runtime, async () => {
       if (epoch !== this.#attachmentEpoch) return;
+      if (runtime !== this.#runtime || revision !== this.#sourceIntentRevision ||
+        rendered !== this.#renderedSourceBaseline || selection !== this.#sourceSelect?.value ||
+        raw !== this.#rawSource?.checked || document !== (this.#largeSource?.document ?? this.#source?.value)) {
+        this.setStatus("Source changed before the save started. Try again.");
+        return;
+      }
       await this.saveSourceNow();
     });
   }

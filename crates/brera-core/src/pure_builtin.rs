@@ -752,7 +752,19 @@ fn format_custom_integer(value: i64, format: &str) -> Result<String, BuiltinErro
     let mut automatic_sign = value < 0 && section_index == 0;
     let mut tokens = custom_format_tokens(section);
     let mut effective_value = value;
-    if value != 0 && custom_rounds_to_zero(value, &tokens) {
+    let mut fixed = if tokens
+        .iter()
+        .any(|token| matches!(token, FormatToken::Exponent { .. }))
+    {
+        None
+    } else {
+        Some(custom_fixed_digits(value, &tokens))
+    };
+    let rounds_to_zero = fixed.as_ref().map_or_else(
+        || custom_exponential_rounds_to_zero(value, &tokens),
+        |(integer, fraction)| integer.iter().chain(fraction).all(|digit| *digit == b'0'),
+    );
+    if value != 0 && rounds_to_zero {
         section = sections
             .get(2)
             .filter(|section| !section.is_empty())
@@ -760,6 +772,7 @@ fn format_custom_integer(value: i64, format: &str) -> Result<String, BuiltinErro
         automatic_sign = false;
         effective_value = 0;
         tokens = custom_format_tokens(section);
+        fixed = None;
     }
     if tokens
         .iter()
@@ -774,29 +787,8 @@ fn format_custom_integer(value: i64, format: &str) -> Result<String, BuiltinErro
     let fraction_start = decimal.map_or(tokens.len(), |index| index + 1);
     let integer_tokens = &tokens[..integer_end];
     let fraction_tokens = &tokens[fraction_start..];
-    let fraction_precision = fraction_tokens
-        .iter()
-        .filter(|token| matches!(token, FormatToken::Zero | FormatToken::Optional))
-        .count();
-    let decimal_shift = tokens.iter().fold(0_i32, |shift, token| {
-        shift
-            + match token {
-                FormatToken::Percent => 2,
-                FormatToken::PerMille => 3,
-                FormatToken::Scale => -3,
-                _ => 0,
-            }
-    });
-    let decimal_shift = if effective_value == 0 {
-        decimal_shift.min(0)
-    } else {
-        decimal_shift
-    };
-    let (mut digits, fraction) = scaled_fixed_digits(
-        &effective_value.unsigned_abs().to_string(),
-        decimal_shift,
-        fraction_precision,
-    );
+    let (mut digits, fraction) =
+        fixed.unwrap_or_else(|| custom_fixed_digits(effective_value, &tokens));
     if digits == b"0" && !integer_tokens.contains(&FormatToken::Zero) {
         digits.clear();
     }
@@ -1106,19 +1098,15 @@ fn scaled_fixed_digits(digits: &str, shift: i32, precision: usize) -> (Vec<u8>, 
     (units[..split].to_vec(), units[split..].to_vec())
 }
 
-fn custom_rounds_to_zero(value: i64, tokens: &[FormatToken]) -> bool {
-    if value == 0 {
-        return true;
-    }
-    if tokens
-        .iter()
-        .any(|token| matches!(token, FormatToken::Exponent { .. }))
-    {
-        return !tokens
+fn custom_exponential_rounds_to_zero(value: i64, tokens: &[FormatToken]) -> bool {
+    value == 0
+        || (!tokens
             .iter()
             .any(|token| matches!(token, FormatToken::Zero | FormatToken::Optional))
-            && value.unsigned_abs().to_string().as_bytes()[0] < b'5';
-    }
+            && value.unsigned_abs().to_string().as_bytes()[0] < b'5')
+}
+
+fn custom_fixed_digits(value: i64, tokens: &[FormatToken]) -> (Vec<u8>, Vec<u8>) {
     let decimal = tokens
         .iter()
         .position(|token| *token == FormatToken::Decimal);
@@ -1139,12 +1127,8 @@ fn custom_rounds_to_zero(value: i64, tokens: &[FormatToken]) -> bool {
                 _ => 0,
             }
     });
-    let (integer, fraction) =
-        scaled_fixed_digits(&value.unsigned_abs().to_string(), shift, precision);
-    integer
-        .into_iter()
-        .chain(fraction)
-        .all(|digit| digit == b'0')
+    let shift = if value == 0 { shift.min(0) } else { shift };
+    scaled_fixed_digits(&value.unsigned_abs().to_string(), shift, precision)
 }
 
 fn format_custom_exponential(

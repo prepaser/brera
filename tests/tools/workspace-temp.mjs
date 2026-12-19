@@ -17,9 +17,19 @@ try {
   assert.equal(temporaryRoot, dirname(directory));
   assert.equal(tmpdir(), temporaryRoot);
   for (const key of ["TMPDIR", "TMP", "TEMP"]) assert.equal(process.env[key], temporaryRoot);
-  assert.equal(env.GOCACHE, process.env.BRERA_TEST_GOCACHE ?? join(directory, ".go-cache"));
+  const { stdout: goCache } = await exec("go", ["env", "GOCACHE"], { env: { ...process.env, GOTOOLCHAIN: "auto" } });
+  assert.equal(env.GOCACHE, process.env.BRERA_TEST_GOCACHE ?? goCache.trim());
   const override = join(directory, ".override-cache");
   assert.equal((await goTestEnvironment(directory, { GOCACHE: override })).GOCACHE, override);
+  const previousCache = process.env.BRERA_TEST_GOCACHE;
+  process.env.BRERA_TEST_GOCACHE = join(directory, ".shared-cache");
+  try {
+    assert.equal((await goTestEnvironment(directory)).GOCACHE, process.env.BRERA_TEST_GOCACHE);
+    assert.equal((await goTestEnvironment(directory, { GOCACHE: override })).GOCACHE, override);
+  } finally {
+    if (previousCache === undefined) delete process.env.BRERA_TEST_GOCACHE;
+    else process.env.BRERA_TEST_GOCACHE = previousCache;
+  }
   const rootRelative = relative(root, temporaryRoot);
   assert.ok(
     isAbsolute(rootRelative) || rootRelative === ".." || rootRelative.startsWith(`..${sep}`) || basename(temporaryRoot).startsWith("."),

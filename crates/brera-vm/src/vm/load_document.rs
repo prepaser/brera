@@ -58,7 +58,8 @@ impl Vm {
         for entries in &document.characters {
             self.validate_typed_entries(entries, true, false, None)?;
         }
-        let tables = self.validate_extended_entries(&document.variables, true, true)?;
+        let tables =
+            self.validate_extended_entries(&document.variables, ExtendedSaveScope::Slot)?;
         self.validate_unique_save_keys(&document.variables)?;
         for entries in &document.characters {
             self.validate_unique_save_keys(entries)?;
@@ -82,7 +83,7 @@ impl Vm {
         self.data.character_count = document.characters.len() as u32;
         for entry in &document.variables {
             if (!self.is_save_description_key(&entry.key) || is_extended_payload(&entry.value))
-                && !self.load_extended_entry(entry, true, true, tables)?
+                && !self.load_extended_entry(entry, ExtendedSaveScope::Slot, tables)?
             {
                 self.load_save_entry_with_text_overlay(entry, None, document.legacy_text);
             }
@@ -770,7 +771,7 @@ impl Vm {
     #[cfg(test)]
     pub(in crate::vm) fn load_global_entry(&mut self, entry: &SaveEntry) -> Result<(), SaveError> {
         let mut tables =
-            self.validate_extended_entries(std::slice::from_ref(entry), false, true)?;
+            self.validate_extended_entries(std::slice::from_ref(entry), ExtendedSaveScope::Global)?;
         self.load_global_entry_with_text_overlay(entry, false, &mut tables)
     }
 
@@ -780,7 +781,7 @@ impl Vm {
         legacy_text: bool,
         tables: &mut HashMap<String, DataTable>,
     ) -> Result<(), SaveError> {
-        if self.load_extended_entry(entry, false, true, tables)? {
+        if self.load_extended_entry(entry, ExtendedSaveScope::Global, tables)? {
             return Ok(());
         }
         let key = self.program.project_config.variable_name_key(&entry.key);
@@ -795,7 +796,7 @@ impl Vm {
         else {
             return Ok(());
         };
-        if !global_layout(&layout) {
+        if !global_save_layout(&layout) {
             return Ok(());
         }
         self.load_typed_entry_with_text_overlay(entry, variable, &layout, None, legacy_text);
@@ -873,7 +874,7 @@ impl Vm {
             } else if character {
                 save_layout(layout, true)
             } else if global {
-                global_layout(layout)
+                global_save_layout(layout)
             } else {
                 save_layout(layout, false)
             };
@@ -972,14 +973,13 @@ impl Vm {
     pub(in crate::vm) fn load_extended_entry(
         &mut self,
         entry: &SaveEntry,
-        allow_save: bool,
-        allow_global: bool,
+        scope: ExtendedSaveScope,
         tables: &mut HashMap<String, DataTable>,
     ) -> Result<bool, SaveError> {
         let config = &self.program.extended_data;
-        let allowed = |save: &[String], global: &[String]| {
-            (allow_save && save.contains(&entry.key))
-                || (allow_global && global.contains(&entry.key))
+        let allowed = |save: &[String], global: &[String]| match scope {
+            ExtendedSaveScope::Slot => save.contains(&entry.key),
+            ExtendedSaveScope::Global => global.contains(&entry.key),
         };
         let map = allowed(&config.save_maps, &config.global_maps);
         let xml_registered = allowed(&config.save_xmls, &config.global_xmls);
@@ -1099,13 +1099,12 @@ impl Vm {
     pub(in crate::vm) fn validate_extended_entries(
         &self,
         entries: &[SaveEntry],
-        allow_save: bool,
-        allow_global: bool,
+        scope: ExtendedSaveScope,
     ) -> Result<HashMap<String, DataTable>, SaveError> {
         let config = &self.program.extended_data;
-        let allowed = |key: &str, save: &[String], global: &[String]| {
-            (allow_save && save.iter().any(|name| name == key))
-                || (allow_global && global.iter().any(|name| name == key))
+        let allowed = |key: &str, save: &[String], global: &[String]| match scope {
+            ExtendedSaveScope::Slot => save.iter().any(|name| name == key),
+            ExtendedSaveScope::Global => global.iter().any(|name| name == key),
         };
         let mut tables = HashMap::new();
         let mut rows = 0_usize;

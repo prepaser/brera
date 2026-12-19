@@ -64,7 +64,7 @@ pub struct ExprCompiler<'a> {
     aliases: Option<&'a NameMap<String, VariableId>>,
     functions: Option<&'a NameMap<String, u32>>,
     index_names: Option<&'a ResolvedIndexNames>,
-    variable_layouts: Option<&'a NameMap<String, Box<crate::VariableLayout>>>,
+    variable_layouts: Option<&'a dyn super::VariableLayouts>,
     binding: ExprBindingOptions,
     index_context: Option<(VariableId, usize)>,
     partial_character_array_reference: bool,
@@ -110,7 +110,7 @@ impl<'a> ExprCompiler<'a> {
     fn variable_layout(&self, variable: VariableId) -> Option<(bool, usize, ValueType)> {
         let name = self.vars.get(variable)?;
         self.variable_layouts
-            .and_then(|layouts| layouts.get(name))
+            .and_then(|layouts| layouts.layout(variable, name))
             .map(|layout| (layout.character, layout.dimensions.len(), layout.value_type))
             .or_else(|| {
                 crate::variable::qualified_local_layout(name)
@@ -194,7 +194,7 @@ impl<'a> ExprCompiler<'a> {
         aliases: Option<&'a NameMap<String, VariableId>>,
         functions: Option<&'a NameMap<String, u32>>,
         index_names: Option<&'a ResolvedIndexNames>,
-        variable_layouts: Option<&'a NameMap<String, Box<crate::VariableLayout>>>,
+        variable_layouts: Option<&'a dyn super::VariableLayouts>,
         binding: ExprBindingOptions,
         span: Span,
     ) -> Result<ExprCode, Diagnostic> {
@@ -296,7 +296,7 @@ impl<'a> ExprCompiler<'a> {
         functions: Option<&'a NameMap<String, u32>>,
         index_names: Option<&'a ResolvedIndexNames>,
         index_offset: usize,
-        variable_layouts: Option<&'a NameMap<String, Box<crate::VariableLayout>>>,
+        variable_layouts: Option<&'a dyn super::VariableLayouts>,
         binding: ExprBindingOptions,
         span: Span,
     ) -> Result<VariableTarget, Diagnostic> {
@@ -324,7 +324,7 @@ impl<'a> ExprCompiler<'a> {
         functions: Option<&'a NameMap<String, u32>>,
         index_names: Option<&'a ResolvedIndexNames>,
         index_offset: usize,
-        variable_layouts: Option<&'a NameMap<String, Box<crate::VariableLayout>>>,
+        variable_layouts: Option<&'a dyn super::VariableLayouts>,
         binding: ExprBindingOptions,
         span: Span,
     ) -> Result<VariableTarget, Diagnostic> {
@@ -352,7 +352,7 @@ impl<'a> ExprCompiler<'a> {
         functions: Option<&'a NameMap<String, u32>>,
         index_names: Option<&'a ResolvedIndexNames>,
         index_offset: usize,
-        variable_layouts: Option<&'a NameMap<String, Box<crate::VariableLayout>>>,
+        variable_layouts: Option<&'a dyn super::VariableLayouts>,
         binding: ExprBindingOptions,
         allow_partial_character_array_reference: bool,
         span: Span,
@@ -1706,7 +1706,7 @@ impl<'a> ExprCompiler<'a> {
                     || (self.variable_layouts.is_none() && self.vars.id(&name).is_some())
                     || self
                         .variable_layouts
-                        .is_some_and(|layouts| layouts.contains_key(&name))
+                        .is_some_and(|layouts| layouts.contains(self.vars.id(&name), &name))
                     || (self.binding.ignore_case || name == name.to_uppercase())
                         && crate::variable(&name).is_some();
                 if !known_variable

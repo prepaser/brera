@@ -79,13 +79,13 @@ for (const file of ["spec/builtins.json", "crates/brera-vm/src/vm/compatibility.
   assert.ok(commandsFor(select([file], registry), registry).includes("node tests/replay-timepoint-browser.mjs"), file);
 }
 assert.ok(commandsFor(select(["web/runtime/replay-session.ts"], registry), registry).includes("node tests/replay-import-browser.mjs"));
-assert.deepEqual(suites("spec/runtime-config.json"), ["generator-output", "runtime-config", "rust-core", "rust-model", "rust-vm"]);
+assert.deepEqual(suites("spec/runtime-config.json"), ["generator-output", "language-specs", "runtime-config", "rust-core", "rust-model", "rust-vm"]);
 for (const path of ["project-scan-policy", "provider-paths", "provider-project", "runtime-config.generated", "text-codec"]) {
   assert.ok(commandsFor(select([`web/runtime/${path}.ts`], registry), registry).includes("node tests/project-index.mjs"));
 }
 assert.deepEqual(suites("tests/continuation.mjs"), ["browser-runtime", "protocol"]);
 assert.deepEqual(suites("tests/runtime-timers.mjs"), ["browser-runtime", "protocol"]);
-assert.deepEqual(suites("runtime/fonts/brera-era-mono.woff2"), ["browser-single-html", "console-choices", "go"]);
+assert.deepEqual(suites("runtime/fonts/brera-era-mono.woff2"), ["browser-single-html", "console-choices", "go", "visual"]);
 assert.deepEqual(suites("tests/tools/brera-html-freshness.mjs"), ["html-freshness"]);
 assert.deepEqual(suites("tools/gen-builtin-registry.mjs"), ["builtin-registry", "generator-output", "rust-core", "rust-model", "rust-vm"]);
 assert.deepEqual(suites("tools/builtin-behavior-overrides.mjs"), ["builtin-registry", "runtime-exit"]);
@@ -198,6 +198,20 @@ try {
 }
 
 const commands = files => commandsFor(select(files, registry), registry);
+for (const name of ["syntax", "compatibility", "project-data", "runtime-config", "variables"]) {
+  const selected = commands([`spec/${name}.json`]);
+  assert.equal(selected.filter(command => command === "node tools/validate-language-specs.mjs").length, 1, name);
+}
+assert.equal(commands(["spec/syntax.json"]).filter(command => command === "node tools/gen-runtime-config-registry.mjs --check").length, 0);
+assert.equal(commands(["tools/validate-language-specs.mjs"]).filter(command => command === "node tools/gen-runtime-config-registry.mjs --check").length, 0);
+assert.equal(commands(["tools/runtime-config-validation.mjs"]).filter(command => command === "node tools/gen-runtime-config-registry.mjs --check").length, 1);
+assert.equal(commands(["tools/runtime-config-validation.mjs"]).filter(command => command === "node tools/validate-language-specs.mjs").length, 1);
+for (const file of ["runtime/style.css", "runtime/fonts/brera-era-mono.woff2", "tests/visual/console.png", "tests/visual-regression.mjs"]) {
+  const selected = commands([file]);
+  assert.equal(selected.filter(command => command === "node tests/visual-regression.mjs").length, 1, file);
+}
+assert.equal(commands(["runtime/style.css", "web/runtime/console-model.ts"]).filter(command => command === "node tests/visual-regression.mjs").length, 1);
+assert.ok(!commands(["brera.html"]).includes("node tests/visual-regression.mjs"));
 const browserHelper = ["tests/lib/browser.mjs"];
 assert.deepEqual(select(browserHelper, registry).suites.sort(), ["audio-channels", "browser-console", "browser-executable", "choice-hit-testing"]);
 for (const test of ["quick-shortcuts-browser", "recent-selection-browser", "player-runtime-browser", "desktop-bridge-browser"]) {

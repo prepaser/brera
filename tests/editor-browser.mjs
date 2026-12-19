@@ -2182,11 +2182,24 @@ try {
       recentStatus() { return { steps: 0, bytes: 0 }; }, cancel() {},
     });
     await editor.open();
-    globalThis.orderSaveTest = { editor, runtime, events, writes, readAllCount: () => readAllCount };
+    globalThis.orderSaveTest = { editor, runtime, bundle, workspace, events, writes, readAllCount: () => readAllCount };
   });
   await orderSavePage.locator('[data-tab="source"]').click();
   await orderSavePage.locator("#editor-stack-frame").selectOption("frame:0");
   assert.equal(await orderSavePage.locator("#editor-source").inputValue(), "@SYSTEM_TITLE\nINPUT\nPRINTL A\nRETURN\n");
+  await orderSavePage.locator("#editor-source").fill("@SYSTEM_TITLE\nINPUT\nPRINTL queued\nRETURN\n");
+  await orderSavePage.evaluate(() => {
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    globalThis.releaseQueuedSave = release;
+    void BreraEditorTest.coordinateSessionOperation(globalThis.orderSaveTest.runtime, () => gate);
+  });
+  await orderSavePage.locator("#editor-source-save").click();
+  await orderSavePage.locator("#editor-raw-source").check();
+  await orderSavePage.evaluate(() => globalThis.releaseQueuedSave());
+  await orderSavePage.waitForFunction(() => document.querySelector("#editor-status")?.textContent?.includes("Source changed before the save started"));
+  assert.deepEqual(await orderSavePage.evaluate(() => globalThis.orderSaveTest.writes), []);
+  await orderSavePage.locator("#editor-raw-source").uncheck();
   await orderSavePage.locator("#editor-source").fill("@SYSTEM_TITLE\nINPUT\nPRINTL A memory patched\nRETURN\n");
   await orderSavePage.locator("#editor-source-save").click();
   await orderSavePage.waitForFunction(() => document.querySelector("#editor-status")?.textContent?.includes("Temporary edit applied"));

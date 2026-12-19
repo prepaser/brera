@@ -512,8 +512,8 @@ func TestReadResponsesReleaseFilesystemLockBeforeNetworkWrite(t *testing.T) {
 			locked := make(chan struct{})
 			go func() {
 				s.mu.Lock()
-				s.mu.Unlock()
 				close(locked)
+				s.mu.Unlock()
 			}()
 			select {
 			case <-locked:
@@ -533,7 +533,9 @@ func TestReadResponsesReleaseFilesystemLockBeforeNetworkWrite(t *testing.T) {
 
 func TestSnapshotMemoryReservationsAreAggregateBounded(t *testing.T) {
 	s := &Server{}
-	if !s.reserveSnapshot(maxPutSize) || !s.reserveSnapshot(maxPutSize) {
+	first := s.reserveSnapshot(maxPutSize)
+	second := s.reserveSnapshot(maxPutSize)
+	if !first || !second {
 		t.Fatal("valid snapshot reservations were rejected")
 	}
 	if s.reserveSnapshot(1) {
@@ -1561,6 +1563,14 @@ func TestLeaseArtifactCleanupAndPendingBackup(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(root, "save"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	nestedTemp := filepath.Join(root, "save", staleTemp)
+	if err := os.WriteFile(nestedTemp, []byte("nested stale"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-standaloneLeaseGrace - time.Hour)
+	if err := os.Chtimes(nestedTemp, old, old); err != nil {
+		t.Fatal(err)
+	}
 	opened, err := os.OpenRoot(root)
 	if err != nil {
 		t.Fatal(err)
@@ -1572,6 +1582,9 @@ func TestLeaseArtifactCleanupAndPendingBackup(t *testing.T) {
 	}
 	if _, err := os.Lstat(filepath.Join(root, staleTemp)); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("stale temp remains: %v", err)
+	}
+	if _, err := os.Lstat(nestedTemp); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("nested stale temp remains: %v", err)
 	}
 	lease := "save/.brera-delete-00000000000000000000000000000003.tmp.lease"
 	backup := leaseBackupName(lease)
@@ -1608,6 +1621,31 @@ func TestLeaseArtifactCleanupAndPendingBackup(t *testing.T) {
 	}
 	if got, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(ordinary))); err != nil || string(got) != "keep" {
 		t.Fatalf("ordinary suffix file was changed: %q, %v", got, err)
+	}
+}
+
+func TestNestedDeleteLeaseTemporarySharesParent(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "sav"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	s := startTestServer(t, root, Config{})
+	rel := "sav/.brera-delete-00000000000000000000000000000003.tmp"
+	temp, err := s.leaseTempName(rel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if path.Dir(temp) != path.Dir(deleteLeaseName(rel)) {
+		t.Fatalf("lease temporary %q is not in lease directory %q", temp, rel)
+	}
+	if err := s.createDeleteLease(rel, "sav/save01.sav"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.activateDeleteLease(rel); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.deleteLeaseOriginal(rel); err != nil || got != "sav/save01.sav" {
+		t.Fatalf("lease original = %q, %v", got, err)
 	}
 }
 

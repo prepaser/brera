@@ -86,7 +86,11 @@ globalThis.__recentFailWrites = failWrites;
 globalThis.__recentReadDelay = readDelay;
 globalThis.__recentWriteDelay = writeDelay;
 globalThis.__recentReadFailure = false;
-const { RecentSelectionHistory } = await import(`${pathToFileURL(outfile).href}?${Date.now()}`);
+const { RecentSelectionHistory, normalizeSources } = await import(`${pathToFileURL(outfile).href}?${Date.now()}`);
+
+const restartCollection = { kind: "url", name: "Extensions", url: "https://example.test/extensions/" };
+assert.deepEqual(normalizeSources([{ ...restartCollection, packages: [] }]), [{ ...restartCollection, packages: [] }]);
+assert.deepEqual(normalizeSources([{ ...restartCollection, packages: [{ path: "a", id: "a", name: "A", priority: -3 }] }]), [{ ...restartCollection, packages: [{ path: "a", id: "a", name: "A", priority: -3 }] }]);
 
 const callbacks = [];
 readDelay = 20;

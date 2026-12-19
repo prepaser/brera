@@ -203,6 +203,8 @@ At a string prompt, a primary click on blank console space submits an empty stri
 
 Game-managed saves and toolbar quick saves are separate. Game commands write through the project's provider and obey the configured binary/text format. Quick saves contain the VM, call stack, pending input, console model, input generation, timers, memory overlay, project/extension scope, and execution compatibility needed for continuation.
 
+The current declarations determine what a game-managed load restores. Slot loads read only slot registrations for Map, XML and DataTable objects. Global loads read only global registrations and require both `GLOBAL` and `SAVEDATA` for user variables. An object registered in both scopes can be restored by either load.
+
 A successful game-managed load abandons any active save menu and clears prior training and ability-upgrade tasks, runs `SYSTEM_LOADEND` and `EVENTLOAD`, then resumes `SHOW_SHOP` unless a load callback requests another system transition. `LOADDATA` inside `SAVEINFO` does not write the abandoned menu's selected slot. Toolbar Quick Load instead restores the saved continuation.
 
 Character-file loads use zero defaults for omitted saved fields rather than applying a new-character template's `RELATION` defaults. Restored private `DYNAMIC` arrays retain their frame-reset behavior.
@@ -244,6 +246,8 @@ Project discovery, source reads, resource reads, and revision checks are cancell
 An existence check on a directory returns false. `EXISTFILE` checks file metadata through the project provider, independently of the content read limit. Operational provider errors remain errors. Failed resource loads can be retried, and background requests from a replaced resource generation cannot add layers to the current scene.
 
 ### Image resources
+
+Brera restores CSV sprites on `SPRITEDISPOSEALL(0)`, including individually disposed sprites. Restored names work for console images and new background layers. A layer that captured an individually disposed sprite stays blank. Clearing the registry with `SPRITEDISPOSEALL(1)` leaves existing background layers attached to the sprites they captured.
 
 Sprite names use non-expanding casing across static declarations, dynamic sprites and background lookup. Drawing, animation, pixel reads and image maps share the parent bitmap captured for the current resource generation.
 

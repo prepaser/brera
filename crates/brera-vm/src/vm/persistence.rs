@@ -3370,6 +3370,16 @@ fn global_layout(layout: &brera_core::VariableLayout) -> bool {
         && layout.computed == ComputedVariable::None
 }
 
+#[derive(Clone, Copy)]
+pub(in crate::vm) enum ExtendedSaveScope {
+    Slot,
+    Global,
+}
+
+fn global_save_layout(layout: &brera_core::VariableLayout) -> bool {
+    global_layout(layout) && layout.save_data
+}
+
 fn empty_save_payload(
     layout: &brera_core::VariableLayout,
     default: Value,

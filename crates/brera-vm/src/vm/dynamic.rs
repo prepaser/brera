@@ -602,7 +602,8 @@ impl Vm {
         let functions = self.function_ids.clone();
         let index_names = self.dynamic_index_names.clone();
         let options = self.expression_binding_options();
-        let layout_count = self.program.variable_layouts.len();
+        let program = self.program.clone();
+        let layout_count = program.variable_layouts.len();
         let metadata = self.metadata.clone();
         let target = self
             .compile_dynamic_transaction(|variables, strings| {
@@ -614,7 +615,7 @@ impl Vm {
                     Some(&functions),
                     Some(&index_names),
                     index_offset,
-                    None,
+                    Some(&program.variable_layouts),
                     options,
                     span,
                 )?;
@@ -718,7 +719,7 @@ impl Vm {
                     Some(&aliases),
                     Some(&functions),
                     Some(&index_names),
-                    None,
+                    Some(&program.variable_layouts),
                     options,
                     span,
                 )?;
@@ -812,7 +813,7 @@ impl Vm {
                     Some(&aliases),
                     Some(&functions),
                     Some(&index_names),
-                    None,
+                    Some(&program.variable_layouts),
                     options,
                     triple_symbols,
                     span,

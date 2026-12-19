@@ -743,6 +743,66 @@ try {
   assert.equal(retirementPicks.length, 2);
   assert.equal(retirementPicks[0][3], retirementBegins[0][1]);
   assert.equal(retirementPicks[1][3], retirementBegins[1][1]);
+
+  const startup = await browser.newPage();
+  try {
+    let released = false;
+    await startup.route("https://desktop-startup.invalid/**", async route => {
+      const request = route.request();
+      if (released) return route.fulfill({ status: 404, headers: corsHeaders() });
+      if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: corsHeaders() });
+      if (request.method() !== "GET") return route.fulfill({ status: 405, headers: corsHeaders() });
+      const path = new URL(request.url()).pathname;
+      const bodies = {
+        "/": '<a href="TEST.ERB">TEST.ERB</a>',
+        "/TEST.ERB": "@SYSTEM_TITLE\nINPUT\nRETURN\n",
+      };
+      await route.fulfill({ status: path in bodies ? 200 : 404, headers: corsHeaders(), body: bodies[path] ?? "" });
+    });
+    await startup.goto(new URL(`file://${html}`).href);
+    await startup.evaluate(() => {
+      globalThis.__BRERA_DESKTOP__ = true;
+      globalThis.__BRERA_DESKTOP_NONCE__ = "startup-nonce";
+      globalThis.__BRERA_DESKTOP_CALLS__ = [];
+      globalThis.breraDesktopBeginPage = async () => {};
+      globalThis.breraDesktopHeartbeat = async () => {};
+      globalThis.breraDesktopPickDirectory = async (...args) => {
+        globalThis.__BRERA_DESKTOP_CALLS__.push(["pick", ...args]);
+        return { mountId: "startup", url: "https://desktop-startup.invalid/", name: "Startup" };
+      };
+    });
+    await startup.exposeFunction("__releaseStartup", () => { released = true; });
+    await startup.evaluate(() => {
+      globalThis.breraDesktopReleaseMount = async id => {
+        globalThis.__BRERA_DESKTOP_CALLS__.push(["release", id]);
+        await globalThis.__releaseStartup();
+      };
+    });
+    await click(startup, "#select-folder");
+    await startup.evaluate(() => {
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (...args) {
+        if (document.querySelector("#status").textContent === "Running") {
+          Worker.prototype.postMessage = post;
+          window.startupPaused = true;
+          return;
+        }
+        return post.apply(this, args);
+      };
+    });
+    await startProject(startup);
+    await startup.waitForFunction(() => window.startupPaused);
+    await click(startup, "#cancel-project-selection");
+    await startup.locator("#start-project:enabled").waitFor();
+    assert.equal(await startup.evaluate(() => globalThis.__BRERA_DESKTOP_CALLS__.filter(([kind]) => kind === "release").length), 0);
+    await startProject(startup);
+    await waitForStatus(startup, "Waiting input");
+    assert.equal(await startup.evaluate(() => globalThis.__BRERA_DESKTOP_CALLS__.filter(([kind]) => kind === "pick").length), 1);
+    await startup.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
+    await startup.waitForFunction(() => globalThis.__BRERA_DESKTOP_CALLS__.filter(([kind]) => kind === "release").length === 1);
+  } finally {
+    await startup.close();
+  }
 } finally {
   await browser.close();
   await rm(dir, { recursive: true, force: true });

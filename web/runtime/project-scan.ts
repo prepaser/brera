@@ -29,6 +29,7 @@ import {
   isProjectFile,
   isRuntimeConfigFile,
   normalizeScanPath,
+  projectExtension,
 } from "./provider-project.js";
 
 const SKIPPED_DIRECTORIES = new Set([".git", ".svn", "node_modules", "sav", ".brera-generator"]);
@@ -102,12 +103,13 @@ export async function scanProviderBundleSnapshot(
   const signal = options.signal;
   const progress = new ScanProgressReporter(options.onProgress, signal);
   const output: Array<LoadedProjectFile | null> = [];
+  const observations = { listings: new Map<string, ProviderEntry[]>(), files: new Map<string, Uint8Array>() };
   progress.stage("index");
   signal?.throwIfAborted();
   const inventory = (receipt?: ProviderScanReceipt): Promise<string> =>
     options.captureInventory === false
       ? Promise.resolve("")
-      : providerInventoryRevision(provider, [], providerRequestOptions(signal, (bytes) => progress.transferBytes(bytes)), receipt);
+      : providerInventoryRevision(provider, [], providerRequestOptions(signal, (bytes) => progress.transferBytes(bytes)), receipt, observations);
   let packedTransferBytes = 0;
   const packedOptions = providerRequestOptions(signal, (bytes) => {
     if (packedTransferBytes === 0) progress.stage("packed");
@@ -182,10 +184,9 @@ export async function scanProviderBundleSnapshot(
   }
   const initialInventory = await inventory();
   progress.stage("list");
-  const rootEntries = [...await abortable(
-    provider.list("", signal, (bytes) => progress.transferBytes(bytes)),
-    signal,
-  )].sort(compareScanEntries);
+  const rootEntries = [...(observations.listings.get("") ?? await abortable(
+    provider.list("", signal, (bytes) => progress.transferBytes(bytes)), signal,
+  ))].sort(compareScanEntries);
   progress.directory(rootEntries.length);
   const standardRoots = rootEntries.filter(
     (entry) => entry.directory && !entry.literalBackslash && !entry.invalidUtf8 &&
@@ -193,8 +194,10 @@ export async function scanProviderBundleSnapshot(
   );
   const budget = new ProjectScanBudget();
   const receipts = new Map<string, string>();
-  const cachedFiles = new Map<string, CachedScanFile>();
-  const cachedListings = new Map<string, ProviderEntry[]>();
+  const cachedFiles = new Map<string, CachedScanFile>(
+    [...observations.files].map(([path, data]) => [normalizeScanPath(path), { data, observedTransfer: true }]),
+  );
+  const cachedListings = observations.listings;
   const configFiles = await readWalkRuntimeConfigFiles(
     provider,
     rootEntries,
@@ -344,7 +347,7 @@ async function readRuntimeConfigFiles(
   for (const path of runtimeConfigPaths(paths)) {
     signal?.throwIfAborted();
     progress.stage("read");
-    const read = await readScannedFile(provider, path, signal, (bytes) => progress.transferBytes(bytes));
+    const read = await readScannedFile(provider, path, signal, (bytes) => progress.transferBytes(bytes), cache.get(normalizeScanPath(path)));
     let observedTransfer = read.observedTransfer;
     if (read.data && !observedTransfer) {
       progress.transferBytes(read.data.byteLength);
@@ -696,8 +699,7 @@ function loadProjectFile(
   path: string,
   bytes: Uint8Array,
 ): { kind: "data" | "source"; path: string; text: string } | null {
-  const name = normalizeScanPath(path).split("/").at(-1) ?? path;
-  const extension = name.split(".").pop()?.toLowerCase() ?? "";
+  const extension = projectExtension(path);
   const config = isRuntimeConfigFile(path);
   if (!config && !DATA_EXTENSIONS.has(extension) && !TEXT_EXTENSIONS.has(extension)) return null;
   return {

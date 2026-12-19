@@ -5,7 +5,7 @@ import { build } from "esbuild";
 const outfile = "build/.tmp/project-scan-config-test.mjs";
 await build({
   stdin: {
-    contents: 'export { compareDirectoryFileOrder, scanProviderBundle, scanProviderBundleSnapshot } from "./web/runtime/project-scan.ts"; export { HttpFileProvider } from "./web/runtime/provider-http.ts";',
+    contents: 'export { compareDirectoryFileOrder, scanProviderBundle, scanProviderBundleSnapshot } from "./web/runtime/project-scan.ts"; export { HttpFileProvider } from "./web/runtime/provider-http.ts"; export { WebDavFileProvider } from "./web/runtime/provider-webdav.ts"; export { ScopedFileProvider } from "./web/runtime/provider-scoped.ts";',
     resolveDir: process.cwd(),
   },
   outfile,
@@ -14,9 +14,76 @@ await build({
   platform: "node",
 });
 
-const { compareDirectoryFileOrder, scanProviderBundle, scanProviderBundleSnapshot, HttpFileProvider } = await import(`../${outfile}?${Date.now()}`);
+const { compareDirectoryFileOrder, scanProviderBundle, scanProviderBundleSnapshot, HttpFileProvider, WebDavFileProvider, ScopedFileProvider } = await import(`../${outfile}?${Date.now()}`);
 const encoder = new TextEncoder();
 const source = (name) => encoder.encode(`@${name}\nRETURN\n`);
+
+{
+  for (const Type of [HttpFileProvider, WebDavFileProvider]) {
+    const provider = new Type("https://example.test/%ea%b2%8c%ec%9e%84/");
+    assert.equal(provider.relativePath(new URL("https://example.test/%EA%B2%8C%EC%9E%84/ERB/")), "ERB");
+    assert.equal(provider.relativePath(new URL("https://example.test/%EA%B2%8C%EC%9E%84x/ERB/")), null);
+    assert.equal(provider.relativePath(new URL("https://other.test/%EA%B2%8C%EC%9E%84/ERB/")), null);
+    assert.equal(new Type("https://example.test/%47ame/").relativePath(new URL("https://example.test/Game/ERB/")), "ERB");
+  }
+}
+
+{
+  const provider = new WebDavFileProvider("https://example.test/");
+  assert.equal(await provider.loadProjectFiles(), null);
+  assert.equal(await provider.listProjectFiles(), null);
+  let digest = "old";
+  provider.captureFileRevision = async (paths) => paths.map((path) => ({ path, digest }));
+  const revision = await provider.captureSourceRevision(["ERB/MAIN.ERB"]);
+  assert.equal(revision.receipt.kind, "files");
+  assert.equal(revision.receipt.files[0].path, "ERB/MAIN.ERB");
+  digest = "new";
+  assert.notEqual((await provider.captureSourceRevision(["ERB/MAIN.ERB"])).revision, revision.revision);
+  const scoped = new ScopedFileProvider(provider, "game");
+  assert.equal(await scoped.loadProjectFiles(), null);
+  assert.equal(await scoped.listProjectFiles(), null);
+  assert.equal((await scoped.captureSourceRevision(["ERB/MAIN.ERB"])).receipt.kind, "files");
+}
+
+{
+  const files = new Map([
+    ["ERB/MAIN.ERB", source("SYSTEM_TITLE")],
+    ["ERB/erb", source("SHOULD_NOT_LOAD")],
+    ["emuera.config", encoder.encode("SearchSubdirectory:YES\n")],
+  ]);
+  const calls = new Map();
+  const fixture = {
+    kind: "webdav", identity: "scan-observations", writable: true,
+    capabilities: { list: true, read: true, write: true, delete: true },
+    async list(path) {
+      calls.set(path, (calls.get(path) ?? 0) + 1);
+      if (!path) return [{ path: "ERB", directory: true }, { path: "emuera.config", directory: false }];
+      if (path === "ERB") return [...files.keys()].filter((key) => key.startsWith("ERB/")).map((path) => ({ path, directory: false }));
+      return [];
+    },
+    async readFile(path) { calls.set(path, (calls.get(path) ?? 0) + 1); return files.get(path) ?? null; },
+    async writeFile() {}, async deleteFile() {},
+  };
+  const first = await scanProviderBundleSnapshot(fixture);
+  assert.deepEqual(first.bundle.sources.map(({ path }) => path), ["ERB/MAIN.ERB"]);
+  assert.equal(calls.get(""), 1);
+  assert.equal(calls.get("ERB"), 1);
+  assert.equal(calls.get("emuera.config"), 1);
+  files.set("ERB/OTHER.ERB", source("OTHER"));
+  const second = await scanProviderBundleSnapshot(fixture);
+  assert.notEqual(first.inventory, second.inventory);
+  assert.equal(second.bundle.sources.length, 2);
+  const controller = new AbortController();
+  const originalList = fixture.list;
+  fixture.list = async (path) => {
+    const entries = await originalList(path);
+    controller.abort();
+    return entries;
+  };
+  await assert.rejects(scanProviderBundleSnapshot(fixture, { signal: controller.signal }), { name: "AbortError" });
+  fixture.list = originalList;
+  assert.equal((await scanProviderBundleSnapshot(fixture)).bundle.sources.length, 2);
+}
 
 assert.deepEqual(["ERB/a/a.erh", "ERB/A/z.erh", "ERB/A.erh"].sort(compareDirectoryFileOrder),
   ["ERB/A.erh", "ERB/A/z.erh", "ERB/a/a.erh"]);

@@ -1,6 +1,6 @@
 import { RUNTIME_CONFIG_LAYERS, RUNTIME_CONFIG_SETTINGS } from "./runtime-config.generated.js";
 import type { ProviderFile } from "./provider-types.js";
-import { isRuntimeConfigFile, normalizeScanPath } from "./provider-project.js";
+import { isRuntimeConfigFile, normalizeScanPath, projectExtension } from "./provider-project.js";
 import { decodeProjectText } from "./text-codec.js";
 
 export const MAX_PROJECT_DIRECTORIES = 2048;
@@ -139,7 +139,7 @@ export function scanPolicyAllowsPath(path: string, policy: ScanPolicy, hasStanda
   if (parts.length <= 1) return true;
   if (!hasStandardRoots) return false;
   const root = parts[0]?.toLowerCase();
-  const extension = (parts.at(-1)?.split(".").at(-1) ?? "").toLowerCase();
+  const extension = projectExtension(path);
   if (root === "erb") return parts.length <= 2 || extension === "erd";
   if (root === "csv") {
     return parts.length <= 2 || (extension === "csv" && /^varext/i.test(parts.at(-1) ?? ""));

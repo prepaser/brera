@@ -3,6 +3,7 @@ import {
   decodeQuickContinuation,
   MAX_QUICK_SAVE_BYTES,
   type QuickMemoryOverlay,
+  type QuickPrompt,
 } from "./continuation.js";
 import {
   abortRuntimeRestore,
@@ -42,7 +43,8 @@ interface QuickUiOptions {
   readonly snapshotRuntimeForQuickSave: (runtime: RuntimeController) => Promise<Uint8Array>;
   readonly runtimeState: (runtime: RuntimeController) => string;
   readonly getConsoleSnapshot: () => ConsoleSnapshot;
-  readonly prepareConsoleRestore: (snapshot: ConsoleSnapshot) => () => void;
+  readonly getPrompt: () => QuickPrompt;
+  readonly prepareConsoleRestore: (snapshot: ConsoleSnapshot, prompt?: QuickPrompt) => () => void;
   readonly rebindConsoleChoices: (event: Extract<VmEvent, { type: "needInput" }>) => void;
   readonly renderConsole: () => void;
   readonly setStatus: (value: string) => void;
@@ -165,6 +167,7 @@ export function createQuickUi(options: QuickUiOptions): QuickUi {
           session.quickScope,
           session.replayFingerprint,
           memoryOverlay,
+          options.getPrompt(),
           signal,
         );
         if (!current()) return;
@@ -222,7 +225,7 @@ export function createQuickUi(options: QuickUiOptions): QuickUi {
         if (continuation.scope !== session.quickScope) {
           throw new Error("quick save belongs to a different project or extension. Select the original project and extensions.");
         }
-        const publishConsole = options.prepareConsoleRestore(continuation.console);
+        const publishConsole = options.prepareConsoleRestore(continuation.console, continuation.prompt);
         const nextMemoryOverlay = continuation.memoryOverlay;
         const memoryOverlay = session.memoryOverlay;
         let transaction: RuntimeRestoreTransaction | null = null;

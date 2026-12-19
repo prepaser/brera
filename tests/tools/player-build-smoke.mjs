@@ -23,7 +23,6 @@ const env = await goTestEnvironment(directory, {
   BRERA_PLAYER_OUTPUT_DIR: join(directory, "player"),
   BRERA_DESKTOP_BUILD_TOKEN: buildToken,
   CGO_ENABLED: "0",
-  GOCACHE: process.env.BRERA_TEST_GOCACHE ?? join(directory, ".go-cache"),
 });
 
 try {

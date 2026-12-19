@@ -138,7 +138,10 @@ impl Vm {
                         let (status, _) = self.check_save_document(&document);
                         if status == 0 {
                             let tables = self
-                                .validate_extended_entries(&document.variables, false, true)
+                                .validate_extended_entries(
+                                    &document.variables,
+                                    super::persistence::ExtendedSaveScope::Global,
+                                )
                                 .and_then(|tables| {
                                     self.validate_global_entries(&document.variables)
                                         .map(|()| tables)

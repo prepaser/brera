@@ -157,6 +157,7 @@ try {
   await page.waitForFunction((value) =>
     [...document.querySelectorAll("#console .line")].some(line => /^Remaining \d+\.\d$/u.test(line.textContent ?? "") && line.textContent !== value),
   remaining);
+  await page.locator("#command-input").fill("42");
   await page.locator("#toolbar-select").click();
   await submitUrl("https://fixture.invalid/slow-a/");
   await waitPending("/slow-a/");
@@ -179,6 +180,7 @@ try {
   await releaseProbe("/slow-b/");
   await waitStatus("Waiting input");
   assert.equal(await page.locator("#command-input").isDisabled(), false);
+  assert.equal(await page.locator("#command-input").inputValue(), "42");
   await page.locator("#command-input").fill("9");
   await page.locator("#input-line").evaluate((form) => form.requestSubmit());
   await page.waitForFunction(() => document.querySelector("#console")?.textContent.includes("input=9"));
@@ -273,8 +275,8 @@ async function replaceDuringGraphicsRead(command) {
       }
       if (path.endsWith("/MAIN.ERB")) {
         return route.fulfill({ status: 200, headers: cors, contentType: "text/plain",
-          body: old ? `@SYSTEM_TITLE\nINPUT\n${command}\nPRINTL old-image-finished\nINPUT\nRETURN\n`
-            : "@SYSTEM_TITLE\nPRINTL new-game\nINPUT\nRETURN\n" });
+          body: old ? `@SYSTEM_TITLE\nINPUT\nSETTEXTBOX "old-draft"\n${command}\nPRINTL old-image-finished\nINPUT\nRETURN\n`
+            : "@SYSTEM_TITLE\nPRINTL new-game\nPRINTSL GETTEXTBOX()\nINPUT\nRETURN\n" });
       }
       if (path === "/old/" || path === "/new/") {
         return route.fulfill({ status: 200, headers: cors, contentType: "text/html",
@@ -307,6 +309,8 @@ async function replaceDuringGraphicsRead(command) {
     await page.locator("#start-project").click();
     await page.waitForFunction(() => document.querySelector("#status")?.textContent === "Waiting input"
       && document.querySelector("#console")?.textContent.includes("new-game"), null, { timeout: 10_000 });
+    assert.equal(await page.locator("#command-input").inputValue(), "");
+    assert.doesNotMatch(await page.locator("#console").innerText(), /old-draft/);
     await releaseRead();
     releaseRead = null;
     assert.doesNotMatch(await page.locator("#console").innerText(), /old-image-finished/);

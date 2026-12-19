@@ -39,7 +39,7 @@ Browsers can remember folder handles in IndexedDB and may ask for permission aga
 
 Under **Project**, choose **URL**, enter the URL of the game's root directory and choose **Select**. Check the selected project and extensions, then choose **Start game**. Server detection times out after 30 seconds. You can retry the connection.
 
-Static HTTP provides read-only access through directory listings. A [source pack or index](development.md#project-source-indexes) speeds up large projects by replacing recursive source discovery. Resources still need to be discoverable. Remote writes require WebDAV. Cross-origin servers must allow CORS.
+Static HTTP provides read-only access through directory listings. A [source pack or index](development.md#project-source-indexes) speeds up large projects by replacing recursive source discovery. Resources still need to be discoverable. Remote writes require WebDAV. Brera reads WebDAV sources directly so edits take effect even when an older pack or index exists. Cross-origin servers must allow CORS.
 
 ### Try a local server
 
@@ -142,7 +142,7 @@ Use the game's save menu for regular progress. Commands such as `SAVEDATA`, `SAV
 
 ### Quick Saves
 
-Quick Save captures the VM, call stack, pending input, console history and memory-only files. Saving again replaces the slot for that project and extension selection. Quick Load resumes execution with the currently loaded resources. It does not rewind graphics buffers, sprites or audio playback.
+Quick Save captures the VM, call stack, pending input, console history and memory-only files. It also saves the text in the input box, including any unsent draft, and the position set by the game. Saving again replaces the slot for that project and extension selection. Quick Load resumes execution with the currently loaded resources. It does not rewind graphics buffers, sprites or audio playback.
 
 | Quick save storage | Normal destination | With Memory-only writes |
 |---|---|---|

@@ -427,6 +427,7 @@ export async function providerInventoryRevision(
   paths: readonly string[],
   options: ProviderRequestOptions = {},
   sourceReceipt?: ProviderScanReceipt,
+  observations?: { listings: Map<string, ProviderEntry[]>; files: Map<string, Uint8Array> },
 ): Promise<string> {
   options.signal?.throwIfAborted();
   if (sourceReceipt?.kind === "artifact") {
@@ -437,13 +438,15 @@ export async function providerInventoryRevision(
     knownFiles.add(foldPath(path));
   }
   const entries = new Set<string>();
-  const listings = new Map<string, ProviderEntry[]>();
+  const listings = observations?.listings ?? new Map<string, ProviderEntry[]>();
   const root = await abortableHostWait(provider.list("", options.signal, options.onProgress), options.signal);
+  options.signal?.throwIfAborted();
   listings.set("", root);
   const configEntries = [...root];
   for (const entry of root) {
     if (!entry.directory || entry.literalBackslash || entry.invalidUtf8 || !/^(csv|debug)$/i.test(entry.path)) continue;
     const listed = await abortableHostWait(provider.list(entry.path, options.signal, options.onProgress), options.signal);
+    options.signal?.throwIfAborted();
     listings.set(entry.path, listed);
     configEntries.push(...listed);
   }
@@ -451,12 +454,21 @@ export async function providerInventoryRevision(
   const configFiles: { path: string; data: Uint8Array }[] = [];
   if (provider.readFile) for (const path of configPaths) {
     const data = await abortableHostWait(provider.readFile(path, options.signal, options.onProgress), options.signal);
-    if (data) configFiles.push({ path, data });
+    options.signal?.throwIfAborted();
+    if (data) {
+      configFiles.push({ path, data });
+      observations?.files.set(path, data);
+    }
   }
   const policy = scanPolicyFromFiles(configFiles);
   const inventoryProvider = {
-    list: (path: string, signal?: AbortSignal, onProgress?: ProviderProgressObserver) =>
-      listings.has(path) ? Promise.resolve(listings.get(path)!) : provider.list(path, signal, onProgress),
+    list: async (path: string, signal?: AbortSignal, onProgress?: ProviderProgressObserver) => {
+      signal?.throwIfAborted();
+      const result = listings.get(path) ?? await provider.list(path, signal, onProgress);
+      signal?.throwIfAborted();
+      observations?.listings.set(path, result);
+      return result;
+    },
   } as FileProvider;
   let standardRoots = false;
   await walkProviderDirectories(

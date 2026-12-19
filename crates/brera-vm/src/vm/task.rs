@@ -46,7 +46,7 @@ impl Vm {
         arguments: Vec<Value>,
     ) -> Result<AsyncTask, RuntimeFault> {
         let plan = self.async_task_plan(name, arguments)?;
-        let mut vm = Vm::new_with_metadata(self.program.clone(), false, self.metadata.clone());
+        let mut vm = Vm::new_without_initial_data(self.program.clone(), self.metadata.clone());
         vm.host_initial_values.clone_from(&self.host_initial_values);
         vm.data.clone_from(&self.data);
         Self::start_async_task(vm, plan)
@@ -65,7 +65,7 @@ impl Vm {
             let source = std::mem::replace(self, shell);
             let plan = plan?;
             let mut vm =
-                Vm::new_with_metadata(source.program.clone(), false, source.metadata.clone());
+                Vm::new_without_initial_data(source.program.clone(), source.metadata.clone());
             vm.host_initial_values = source.host_initial_values;
             vm.data = source.data;
             (vm, plan)

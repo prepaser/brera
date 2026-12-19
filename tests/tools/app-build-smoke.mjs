@@ -26,7 +26,6 @@ const env = await goTestEnvironment(directory, {
   BRERA_APP_HTML: html,
   BRERA_DESKTOP_BUILD_TOKEN: buildToken,
   CGO_ENABLED: "0",
-  GOCACHE: process.env.BRERA_TEST_GOCACHE ?? join(directory, ".go-cache"),
   GOWORK: join(directory, "missing.go.work"),
 });
 

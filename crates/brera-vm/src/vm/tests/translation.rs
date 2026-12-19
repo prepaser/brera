@@ -608,3 +608,42 @@ fn translation_keeps_unpaired_utf16_units_outside_exact_keys() {
     };
     assert_eq!(output_text(&ops), "replacement");
 }
+
+#[test]
+fn dynamic_tr_name_uses_declared_string_layouts() {
+    let program = compile_bundle(ProgramBundle {
+        profile: CompatibilityProfile::EmuEe,
+        initial_variables: vec![BundleVariable {
+            name: "ABLNAME".into(),
+            indices: vec![0],
+            value: Some(InitialValue::String("Mind".into())),
+            dimensions: None,
+            forbidden: false,
+        }],
+        translations: brera_core::TranslationTables {
+            tables: [("Abl".into(), vec![("Mind".into(), "Spirit".into())])].into(),
+            ..brera_core::TranslationTables::default()
+        },
+        sources: vec![ProgramSource {
+            path: "ERB/DYNAMIC.ERB".into(),
+            text: "#DIMS MYTABLE\n@SYSTEM_TITLE\nMYTABLE '= \"ABL\"\nPRINTSL TR_NAME(MYTABLE, 0)\nPRINTSL STRFORM(\"%TR_NAME(MYTABLE,0)%\")\nCALL TEST\nPRINTVL RESULT\nRETURN\n@TEST\nRETURNFORM STRLENS(TR_NAME(MYTABLE,0))\n".into(),
+            layer: 0,
+        }],
+        ..ProgramBundle::default()
+    }).expect("compile dynamic TR_NAME fixture");
+    assert!(program.skipped_functions.is_empty());
+    let mut vm = Vm::new(program);
+    let mut output = Vec::new();
+    for _ in 0..1000 {
+        match vm.run(1000) {
+            VmEvent::OutputBatch { ops } => output.extend(ops),
+            VmEvent::Yield => {}
+            VmEvent::Halt { .. } => {
+                assert_eq!(output_text(&output), "Spirit\nSpirit\n6");
+                return;
+            }
+            event => panic!("unexpected VM event: {event:?}"),
+        }
+    }
+    panic!("dynamic TR_NAME did not finish");
+}
