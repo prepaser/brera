@@ -290,6 +290,8 @@ The toolbar clears the report at the next status change. A successful hot reload
 
 During a local scan, Brera uses the handles returned by folder enumeration for nested listings and source reads. It reads up to eight small files (128 KiB each or less) together. A slow open or slow small-file read disables grouping for the rest of that pass so individual reads can proceed in parallel. Verification lists the folders again and opens each file through the fresh handles. Counts refer to the scan in progress and restart for extensions and retries.
 
+For slow local launches with at least 128 files, Brera compares throughput at different levels of concurrency using files already needed for the scan. It starts with up to 16 concurrent reads and tries four, then one if four improved throughput. It lowers the limit only when time per completed file falls by at least 20%. The comparison skips batches dominated by cache hits and preserves source order.
+
 **Launch timings** is off by default. When enabled, Settings shows a local report for the latest launch. Only the preference is saved. The report contains timings, counts, sizes, provider type and cache status. It omits project paths, URLs and game text.
 
 The first number on each stage line is elapsed time in milliseconds since launch began. Durations follow the stage name. Stages overlap, so their durations do not add up to the total. A project switch validates the new program before disposing the current one. On a fresh launch, compilation or cache restoration can run alongside the replay fingerprint and console font preparation.
@@ -309,6 +311,8 @@ Expression calls also reject excluded functions with `E_CALL_SKIPPED`, before ev
 During launch, Brera reuses local source and configuration bytes when the folder, relative path, byte length and positive modification timestamp match. This applies to the initial scan and its verification. Hot Reload, Editor reads and save checks still read the original files. Resources and saves stay outside the source cache.
 
 IndexedDB stores up to four folder snapshots with up to 64 MiB of source bytes each. Multiple packages under a shared root use the same snapshot. Files beyond the limit and files without a usable timestamp are read directly. Without durable folder identity or browser storage, reuse is limited to the current launch.
+
+Long scans save completed reads in the background. The first update is eligible after 15 seconds. Further updates require another 15 seconds and twice as many new files as at the previous update. Cancelling also queues any outstanding changes. Partial updates preserve previously cached files the scan has yet to reach, within the same storage budget. The next launch still checks file metadata and folder membership.
 
 An external edit that preserves both size and modification time can leave cached content stale. **Settings → Runtime → Local source cache → Clear** removes the stored snapshots. Start the game again to read the original files.
 

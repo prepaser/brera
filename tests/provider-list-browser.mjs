@@ -249,15 +249,15 @@ try {
     const { LocalSourceCache, LocalFileProvider, captureProjectRevision, scanProviderBundle } = BreraProviderListTest;
     const root = await navigator.storage.getDirectory();
     const dir = await root.getDirectoryHandle("cache", { create: true });
-    const file = await dir.getFileHandle("MAIN.ERB", { create: true });
-    const write = async text => {
+    const write = async (name, text) => {
+      const file = await dir.getFileHandle(name, { create: true });
       const stream = await file.createWritable();
       await stream.write(text);
       await stream.close();
     };
     const reads = [];
-    const original = File.prototype.arrayBuffer;
-    File.prototype.arrayBuffer = function () {
+    const original = Blob.prototype.arrayBuffer;
+    Blob.prototype.arrayBuffer = function () {
       reads.push(this.name);
       return original.call(this);
     };
@@ -266,22 +266,30 @@ try {
         const provider = new LocalFileProvider(await root.getDirectoryHandle("cache"));
         const localSources = new LocalSourceCache(new AbortController().signal);
         const bundle = await scanProviderBundle(provider, { localSources });
-        await captureProjectRevision(provider, ["MAIN.ERB"], { localSources });
+        await captureProjectRevision(provider, bundle.sources.map(source => source.path), { localSources });
         await localSources.save();
-        return [bundle.sources[0].text, reads.splice(0).length];
+        return [bundle.sources.map(source => source.text).join(","), reads.splice(0).length];
       };
-      await write("@ONE");
+      await write("MAIN.ERB", "@ONE");
       const cold = await launch();
       const warm = await launch();
-      await write("@CHANGED");
+      await write("MAIN.ERB", "@CHANGED");
       const edited = await launch();
+      await write("PART.ERB", "@PART");
+      const cancel = new AbortController();
+      const partial = new LocalFileProvider(dir).createScanBatch({ localSources: new LocalSourceCache(cancel.signal) });
+      await partial.readFile("PART.ERB", cancel.signal);
+      cancel.abort();
+      const firstReads = reads.splice(0);
+      const resumed = await launch();
+      await dir.removeEntry("PART.ERB");
       await LocalSourceCache.clear();
-      return [cold, warm, edited, await launch()];
+      return [cold, warm, edited, firstReads, resumed, await launch()];
     } finally {
-      File.prototype.arrayBuffer = original;
+      Blob.prototype.arrayBuffer = original;
     }
   });
-  assert.deepEqual(cache, [["@ONE", 1], ["@ONE", 0], ["@CHANGED", 1], ["@CHANGED", 1]]);
+  assert.deepEqual(cache, [["@ONE", 1], ["@ONE", 0], ["@CHANGED", 1], ["PART.ERB"], ["@CHANGED,@PART", 0], ["@CHANGED", 1]]);
 
   const local = await page.evaluate(async () => {
     const root = await navigator.storage.getDirectory();

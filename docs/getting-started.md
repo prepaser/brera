@@ -222,7 +222,7 @@ The toolbar shows the current scan phase. During **listing**, Brera counts entri
 
 If a local scan takes more than five seconds, **reading** also shows the average time to open a file (**open**) and get its contents (**data**). These times overlap across files. Brera automatically switches to individual parallel reads when small files take too long to open or read.
 
-Brera caches local game and extension sources in browser storage. It still opens each file to check its size and modification time. Unchanged files can skip the second read during launch and the content read on later launches.
+Brera caches local game and extension sources in browser storage. It still opens each file to check its size and modification time. Unchanged files can skip the second read during launch and the content read on later launches. If you need to stop, use **Cancel loading** so Brera can keep the files it has finished reading. Closing the tab may lose progress since the last cache update.
 
 If you replace files while preserving both size and modification time, use **Settings → Runtime → Local source cache → Clear** and start the game again. This clears cached sources for all local folders and leaves your saves and original files intact.
 

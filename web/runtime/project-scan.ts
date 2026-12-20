@@ -105,10 +105,15 @@ export async function scanProviderBundleSnapshot(
 ): Promise<ProjectScanResult> {
   const signal = options.signal;
   const progress = new ScanProgressReporter(options.onProgress, signal);
+  const local = provider.kind === "local" && options.localSources;
+  const onRead: ScanBatchOptions["onRead"] = local ? (open, data, cached) => {
+    if (!cached) progress.localReads++;
+    options.onLocalRead?.(open, data, cached);
+  } : options.onLocalRead;
   const batch = provider.createScanBatch?.({
     ...(options.localSources && { localSources: options.localSources }),
     ...(options.onProgress && { onEntry: () => progress.entries(1) }),
-    ...(options.onLocalRead && { onRead: options.onLocalRead }),
+    ...(onRead && { onRead }),
   });
   const reader = options.onProgress ? scanReader(batch ?? provider, progress, !!batch) : batch ?? provider;
   const observations = { reader, listings: new Map<string, ProviderEntry[]>(), files: new Map<string, Uint8Array>() };
@@ -174,7 +179,7 @@ export async function scanProviderBundleSnapshot(
     const entries = indexedProjectEntries(indexed, policy);
     const hasStandardRoots = entries.some(({ path }) => /^(?:erb|csv)\//i.test(normalizeScanPath(path)));
     collectPaths(entries, paths, budget, policy, cachedFiles, hasStandardRoots);
-    const output = await readSources(reader, paths, progress, budget, receipts, cachedFiles, signal, true);
+    const output = await readSources(reader, paths, progress, budget, receipts, cachedFiles, signal, "indexed");
     const bundle = finishBundle(output, policy);
     const receipt = combineReceipt(artifact, fileReceiptFromHashes(receipts));
     progress.stage("complete");
@@ -219,7 +224,7 @@ export async function scanProviderBundleSnapshot(
       paths.push(file.path);
     }
   }
-  const output = await readSources(reader, paths, progress, budget, receipts, cachedFiles, signal, false);
+  const output = await readSources(reader, paths, progress, budget, receipts, cachedFiles, signal, local ? "local" : "loose");
   const bundle = finishBundle(output, policy);
   const receipt = combineReceipt(provider.scanReceipt?.(), fileReceiptFromHashes(receipts));
   progress.stage("complete");
@@ -502,18 +507,18 @@ function readSources(
   receipts: Map<string, string>,
   cachedFiles: Map<string, CachedScanFile>,
   signal: AbortSignal | undefined,
-  indexed: boolean,
+  mode: "indexed" | "local" | "loose",
 ): Promise<Array<LoadedProjectFile | null>> {
   if (!paths.length) return Promise.resolve([]);
   progress.fileDiscovered(paths.length);
   progress.stage("read");
-  return mapProviderTasks(paths, SCAN_READ_CONCURRENCY, signal, async (path, readSignal) => {
+  const readFile = async (path: string, readSignal?: AbortSignal): Promise<LoadedProjectFile | null> => {
     const read = await readScannedFile(
       provider, path, readSignal, bytes => progress.transferBytes(bytes),
       cachedFiles.get(normalizeScanPath(path)),
     );
     const bytes = read.data;
-    if (!bytes && indexed) throw new Error(`Indexed project file is missing: ${path}`);
+    if (!bytes && mode === "indexed") throw new Error(`Indexed project file is missing: ${path}`);
     if (bytes) budget.bytes(path, bytes.byteLength);
     receipts.set(path, read.digest ?? (bytes ? await digestBytes(bytes) : "missing"));
     readSignal?.throwIfAborted();
@@ -523,7 +528,43 @@ function readSources(
     return file.kind === "data"
       ? { path: file.path, text: file.text }
       : { path: file.path, text: file.text, layer: 0 };
-  });
+  };
+  if (mode !== "local" || paths.length < 128) return mapProviderTasks(paths, SCAN_READ_CONCURRENCY, signal, readFile);
+  return readLocalSources(paths, signal, readFile, progress);
+}
+
+async function readLocalSources<T>(
+  paths: readonly string[],
+  signal: AbortSignal | undefined,
+  read: (path: string, signal?: AbortSignal) => Promise<T>,
+  progress: ScanProgressReporter,
+): Promise<T[]> {
+  const files: T[] = [];
+  const sample = async (count: number, concurrency: number) => {
+    const before = progress.localReads;
+    const start = performance.now();
+    const batch = paths.slice(files.length, files.length + count);
+    files.push(...await mapProviderTasks(batch, concurrency, signal, read));
+    if (progress.localReads - before < count * 0.75) return undefined;
+    return (performance.now() - start) / count;
+  };
+  let concurrency = SCAN_READ_CONCURRENCY;
+  // Skip cached prefixes and allow the reader to leave grouped I/O before measuring.
+  let warmup = await sample(concurrency, concurrency);
+  while (warmup === undefined && files.length + 128 <= paths.length) {
+    warmup = await sample(64, concurrency);
+  }
+  const baseline = warmup !== undefined && warmup >= 5 ? await sample(concurrency, concurrency) : undefined;
+  if (baseline !== undefined && baseline >= 20) {
+    // Reduce concurrency only when the completed file rate improves substantially.
+    const reduced = await sample(8, 4);
+    if (reduced !== undefined && reduced < baseline * 0.8) {
+      concurrency = 4;
+      const serial = await sample(3, 1);
+      if (serial !== undefined && serial < reduced * 0.8) concurrency = 1;
+    }
+  }
+  return files.concat(await mapProviderTasks(paths.slice(files.length), concurrency, signal, read));
 }
 
 async function readScannedFile(
@@ -717,6 +758,7 @@ function loadProjectFile(
 }
 
 export class ScanProgressReporter {
+  localReads = 0;
   readonly #onProgress: ((progress: ScanProgress) => void) | undefined;
   readonly #signal: AbortSignal | undefined;
   readonly #progress = {
