@@ -1,6 +1,22 @@
 use super::*;
 
 impl Vm {
+    fn translation_lookup<'a>(&'a self, table: &str, key: &str) -> Option<&'a str> {
+        let translations = &self.program.translations;
+        let table = if translations.param_names && table == "Palam" {
+            "Param"
+        } else {
+            table
+        };
+        let rows = translations.tables.get(table)?;
+        if let Some(indices) = self.metadata.translation_indices.get(table) {
+            let pos = indices.partition_point(|&index| rows[index].0.as_str() < key);
+            let row = &rows[*indices.get(pos)?];
+            return (row.0 == key).then_some(row.1.as_str());
+        }
+        rows.iter()
+            .find_map(|(original, value)| (original == key).then_some(value.as_str()))
+    }
     pub(super) fn translate_name(
         &mut self,
         table: &Value,
@@ -164,9 +180,7 @@ impl Vm {
         };
         let table = self.effective_translation_table(table);
         let Some(translated) = self
-            .program
-            .translations
-            .lookup_exact(table.name(), original)
+            .translation_lookup(table.name(), original)
             .map(str::to_owned)
         else {
             return Value::Text(text);
@@ -197,9 +211,7 @@ impl Vm {
         let mut exact_found = false;
         if exact
             && let Some(value) = self
-                .program
-                .translations
-                .lookup_exact("ALL", original_text)
+                .translation_lookup("ALL", original_text)
                 .map(str::to_owned)
         {
             self.set_translation_last_ret(&value);
@@ -230,10 +242,7 @@ impl Vm {
             return None;
         }
         for item in self.data.translation_memory.recent.iter().rev() {
-            if let Some(translated) = self
-                .program
-                .translations
-                .lookup_exact(item.table.name(), &item.original)
+            if let Some(translated) = self.translation_lookup(item.table.name(), &item.original)
                 && let Some(value) = utf16_replace(&units, &item.original, translated)
             {
                 return Some(value);
@@ -306,10 +315,7 @@ impl Vm {
         }
         for item in self.data.translation_memory.recent.iter().rev() {
             if original.contains(&item.original)
-                && let Some(translated) = self
-                    .program
-                    .translations
-                    .lookup_exact(item.table.name(), &item.original)
+                && let Some(translated) = self.translation_lookup(item.table.name(), &item.original)
             {
                 return Some(original.replace(&item.original, translated));
             }
@@ -329,9 +335,7 @@ impl Vm {
         if stripped.is_empty() {
             return None;
         }
-        self.program
-            .translations
-            .lookup_exact("ALL", &stripped)
+        self.translation_lookup("ALL", &stripped)
             .map(|translated| original.replace(&stripped, translated))
     }
 }

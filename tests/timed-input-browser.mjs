@@ -81,7 +81,7 @@ try {
       "/expiry/TEST.ERB": '@SYSTEM_TITLE\nTINPUT 200, 7, 0, ""\nPRINTL timeout-resumed\nFOR I, 0, 100000000\nNEXT\nINPUT\nRETURN\n',
       "/race/": '<a href="TEST.ERB">TEST.ERB</a>',
       "/race/TEST.ERB": '@SYSTEM_TITLE\nPRINTBUTTON "[1] timed", 1\nTINPUT 2000, 7, 1, "expired"\nINPUT\nRETURN\n',
-      "/game/TEST.ERB": '@SYSTEM_TITLE\nSETCOLOR 255,0,0\nPRINTL timed integer\nTINPUT 120000, 7, 1, "expired"\nPRINTSL DRAWLINESTR\nPRINTFORML manual={RESULT}\nTINPUT 700, 8, 1, "expired"\nPRINTFORML expired={RESULT}\nTINPUTS 120000, "fallback", 0, ""\nPRINTFORML string=[%RESULTS%]\nINPUT\nPRINTFORML done={RESULT}\nTINPUT 120000,1,1,""\nRETURN\n',
+      "/game/TEST.ERB": '@SYSTEM_TITLE\nSETCOLOR 255,0,0\nPRINTL timed integer\nLOCAL = MOVETEXTBOX(10,5,200)\nTINPUT 120000, 7, 1, "expired"\nPRINTSL DRAWLINESTR\nPRINTFORML manual={RESULT}\nTINPUT 700, 8, 1, "expired"\nPRINTFORML expired={RESULT}\nTINPUTS 120000, "fallback", 0, ""\nPRINTFORML string=[%RESULTS%]\nINPUT\nPRINTFORML done={RESULT}\nTINPUT 120000,1,1,""\nRETURN\n',
     };
     await route.fulfill({ status: bodies[path] === undefined ? 404 : 200, headers, body: bodies[path] ?? "" });
   });
@@ -119,9 +119,11 @@ try {
   await page.locator("#close-editor").click();
   await page.waitForTimeout(250);
   const beforeReject = Number((await countdown.innerText()).split(" ")[1]);
+  assert.equal(await page.locator("#command-input").evaluate(element => element.style.width), "200px");
   await page.locator("#command-input").fill("");
   await page.locator("#input-line").evaluate(form => form.requestSubmit());
   await page.waitForFunction(() => document.querySelector("#command-input")?.title.includes("decimal integer"));
+  assert.equal(await page.locator("#command-input").evaluate(element => element.style.width), "200px");
   const afterReject = Number((await countdown.innerText()).split(" ")[1]);
   assert.ok(afterReject <= beforeReject, "rejected input reset the countdown");
   await page.locator("#command-input").fill("  +004  ");

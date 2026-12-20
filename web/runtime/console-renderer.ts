@@ -14,6 +14,7 @@ import type { InputKind } from "./protocol-events.generated.js";
 const MAX_UNAVAILABLE_IMAGE_ENTRIES = 65_536;
 const MAX_UNAVAILABLE_IMAGE_BYTES = 8 * 1024 * 1024;
 const choiceIdentities = new WeakMap<HTMLButtonElement, object>();
+const choiceLabels = new WeakMap<object, string>();
 
 interface ConsoleRenderContext {
   readonly activeGeneration: string | null;
@@ -430,6 +431,7 @@ export class ConsoleRenderer {
     const elements: HTMLElement[] = [];
     const visibleIds = visible.map((line) => line.id);
     const shift = this.#visibleIds.length === 0 ? 0 : this.#visibleIds.indexOf(visibleIds[0] ?? -1);
+    const scrollAnchor = !atBottom && shift !== 0 ? captureScrollAnchor(this.#element) : null;
     const appendCompatible =
       !this.#orderInvalid &&
       shift >= 0 &&
@@ -522,6 +524,7 @@ export class ConsoleRenderer {
     if (choicesChanged) this.#updateChoiceTabs();
     this.#orderInvalid = false;
     if (atBottom) setScrollTop(this.#element, this.#element.scrollHeight);
+    else restoreScrollAnchor(this.#element, scrollAnchor);
     rememberScrollGeometry(this.#element);
     updateConsoleSelection(this.#element);
     updateConsoleDepths(this.#element);
@@ -543,6 +546,8 @@ export class ConsoleRenderer {
   ): void {
     const atBottom = this.#pinnedBeforeImageRefresh ?? isAtBottom(this.#element);
     this.#pinnedBeforeImageRefresh = undefined;
+    const scrollAnchor = !atBottom && (removed.length > 0 || this.#visibleIds.length + lines.length > rowLimit)
+      ? captureScrollAnchor(this.#element) : null;
     let depthChanged = false;
     let choicesChanged = false;
     if (removed.length) {
@@ -577,6 +582,7 @@ export class ConsoleRenderer {
     }
     if (choicesChanged) this.#updateChoiceTabs();
     if (atBottom) setScrollTop(this.#element, this.#element.scrollHeight);
+    else restoreScrollAnchor(this.#element, scrollAnchor);
     rememberScrollGeometry(this.#element);
     updateConsoleSelection(this.#element);
     if (depthChanged) updateConsoleDepths(this.#element);
@@ -611,11 +617,31 @@ export class ConsoleRenderer {
 
   #updateChoiceTabs(): void {
     const seen = new Set<object>();
+    const grouped = new Map<string, object>();
+    const labels = new Map<object, string>();
+    for (const id of this.#visibleIds) {
+      for (const button of this.#choiceRows.get(id) ?? []) {
+        let identity = choiceIdentities.get(button);
+        if (!identity) continue;
+        if (button.dataset.buttonGroup) {
+          const key = `${button.dataset.inputGeneration ?? ""}:${button.dataset.buttonGroup}`;
+          identity = grouped.get(key) ?? identity;
+          grouped.set(key, identity);
+          choiceIdentities.set(button, identity);
+        }
+        labels.set(identity, (labels.get(identity) ?? "") + (button.textContent ?? ""));
+      }
+    }
+    for (const [identity, label] of labels) {
+      if (label.length > (choiceLabels.get(identity)?.length ?? 0)) choiceLabels.set(identity, label);
+    }
     for (const id of this.#visibleIds) {
       for (const button of this.#choiceRows.get(id) ?? []) {
         const identity = choiceIdentities.get(button);
         if (!identity || button.disabled) continue;
         button.tabIndex = seen.has(identity) ? -1 : 0;
+        const label = choiceLabels.get(identity);
+        if (label) button.setAttribute("aria-label", label);
         seen.add(identity);
       }
     }
@@ -834,6 +860,7 @@ function renderLine(
                 .then((buttonImage) => {
                   if (!buttonImage || !imageMountCurrent(element, imageMount)) return;
                   hoverTarget.addEventListener("pointerenter", () => {
+                    if (hoverTarget instanceof HTMLButtonElement && hoverTarget.disabled) return;
                     mountImagePinned(
                       element,
                       imageSpec,
@@ -859,7 +886,7 @@ function renderLine(
                       pinImagesToBottom,
                     );
                   });
-                  if (hoverTarget.matches(":hover")) {
+                  if (hoverTarget.matches(":hover") && !(hoverTarget instanceof HTMLButtonElement && hoverTarget.disabled)) {
                     mountImagePinned(
                       element,
                       imageSpec,
@@ -911,6 +938,7 @@ function configureChoice(
   element.dataset.input = inputText(segment.input);
   element.dataset.inputType = segment.input.type;
   if (segment.inputGeneration !== undefined) element.dataset.inputGeneration = segment.inputGeneration;
+  if (segment.buttonGroup !== undefined) element.dataset.buttonGroup = String(segment.buttonGroup);
   const current = activeGeneration !== null && segment.inputGeneration === activeGeneration;
   if (choicePointable(segment, activeGeneration, inputKind)) element.dataset.pointable = "true";
   if (current && inputKind === "primitiveMouseKey") element.dataset.primitiveActive = "true";
@@ -1594,6 +1622,26 @@ const scrollGeometry = new WeakMap<HTMLElement, ScrollGeometry>();
 
 function setScrollTop(element: HTMLElement, value: number): void {
   element.scrollTop = value;
+}
+
+function captureScrollAnchor(element: HTMLElement): { row: Element; top: number } | null {
+  const top = element.getBoundingClientRect().top;
+  let low = 0;
+  let high = element.children.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (element.children[mid]!.getBoundingClientRect().bottom <= top) low = mid + 1;
+    else high = mid;
+  }
+  const row = element.children[low];
+  return row ? { row, top: row.getBoundingClientRect().top } : null;
+}
+
+function restoreScrollAnchor(element: HTMLElement, anchor: { row: Element; top: number } | null): void {
+  if (anchor && anchor.row.parentElement === element) {
+    const delta = anchor.row.getBoundingClientRect().top - anchor.top;
+    if (delta) setScrollTop(element, element.scrollTop + delta);
+  }
 }
 
 function isAtBottom(element: HTMLElement): boolean {

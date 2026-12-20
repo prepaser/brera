@@ -1276,9 +1276,14 @@ fn save_menu_checks_occupied_slots_after_page_navigation() {
         assert_eq!(headers.len(), 19);
         assert_eq!(headers[0].0, "save21.sav");
         restored.resume_input(page, Value::Int(25)).unwrap();
-        let (_, headers, output) = read_menu(&mut restored, Some(&document));
+        let (confirm, headers, output) = read_menu(&mut restored, Some(&document));
         assert!(headers.is_empty());
         assert!(output.contains("上書き"));
+        restored.resume_input(confirm, Value::Int(1)).unwrap();
+        let (page, _, _) = read_menu(&mut restored, Some(&document));
+        restored.resume_input(page, Value::Int(0)).unwrap();
+        let (_, headers, _) = read_menu(&mut restored, Some(&document));
+        assert_eq!(headers.len(), 20);
     }
 }
 

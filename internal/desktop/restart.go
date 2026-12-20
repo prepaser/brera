@@ -41,11 +41,12 @@ type RestartPackage struct {
 }
 
 type RestartContext struct {
-	Project     RestartSource   `json:"project"`
-	Extension   *RestartSource  `json:"extension"`
-	Extensions  []RestartSource `json:"extensions,omitempty"`
-	Restarted   bool            `json:"restarted"`
-	directories []directoryRegistryEntry
+	Project           RestartSource     `json:"project"`
+	Extension         *RestartSource    `json:"extension"`
+	Extensions        []RestartSource   `json:"extensions,omitempty"`
+	AutomaticPackages *[]RestartPackage `json:"automaticPackages,omitempty"`
+	Restarted         bool              `json:"restarted"`
+	directories       []directoryRegistryEntry
 }
 
 func ConsumeRestartContext() (*RestartContext, error) {
@@ -138,6 +139,13 @@ func decodeRestartContext(raw string) (*RestartContext, error) {
 }
 
 func (context RestartContext) validateExtensions() error {
+	if context.AutomaticPackages != nil {
+		for _, pkg := range *context.AutomaticPackages {
+			if pkg.Path == "" || pkg.ID == "" || pkg.Name == "" || hasControl(pkg.Path) || hasControl(pkg.ID) || hasControl(pkg.Name) {
+				return errors.New("invalid automatic extension package")
+			}
+		}
+	}
 	if context.Extension != nil && len(context.Extensions) > 0 {
 		return errors.New("restart context contains both extension forms")
 	}

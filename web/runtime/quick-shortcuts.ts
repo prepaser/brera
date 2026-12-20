@@ -73,7 +73,7 @@ export function createQuickShortcuts(options: {
       announce(`Already assigned to Quick ${action === "save" ? "load" : "save"}. Choose a different shortcut.`);
       return;
     }
-    bindings = candidate;
+    if (!equal(candidate.save, candidate.load)) bindings = candidate;
     edits.set(action, { revision: currentRevision, shortcut });
     render();
     const previous = changes;
@@ -87,14 +87,23 @@ export function createQuickShortcuts(options: {
       const conflict = shortcut === null ? latest[action] !== null : !equal(latest[action], shortcut);
       if (edits.get(action)?.revision === currentRevision) edits.delete(action);
       bindings = latest;
-      for (const [pendingAction, edit] of edits) bindings[pendingAction] = edit.shortcut;
+      for (const [pendingAction, edit] of edits) {
+        const candidate = { ...bindings, [pendingAction]: edit.shortcut };
+        if (!equal(candidate.save, candidate.load)) bindings = candidate;
+      }
       render();
       if (conflict && revision === currentRevision) {
         fields[action]?.setAttribute("aria-invalid", "true");
         announce(`Already assigned to Quick ${action === "save" ? "load" : "save"}. Choose a different shortcut.`);
       }
     }).catch(() => {
-      if (revision === currentRevision) announce("Shortcut changed for this session, but could not be saved.");
+      if (edits.get(action)?.revision === currentRevision) edits.delete(action);
+      render();
+      if (revision === currentRevision) {
+        announce(equal(bindings[action], shortcut)
+          ? "Shortcut changed for this session, but could not be saved."
+          : "Shortcut could not be saved. The previous shortcut remains active.");
+      }
     });
   };
   for (const action of ACTIONS) {

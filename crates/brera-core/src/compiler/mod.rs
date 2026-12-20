@@ -126,6 +126,7 @@ fn binding_options(config: &crate::ProjectConfig) -> crate::ExprBindingOptions {
         system_no_target: config.runtime_flag("SystemNoTarget"),
         compat_rand: config.runtime_flag("CompatiRAND"),
         translations_enabled: false,
+        escaped_utf16: false,
         expand_triple_symbols: !config.runtime_flag("SystemIgnoreTripleSymbol"),
     }
 }

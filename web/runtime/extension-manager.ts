@@ -8,6 +8,7 @@ import {
   type ExtensionSource,
 } from "./extension.js";
 import { extensionLibrary, installExtensionZip, removeInstalledExtension } from "./extension-library.js";
+import { compareUtf8 } from "./extension-patch.js";
 import { persistentProviderIdentity, type FileProvider } from "./provider.js";
 import { projectFingerprint } from "./replay.js";
 import { readExtensionPreferences, writeExtensionPreferences } from "./extension-preferences.js";
@@ -70,6 +71,7 @@ export async function manageExtensions(
   validate: (manifests: readonly ExtensionManifest[]) => void,
   initialError = "",
   focusId?: string,
+  context: readonly ExtensionSource[] = [],
 ): Promise<ManagedSelection | undefined> {
   signal.throwIfAborted();
   const dialog = document.querySelector<HTMLDialogElement>("#extension-manager")!;
@@ -98,7 +100,7 @@ export async function manageExtensions(
       for (const { packagePath, manifest } of draft.packages) {
         const saved = draft.overrides.get(packagePath);
         if (saved?.id !== undefined && saved.id !== manifest.id) draft.overrides.delete(packagePath);
-        if (installedLibrary(draft.source.root) && !draft.overrides.has(packagePath)) draft.overrides.set(packagePath, { enabled: false });
+        if ((draft.source.frozen || installedLibrary(draft.source.root)) && !draft.overrides.has(packagePath)) draft.overrides.set(packagePath, { enabled: false });
       }
       draft.error = "";
     } catch (reason) {
@@ -108,15 +110,19 @@ export async function manageExtensions(
     }
   };
   await Promise.all(drafts.map(discover));
+  const contextual = await discoverEnabledManifests(context, options);
   signal.throwIfAborted();
   const priorityOf = (draft: Draft, pkg: Package) => draft.overrides.get(pkg.packagePath)?.priority ?? pkg.manifest.priority;
   const enabled = (draft: Draft, pkg: Package) => draft.overrides.get(pkg.packagePath)?.enabled ?? pkg.manifest.enabled;
   const compare = (a: { draft: Draft; pkg: Package }, b: { draft: Draft; pkg: Package }) =>
     priorityOf(a.draft, a.pkg) - priorityOf(b.draft, b.pkg) || comparePackageNames(a.pkg, b.pkg);
   const refresh = () => {
-    const active = drafts.flatMap(draft => draft.packages.filter(pkg => enabled(draft, pkg)).map(pkg => ({ draft, pkg }))).sort(compare);
-    orderPreview.hidden = active.length < 2;
-    orderPreview.textContent = "Load order · " + active.map(({ pkg }) => pkg.manifest.id).join(" → ");
+    const active = drafts.flatMap(draft => draft.packages.filter(pkg => enabled(draft, pkg))
+      .map(pkg => ({ id: pkg.manifest.id, priority: priorityOf(draft, pkg) })));
+    const ordered = [...contextual, ...active]
+      .sort((a, b) => a.priority - b.priority || compareUtf8(a.id, b.id));
+    orderPreview.hidden = ordered.length < 2;
+    orderPreview.textContent = "Load order · " + ordered.map(({ id }) => id).join(" → ");
     apply.textContent = active.length ? `Use ${active.length} extension${active.length === 1 ? "" : "s"}` : "Use no extensions";
     apply.disabled = busy;
     reset.disabled = busy || !drafts.some(draft => draft.packages.length);
@@ -264,10 +270,10 @@ export async function manageExtensions(
             overrides.set(packagePath, { id: manifest.id, enabled: active, priority });
           }
         }
-        return { ...draft.source, overrides };
+        return { ...draft.source, overrides, frozen: false };
       });
       const sources = result.filter(source => !installedLibrary(source.root) || source.overrides.size);
-      const manifests = await discoverEnabledManifests(sources, options);
+      const manifests = await discoverEnabledManifests([...context, ...sources], options);
       options.signal.throwIfAborted();
       validateExtensionSet(manifests);
       validate(manifests);
@@ -276,7 +282,7 @@ export async function manageExtensions(
       options.signal.throwIfAborted();
       await writeExtensionPreferences(preferences, options.signal);
       options.signal.throwIfAborted();
-      selected = { sources, manifests };
+      selected = { sources, manifests: context.length ? manifests.filter(manifest => !("automatic" in manifest)) : manifests };
       dialog.close();
     });
   }, options);

@@ -621,6 +621,33 @@ fn index_atom_does_not_consume_following_operator() {
 }
 
 #[test]
+fn named_indices_resolve_before_colon_without_capturing_character_selector() {
+    let mut vars = Interner::default();
+    let mut strings = Interner::default();
+    let variable = vars.intern("CDFLAG");
+    let mut rows = NameMap::default();
+    rows.insert("Row".into(), 1);
+    rows.insert("TARGET".into(), 3);
+    let mut columns = NameMap::default();
+    columns.insert("Col".into(), 2);
+    let mut names = ResolvedIndexNames::default();
+    names.insert((variable, 1), rows);
+    names.insert((variable, 2), columns);
+    let target = ExprCompiler::compile_target_named(
+        "CDFLAG:TARGET:Row:Col",
+        &mut vars,
+        &mut strings,
+        None,
+        Some(&names),
+        Span::default(),
+    )
+    .expect("target");
+    assert!(matches!(target.indices[0].as_slice(), [ExprOp::Load(_)]));
+    assert_eq!(target.indices[1].as_slice(), [ExprOp::Int(1)]);
+    assert_eq!(target.indices[2].as_slice(), [ExprOp::Int(2)]);
+}
+
+#[test]
 fn compiles_parenthesized_variable_indices() {
     let mut vars = Interner::default();
     let mut strings = Interner::default();

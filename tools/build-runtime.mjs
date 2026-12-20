@@ -204,7 +204,9 @@ const runtimeWasmOptFlags = (environment = process.env) => {
 const runtimeBuildConfiguration = (options = {}) => {
   const environment = { ...(options.environment ?? process.env) };
   const releaseBuild = options.releaseBuild ?? isReleaseBuild(environment.BRERA_RELEASE);
-  const cargoTargetDir = runtimeCargoTarget(root, environment);
+  const cargoTargetDir = environment.CARGO_TARGET_DIR
+    ? join(runtimeCargoTarget(root, environment), "brera-worktrees", createHash("sha256").update(root).digest("hex").slice(0, 24))
+    : runtimeCargoTarget(root, environment);
   return {
     environment,
     releaseBuild,
@@ -216,6 +218,7 @@ const runtimeBuildConfiguration = (options = {}) => {
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const optimizationCacheInput = (releaseBytes, packageBytes, executableBytes, flags) => hash(Buffer.concat([
+  Buffer.from("brera-optimization-v2\0"),
   releaseBytes,
   Buffer.from("\0package\0"),
   packageBytes,
@@ -833,7 +836,9 @@ async function buildRuntime(options = {}) {
     if (cachedOutput && cache?.input === optimizationInput && cache?.output === hash(cachedOutput)) {
       await copyFile(join(buildDir, "brera_wasm.opt.wasm"), stagedOptimizedWasm);
     } else {
-      await exec(process.execPath, [wasmOptExecutable, ...wasmOptFlags, releaseWasm, "-o", stagedOptimizedWasm], { cwd: root, signal: options.signal });
+      const stagedReleaseWasm = join(staging, "release.wasm");
+      await writeFile(stagedReleaseWasm, releaseBytes);
+      await exec(process.execPath, [wasmOptExecutable, ...wasmOptFlags, stagedReleaseWasm, "-o", stagedOptimizedWasm], { cwd: root, signal: options.signal });
     }
     const optimized = await readFile(stagedOptimizedWasm);
     await writeFile(stagedOptimizationCache, `${JSON.stringify({ input: optimizationInput, output: hash(optimized) })}\n`);

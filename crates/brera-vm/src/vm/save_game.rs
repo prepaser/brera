@@ -281,6 +281,7 @@ impl Vm {
                 1 => {
                     if let Some(task) = &mut self.save_game {
                         task.stage = SaveGameStage::Render;
+                        task.selected = None;
                     }
                     self.advance_save_game()
                 }

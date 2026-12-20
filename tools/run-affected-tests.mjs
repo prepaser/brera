@@ -93,7 +93,7 @@ function select(files, value) {
     for (const test of inferred) tests.add(test);
     reasons.push({ file, suites: selected, tests: inferred });
   }
-  return { suites: suites.has("precommit") ? ["precommit"] : [...suites], reasons, tests: [...tests] };
+  return { suites: [...suites], reasons, tests: [...tests] };
 }
 
 function testsImporting(changed) {
@@ -154,7 +154,16 @@ function fastCommands() {
 }
 
 function commandsFor(selection, registry) {
-  if (selection.suites.includes("precommit")) return ["npm run test:precommit"];
+  if (selection.suites.includes("precommit")) {
+    const covered = new Set(expandCommands("npm run test:precommit"));
+    const extra = selection.suites.filter((suite) => suite !== "precommit")
+      .flatMap((suite) => registry.suites[suite].commands.flatMap((command) => expandCommands(command)));
+    extra.push(...(selection.tests ?? []));
+    const workspace = covered.has("cargo test --workspace");
+    const alreadyRuns = command => covered.has(command) ||
+      (workspace && /^cargo test -p brera-[\w-]+(?: --lib(?: \w+)?| --test \w+)?$/u.test(command));
+    return ["npm run test:precommit", ...new Set(extra.filter(command => !alreadyRuns(command)))];
+  }
   const commands = fastCommands();
   const testRequirements = new Map();
   for (const [name, suite] of Object.entries(registry.suites)) {

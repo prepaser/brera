@@ -2292,6 +2292,24 @@ try {
     globalThis.freshnessTest = { editor, runtime };
   });
   const freshnessFilter = freshnessPage.locator("#editor-var-filter");
+  await freshnessPage.locator('[data-tab="source"]').click();
+  await freshnessPage.evaluate(() => globalThis.freshnessTest.editor.refresh());
+  await freshnessPage.evaluate(() => {
+    const runtime = globalThis.freshnessTest.runtime;
+    const inspect = runtime.inspect.bind(runtime);
+    let release;
+    globalThis.freshnessGate = new Promise(resolve => { release = resolve; });
+    runtime.inspect = async (...args) => {
+      const result = await inspect(...args);
+      await globalThis.freshnessGate;
+      return result;
+    };
+    globalThis.releaseFreshness = () => { runtime.inspect = inspect; release(); };
+  });
+  await freshnessPage.locator('[data-tab="vars"]').click();
+  assert.equal(await freshnessPage.locator(".editor-var-row").count(), 0);
+  await freshnessPage.evaluate(() => globalThis.releaseFreshness());
+  await freshnessPage.waitForFunction(() => document.querySelector(".editor-var-row"));
   await freshnessFilter.fill("MYSCALAR LOCKVALUE CHARANUM");
   const freshnessRow = name => freshnessPage.locator(".editor-var-row").filter({ has: freshnessPage.locator(".editor-var-name", { hasText: new RegExp(`^${name}$`) }) }).locator("input");
   await freshnessRow("MYSCALAR").fill("30");

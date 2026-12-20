@@ -1,6 +1,7 @@
 import { ConsoleModel, type ConsoleSnapshot } from "./console-model.js";
 import { MAX_CONSOLE_OPEN_TEXT } from "./console-limits.js";
 import { Sha256, digestHex } from "./sha256.js";
+import type { QuickPrompt } from "./continuation.js";
 import type { MouseInputSubmission } from "./controller.js";
 import type { PrimitiveInput } from "./input-state.js";
 import type { RuntimeHostAdapter } from "./runtime-host-adapter.js";
@@ -56,7 +57,7 @@ export interface ReplayHostResponse {
 }
 
 export type ReplayInput = (
-  | { type: "value"; value: string; echo?: boolean; messageSkip?: boolean }
+  | { type: "value"; value: string; echo?: boolean; messageSkip?: boolean; clearDraft?: boolean }
   | { type: "mouse"; value: string; mouse: MouseInputSubmission }
   | { type: "primitive"; value: PrimitiveInput }
   | { type: "hotkey"; value: number }
@@ -78,6 +79,7 @@ export interface ReplayDocument {
   console: ConsoleSnapshot;
   steps: ReplayStep[];
   breakpoints: DebugBreakpoint[];
+  prompt?: QuickPrompt | undefined;
 }
 
 export interface ReplayDecodeLimits {
@@ -319,7 +321,7 @@ interface RecordingState {
   pending: PendingStep | null;
   chain: Promise<void>;
   readonly rolling: boolean;
-  readonly boundaries: { runtime: Uint8Array; console: ConsoleSnapshot; sharedMemoryNextHandle: number; bytes: number; consoleBytes: number }[];
+  readonly boundaries: { runtime: Uint8Array; console: ConsoleSnapshot; sharedMemoryNextHandle: number; prompt: QuickPrompt | undefined; bytes: number; consoleBytes: number }[];
   readonly stepBytes: number[];
   boundaryBytes: number;
   baseConsoleBytes: number;
@@ -544,6 +546,7 @@ export class ReplayRecorder {
     sharedMemoryNextHandle = 1,
     resourceOverlay?: ResourceMemoryOverlay,
     refreshResources?: RefreshReplayResources,
+    prompt?: QuickPrompt,
   ): void {
     const document: ReplayDocument = {
       kind: "brera-replay",
@@ -553,6 +556,7 @@ export class ReplayRecorder {
       startedAt: new Date().toISOString(),
       runtime: runtime.slice(),
       sharedMemoryNextHandle: requireReplaySharedMemoryHandle(sharedMemoryNextHandle),
+      ...(prompt ? { prompt: structuredClone(prompt) } : {}),
       console: structuredClone(console),
       steps: [],
       breakpoints: breakpoints.map((breakpoint) => ({ ...breakpoint })),
@@ -628,6 +632,7 @@ export class ReplayRecorder {
     consoleState?: unknown,
     sharedMemoryNextHandle = 1,
     digests: ReplayBoundaryDigests = {},
+    prompt?: QuickPrompt,
   ): boolean {
     const recording = this.#recording;
     if (!recording || recording.sealed || recording.pending || recording.rebasePending !== null) return false;
@@ -656,7 +661,7 @@ export class ReplayRecorder {
         outcome: { type: "needInput", generation: nextGeneration, kind },
       };
       if (!this.owns(recording) || recording.failure) return;
-      await this.appendStep(recording, step, runtimeBytes, consoleSnapshot, sharedMemoryNextHandle);
+      await this.appendStep(recording, step, runtimeBytes, consoleSnapshot, sharedMemoryNextHandle, prompt);
     });
     recording.chain = abortableHostWait(work, recording.abort.signal).catch((error) => {
       recording.failure = replayRecordingError(error);
@@ -692,7 +697,7 @@ export class ReplayRecorder {
     const recording = this.#recording;
     const pending = recording?.pending;
     if (!recording || !pending || recording.sealed) return;
-    if (isNondeterministicHost(request.kind)) {
+    if (isNondeterministicHost(request.kind) || request.kind === "textBox" && request.command === "get") {
       const entry: ReplayHostResponse = { kind: request.kind, response };
       if (this.reservePending(recording, pending, entry) === null) return;
       pending.hostResponses.push(structuredClone(entry));
@@ -758,6 +763,7 @@ export class ReplayRecorder {
     consoleState?: ReplayBoundaryValue<unknown>,
     sharedMemoryNextHandle = 1,
     digests: ReplayBoundaryDigests = {},
+    prompt?: QuickPrompt,
   ): void {
     const recording = this.#recording;
     const pending = recording?.pending;
@@ -777,7 +783,7 @@ export class ReplayRecorder {
         const runtimeBytes = await boundary;
         const resources = check && await check;
         if (!this.owns(recording) || recording.failure) return;
-        this.replaceBase(recording, runtimeBytes, consoleSnapshot, sharedMemoryNextHandle, resources);
+        this.replaceBase(recording, runtimeBytes, consoleSnapshot, sharedMemoryNextHandle, resources, prompt);
       });
       recording.chain = abortableHostWait(work, recording.abort.signal).catch((error) => {
         recording.failure = replayRecordingError(error);
@@ -807,12 +813,12 @@ export class ReplayRecorder {
       const resources = check && await check;
       if (!this.owns(recording) || recording.failure) return;
       if (resources && resources.fingerprint !== recording.document.fingerprint) {
-        this.replaceBase(recording, runtimeBytes, consoleSnapshot, sharedMemoryNextHandle, resources);
+        this.replaceBase(recording, runtimeBytes, consoleSnapshot, sharedMemoryNextHandle, resources, prompt);
         return;
       }
       const step = await buildReplayStep(pending, { type: "needInput", generation: String(generation), kind }, runtimeBytes, consoleStateValue, sharedMemoryNextHandle, digests);
       if (!this.owns(recording) || recording.failure) return;
-      await this.appendStep(recording, step, runtimeBytes, consoleSnapshot, sharedMemoryNextHandle);
+      await this.appendStep(recording, step, runtimeBytes, consoleSnapshot, sharedMemoryNextHandle, prompt);
     });
     recording.chain = abortableHostWait(work, recording.abort.signal).catch((error) => {
       recording.failure = replayRecordingError(error);
@@ -831,6 +837,7 @@ export class ReplayRecorder {
     consoleState?: ReplayBoundaryValue<unknown>,
     sharedMemoryNextHandle = 1,
     digests: ReplayBoundaryDigests = {},
+    prompt?: QuickPrompt,
   ): void {
     const recording = this.#recording;
     const pending = recording?.pending;
@@ -858,7 +865,7 @@ export class ReplayRecorder {
       if (this.#recording !== recording || recording.failure) return;
       const step = await buildReplayStep(pending, replayOutcome(event), runtimeBytes, consoleStateValue, sharedMemoryNextHandle, digests);
       if (this.#recording !== recording || recording.failure) return;
-      await this.appendStep(recording, step, runtimeBytes, consoleSnapshot, sharedMemoryNextHandle);
+      await this.appendStep(recording, step, runtimeBytes, consoleSnapshot, sharedMemoryNextHandle, prompt);
     });
     recording.chain = abortableHostWait(work, recording.abort.signal).catch((error) => {
       recording.failure = replayRecordingError(error);
@@ -966,17 +973,21 @@ export class ReplayRecorder {
     console: ConsoleSnapshot,
     sharedMemoryNextHandle: number,
     resources?: ReplayResourceBase | null,
+    prompt?: QuickPrompt,
   ): void {
     const next = {
       ...recording.document,
       fingerprint: resources?.fingerprint ?? recording.document.fingerprint,
       runtime: runtime.slice(),
       console,
+      ...(prompt ? { prompt: structuredClone(prompt) } : {}),
       sharedMemoryNextHandle: requireReplaySharedMemoryHandle(sharedMemoryNextHandle),
       steps: [],
     };
+    if (!prompt) delete next.prompt;
     const baseConsoleBytes = encodePacket(next.console).byteLength;
     const bytes = replayDocumentByteLength(next, baseConsoleBytes);
+    if (!prompt) delete recording.document.prompt;
     Object.assign(recording.document, next);
     if (resources) recording.resourceMask = snapshotResourceMask(resources.overlay);
     recording.boundaries.length = 0;
@@ -986,7 +997,7 @@ export class ReplayRecorder {
     recording.rollingBytes = bytes;
   }
 
-  private async appendStep(recording: RecordingState, step: ReplayStep, runtime: Uint8Array, console: ConsoleSnapshot, sharedMemoryNextHandle: number): Promise<void> {
+  private async appendStep(recording: RecordingState, step: ReplayStep, runtime: Uint8Array, console: ConsoleSnapshot, sharedMemoryNextHandle: number, prompt?: QuickPrompt): Promise<void> {
     if (!recording.rolling) {
       const count = recording.document.steps.length;
       let bytes = recording.rollingBytes + packetArrayHeaderBytes(count + 1) - packetArrayHeaderBytes(count);
@@ -1005,7 +1016,7 @@ export class ReplayRecorder {
       recording.rollingBytes = bytes;
     }
     recording.document.steps.push(step);
-    this.pushBoundary(recording, runtime, console, sharedMemoryNextHandle);
+    this.pushBoundary(recording, runtime, console, sharedMemoryNextHandle, prompt);
   }
 
   private reservePending(recording: RecordingState, pending: PendingStep, value: unknown): number | null {
@@ -1049,10 +1060,13 @@ export class ReplayRecorder {
       const count = recording.document.steps.length;
       recording.rollingBytes += packetBinaryBytes(next.runtime.byteLength) - packetBinaryBytes(recording.document.runtime.byteLength)
         + next.consoleBytes - recording.baseConsoleBytes
+        + replayPromptBytes(next.prompt) - replayPromptBytes(recording.document.prompt)
         + encodePacket(next.sharedMemoryNextHandle).byteLength - encodePacket(recording.document.sharedMemoryNextHandle).byteLength
         - next.bytes - stepBytes + packetArrayHeaderBytes(count - 1) - packetArrayHeaderBytes(count);
       recording.boundaryBytes -= next.bytes;
       recording.document.steps.shift();
+      if (next.prompt) recording.document.prompt = next.prompt;
+      else delete recording.document.prompt;
       recording.document.runtime = next.runtime;
       recording.document.console = next.console;
       recording.baseConsoleBytes = next.consoleBytes;
@@ -1065,6 +1079,7 @@ export class ReplayRecorder {
     runtime: Uint8Array,
     console: ConsoleSnapshot,
     sharedMemoryNextHandle: number,
+    prompt?: QuickPrompt,
   ): void {
     if (!recording.rolling) return;
     const consoleBytes = encodePacket(console).byteLength;
@@ -1072,7 +1087,8 @@ export class ReplayRecorder {
       runtime: runtime.slice(),
       console,
       sharedMemoryNextHandle: requireReplaySharedMemoryHandle(sharedMemoryNextHandle),
-      bytes: runtime.byteLength + consoleBytes + 8,
+      prompt: prompt && structuredClone(prompt),
+      bytes: runtime.byteLength + consoleBytes + 8 + (prompt ? encodePacket(prompt).byteLength : 0),
       consoleBytes,
     };
     const step = recording.document.steps.at(-1);
@@ -1085,6 +1101,10 @@ export class ReplayRecorder {
     recording.rollingBytes += stepBytes + packetArrayHeaderBytes(count) - packetArrayHeaderBytes(count - 1) + boundary.bytes;
     this.trimBoundaries(recording, 0);
   }
+}
+
+function replayPromptBytes(prompt?: QuickPrompt): number {
+  return prompt ? encodePacket({ prompt }).byteLength - encodePacket({}).byteLength : 0;
 }
 
 function packetArrayHeaderBytes(length: number): number {
@@ -1236,6 +1256,7 @@ export async function decodeReplay(
     typeof value.startedAt !== "string" ||
     !(value.runtime instanceof Uint8Array) ||
     !isReplaySharedMemoryHandle(value.sharedMemoryNextHandle) ||
+    (value.prompt !== undefined && (!isRecord(value.prompt) || typeof value.prompt.value !== "string" || !(value.prompt.position === null || Array.isArray(value.prompt.position) && value.prompt.position.length === 3 && value.prompt.position.every(Number.isSafeInteger)))) ||
     !value.console ||
     typeof value.console !== "object" ||
     !("version" in value.console) ||
@@ -1354,6 +1375,7 @@ function isReplayInput(value: unknown): value is ReplayInput {
       return (
         typeof value.value === "string" &&
         (value.echo === undefined || typeof value.echo === "boolean") &&
+        (value.clearDraft === undefined || typeof value.clearDraft === "boolean") &&
         (value.messageSkip === undefined || typeof value.messageSkip === "boolean")
       );
     case "hotkey":
@@ -1403,7 +1425,7 @@ function isReplayHostResponse(value: unknown): value is ReplayHostResponse {
   if (!isRecord(value) || typeof value.kind !== "string" || !isRecord(value.response)) {
     return false;
   }
-  if (!isNondeterministicHost(value.kind as HostRequest["kind"])) return false;
+  if (value.kind !== "textBox" && !isNondeterministicHost(value.kind as HostRequest["kind"])) return false;
   const response = value.response;
   if (response.type === "error") return typeof response.message === "string";
   switch (value.kind) {
@@ -1415,6 +1437,7 @@ function isReplayHostResponse(value: unknown): value is ReplayHostResponse {
         isI64(response.milliseconds)
       );
     case "lineString":
+    case "textBox":
     case "hoveredButton":
     case "asyncError":
       return response.type === "text" && typeof response.value === "string";

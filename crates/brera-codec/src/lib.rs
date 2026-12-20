@@ -892,11 +892,12 @@ pub mod game {
         }
         let user_character_variables =
             esav::user_character_variable_set(file_type, &document.user_character_variables)?;
-        if document
-            .variables
-            .iter()
-            .any(|entry| user_character_variables.contains(&entry.key))
-        {
+        if document.variables.iter().any(|entry| {
+            !matches!(
+                entry.value,
+                SavePayload::Map(_) | SavePayload::Xml(_) | SavePayload::DataTable { .. }
+            ) && user_character_variables.contains(&entry.key)
+        }) {
             return Err(CodecError::Invalid(
                 "ESAV character variable classification conflicts with ordinary variables".into(),
             ));

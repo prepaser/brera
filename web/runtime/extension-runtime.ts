@@ -194,7 +194,7 @@ export async function sourceWorkspace(
     rawOnlyIndexes,
     targets,
     createRawReader(sources, memory, signal) {
-      const retainedSources = buildExtensions.length === 0 && sources.every((source, i) => source.text === memory[i]?.text);
+      const retainedSources = sources.length === memory.length && sources.every((source, i) => source.text === memory[i]?.text);
       return createEditorSourceReader(sources, signal, { retainedSources });
     },
     build(candidateRaw, report?: ExtensionReport) {

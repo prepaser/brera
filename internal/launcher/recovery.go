@@ -772,6 +772,9 @@ func (s *Server) cleanupLeaseBatch() bool {
 		}
 		_, leaseBackup := leaseBackupTarget(childRel)
 		needsMutationLock := isOwnedDeleteQuarantineName(name) || isDeleteLeaseName(name) || leaseBackup || isBackupMarkerName(name) || isLeaseArtifactName(name)
+		if !needsMutationLock && (artifactScan || !entry.info.IsDir()) {
+			continue
+		}
 		var release func()
 		if needsMutationLock {
 			ctx, cancel := context.WithTimeout(context.Background(), cleanupBatchBudget)
@@ -1036,6 +1039,20 @@ func (s *Server) hasAmbiguousTrackedBackup(ctx context.Context, marker, destinat
 
 var errBackupVerification = errors.New("backup recovery verification unavailable")
 
+func (s *Server) recoverReadBackups(ctx context.Context, rel string, directory bool) error {
+	release, err := lockMutation(ctx, s.root)
+	if err != nil {
+		return err
+	}
+	defer release()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if directory {
+		return s.recoverDirectoryBackups(ctx, rel)
+	}
+	return s.recoverPendingBackups(ctx, rel)
+}
+
 func (s *Server) recoverPendingBackups(ctx context.Context, rel string) error {
 	current := ""
 	for _, part := range strings.Split(rel, "/") {
@@ -1054,12 +1071,13 @@ func (s *Server) recoverPendingBackups(ctx context.Context, rel string) error {
 		if !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
-		recovered, err := s.recoverMissingBackup(ctx, current)
-		if err != nil {
+		if err := s.recoverDirectoryBackups(ctx, path.Dir(current)); err != nil {
 			return err
 		}
-		if !recovered {
+		if _, err = s.root.Lstat(current); errors.Is(err, fs.ErrNotExist) {
 			return nil
+		} else if err != nil {
+			return err
 		}
 	}
 	return nil
@@ -1111,7 +1129,7 @@ func (s *Server) walkTrackedBackups(ctx context.Context, parent string, visit fu
 	}
 }
 
-func (s *Server) recoverMissingBackup(ctx context.Context, destination string) (bool, error) {
+func (s *Server) recoverDirectoryBackups(ctx context.Context, parent string) error {
 	ctx, cancel := context.WithTimeout(ctx, privateAliasScanTimeout)
 	defer cancel()
 	type pendingBackup struct {
@@ -1119,7 +1137,7 @@ func (s *Server) recoverMissingBackup(ctx context.Context, destination string) (
 	}
 	var pending []pendingBackup
 	seen := make(map[string]struct{})
-	err := s.walkTrackedBackups(ctx, path.Dir(destination), func(marker, backup string, info fs.FileInfo) (bool, error) {
+	err := s.walkTrackedBackups(ctx, parent, func(marker, backup string, info fs.FileInfo) (bool, error) {
 		_, savedDestination, _, err := s.backupMarkerDestination(marker)
 		if err != nil {
 			return false, errors.Join(errBackupVerification, err)
@@ -1149,30 +1167,26 @@ func (s *Server) recoverMissingBackup(ctx context.Context, destination string) (
 		return false, nil
 	})
 	if err != nil {
-		return false, err
+		return err
 	}
 	for _, entry := range pending {
 		if err := s.validateMutationPath(entry.destination); err != nil {
-			return false, errors.Join(errBackupVerification, err)
+			return errors.Join(errBackupVerification, err)
 		}
 		if err := renameNoReplace(s.root, entry.backup, entry.destination); err != nil {
-			return false, errors.Join(errBackupVerification, err)
+			return errors.Join(errBackupVerification, err)
 		}
 		if err := s.syncParent(entry.destination); err != nil {
-			return false, err
+			return err
 		}
 		if err := s.root.Remove(entry.marker); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return false, err
+			return err
 		}
 		if err := s.syncParent(entry.marker); err != nil {
-			return false, err
+			return err
 		}
 	}
-	_, err = s.root.Lstat(destination)
-	if errors.Is(err, fs.ErrNotExist) {
-		return false, nil
-	}
-	return err == nil, err
+	return nil
 }
 
 func (s *Server) settleTrackedBackupBeforeRemoval(ctx context.Context, rel string) error {

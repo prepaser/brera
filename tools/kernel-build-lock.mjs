@@ -178,7 +178,7 @@ const acquireKernelBuildLock = async (path, options = {}) => {
   const tempDir = process.env.BRERA_BUILD_LOCK_GOTMPDIR ?? join(root, "build/.tmp/go");
   await mkdir(cacheDir, { recursive: true });
   await mkdir(tempDir, { recursive: true });
-  await mkdir(dirname(path), { recursive: true });
+  await mkdir(dirname(path), { recursive: true, mode: 0o700 });
   if (options.signal?.aborted) throw new Error(`build lock acquisition cancelled: ${String(options.signal.reason ?? "abort")}`);
   const env = { ...process.env, GOCACHE: process.env.GOCACHE ?? cacheDir, GOTMPDIR: process.env.GOTMPDIR ?? tempDir, GOWORK: "off" };
   const child = spawn(command, args, { cwd: root, env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true, detached: process.platform !== "win32" });
@@ -306,7 +306,7 @@ const runKernelBuildCommand = async (path, command, args = [], options = {}) => 
   const tempDir = process.env.BRERA_BUILD_LOCK_GOTMPDIR ?? join(root, "build/.tmp/go");
   await mkdir(cacheDir, { recursive: true });
   await mkdir(tempDir, { recursive: true });
-  await mkdir(dirname(path), { recursive: true });
+  await mkdir(dirname(path), { recursive: true, mode: 0o700 });
   if (signal?.aborted) throw new Error(`supervised build cancelled: ${String(signal.reason ?? "abort")}`);
   const child = spawn(helper ?? go, helper ? ownerArgs : ["run", "./tools/build-lock", ...ownerArgs], {
     cwd: root,

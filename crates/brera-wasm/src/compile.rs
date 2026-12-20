@@ -47,7 +47,12 @@ fn load_program_inner(
             return Ok((program, None, true));
         }
     }
-    let program = compile_with_progress(bundle).map_err(LoadProgramError::Compile)?;
+    let program = compile_with_progress(bundle).map_err(|mut failure| {
+        failure
+            .diagnostics
+            .splice(0..0, project_diagnostics.iter().cloned());
+        LoadProgramError::Compile(failure)
+    })?;
     let (program, artifact) =
         finish_program(program, project_diagnostics, cache_identity, emit_artifact)?;
     Ok((program, artifact, false))
@@ -89,7 +94,8 @@ pub(crate) fn prepare_streamed_session(
     }
     let (bundle, project_diagnostics) =
         prepare_project_with_warnings(bundle, data_files).map_err(LoadProgramError::Project)?;
-    let session = StreamedCompileSession::new(bundle, sources).map_err(|diagnostics| {
+    let session = StreamedCompileSession::new(bundle, sources).map_err(|mut diagnostics| {
+        diagnostics.splice(0..0, project_diagnostics.iter().cloned());
         LoadProgramError::Compile(CompileFailure {
             diagnostics,
             source_order: Vec::new(),
@@ -105,7 +111,8 @@ pub(crate) fn finish_streamed_session(
     emit_artifact: bool,
 ) -> Result<(Program, Option<Vec<u8>>), LoadProgramError> {
     let source_order = session.source_order();
-    let program = session.run().map_err(|diagnostics| {
+    let program = session.run().map_err(|mut diagnostics| {
+        diagnostics.splice(0..0, project_diagnostics.iter().cloned());
         LoadProgramError::Compile(CompileFailure {
             diagnostics,
             source_order,

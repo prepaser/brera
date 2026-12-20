@@ -35,7 +35,7 @@ import {
 } from "./provider-http.js";
 import { openIdbDatabase, runIdbTransaction } from "./idb.js";
 import { mapProviderTasks, sourceReceiptEntries } from "./provider-revision.js";
-import { RUNTIME_CONFIG_LAYERS } from "./runtime-config.generated.js";
+import { isProjectFile } from "./provider-project.js";
 import { MAX_PROJECT_DIRECTORIES, isProjectExtensionPath, runtimeConfigPaths, scanIncludesFile, scanPolicyFromFiles } from "./project-scan-policy.js";
 import {
   MAX_RESOURCE_DIRECTORIES,
@@ -422,6 +422,8 @@ async function walkProviderDirectories(
   }
 }
 
+const inventoryConfigCache = new WeakMap<FileProvider, Map<string, { digest: string; data: Uint8Array }>>();
+
 export async function providerInventoryRevision(
   provider: FileProvider,
   paths: readonly string[],
@@ -452,14 +454,22 @@ export async function providerInventoryRevision(
   }
   const configPaths = runtimeConfigPaths(configEntries.filter((entry) => !entry.directory && !entry.invalidUtf8 && !entry.literalBackslash).map((entry) => entry.path));
   const configFiles: { path: string; data: Uint8Array }[] = [];
+  const previousConfig = inventoryConfigCache.get(provider);
+  const validated = sourceReceipt?.kind === "files" ? new Map(sourceReceipt.files.map(({ path, digest }) => [path, digest])) : new Map<string, string>();
+  const nextConfig = new Map<string, { digest: string; data: Uint8Array }>();
   if (provider.readFile) for (const path of configPaths) {
-    const data = await abortableHostWait(provider.readFile(path, options.signal, options.onProgress), options.signal);
+    const cached = previousConfig?.get(path);
+    const data = cached && validated.get(path) === cached.digest
+      ? cached.data
+      : await abortableHostWait(provider.readFile(path, options.signal, options.onProgress), options.signal);
     options.signal?.throwIfAborted();
     if (data) {
       configFiles.push({ path, data });
+      nextConfig.set(path, { digest: cached?.data === data ? cached.digest : await digestBytes(data), data });
       observations?.files.set(path, data);
     }
   }
+  inventoryConfigCache.set(provider, nextConfig);
   const policy = scanPolicyFromFiles(configFiles);
   const inventoryProvider = {
     list: async (path: string, signal?: AbortSignal, onProgress?: ProviderProgressObserver) => {
@@ -848,11 +858,7 @@ export function hasSkippedResourceSegment(path: string): boolean {
 export function isInventoryFile(path: string, knownFiles: ReadonlySet<string>): boolean {
   if (hasSkippedInventorySegment(path)) return false;
   if (knownFiles.has(foldPath(path))) return true;
-  const name = path.split("/").at(-1)?.toLowerCase() ?? "";
-  if (RUNTIME_CONFIG_LAYERS.some((layer) => layer.filename === name || layer.fallbackFilename === name)) {
-    return true;
-  }
-  return ["erb", "erh", "csv", "als", "erd"].includes(name.split(".").at(-1) ?? "");
+  return isProjectFile(path);
 }
 
 export function hasSkippedInventorySegment(path: string): boolean {

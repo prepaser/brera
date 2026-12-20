@@ -3,6 +3,38 @@ use crate::vm::VariableIds;
 use std::sync::Arc;
 
 #[test]
+fn dynamic_form_preserves_utf16_without_aliasing_identifiers() {
+    let mut runtime = vm(r#"@SYSTEM_TITLE
+PRINTVL STRFORM(UNICODE(55296)) == UNICODE(55296)
+PRINTVL STRFORM(UNICODE(55297)) == UNICODE(55297)
+PRINTVL STRFORM(UNICODE(65533)) == UNICODE(65533)
+PRINTVL STRFORM("%\"" + UNICODE(55296) + "\"%") == UNICODE(55296)
+RETURN
+"#);
+    assert_eq!(
+        runtime.run(1000),
+        VmEvent::OutputBatch {
+            ops: text_lines(&["1", "1", "1", "1"])
+        }
+    );
+    for (command, expected) in [
+        (
+            r#"PRINTSL STRFORM("{" + UNICODE(55296) + "}")"#,
+            "E_STRFORM_SYNTAX",
+        ),
+        ("RETURNFORM %UNICODE(55296)%", "E_RETURNFORM_SYNTAX"),
+    ] {
+        let mut runtime = vm(&format!(
+            "#DIM �\n@SYSTEM_TITLE\n� = 7\n{command}\nRETURN\n"
+        ));
+        let VmEvent::Fault { fault } = runtime.run(1000) else {
+            panic!("invalid identifier accepted in {command}");
+        };
+        assert_eq!(fault.code, expected);
+    }
+}
+
+#[test]
 fn dynamic_expression_form_respects_ignored_triple_symbols() {
     let mut runtime = vm_with_runtime_flags(
         "@SYSTEM_TITLE\nPRINTSL @\"***\"\nRETURN\n",

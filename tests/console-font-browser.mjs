@@ -74,6 +74,7 @@ async function metrics(page) {
 }
 
 async function storedFont(page) {
+  await page.evaluate(() => navigator.locks.request("brera-settings:console-font", () => {}));
   return page.evaluate(async () => new Promise((resolve, reject) => {
     const request = indexedDB.open("brera-settings");
     request.onerror = () => reject(request.error);
@@ -98,7 +99,8 @@ async function storedFont(page) {
 }
 
 try {
-  const page = await browser.newPage();
+  const context = await browser.newContext();
+  const page = await context.newPage();
   await page.goto(new URL("../brera.html", import.meta.url).href);
   await openSettings(page);
   await checkRendering(page);
@@ -174,7 +176,6 @@ try {
     "system font name injected a CSS declaration",
   );
 
-  await new Promise((resolve) => setTimeout(resolve, 100));
   assert.deepEqual(await storedFont(page), {
     force: false,
     mode: "system",
@@ -205,7 +206,6 @@ try {
   const fileMetrics = await metrics(page);
   assert.deepEqual(fileMetrics, defaultMetrics, "uploaded font changed console geometry");
   await checkRendering(page);
-  await new Promise((resolve) => setTimeout(resolve, 100));
   assert.deepEqual(await storedFont(page), {
     force: false,
     mode: "file",
@@ -228,6 +228,25 @@ try {
   await waitForFont(page, "builtin", "Brera Era Mono");
   assert.equal(await page.evaluate(() => [...document.fonts].some(font => font.family === "Brera User Font")), false);
   assert.equal(await page.locator("#clear-console-font-file").isVisible(), true);
+  assert.equal((await storedFont(page)).mode, "builtin");
+  const other = await context.newPage();
+  await other.goto(new URL("../brera.html", import.meta.url).href);
+  await openSettings(other);
+  await waitForFont(other, "builtin", "Brera Era Mono");
+  await page.locator("#clear-console-font-file").click();
+  await page.waitForFunction(() => document.querySelector("#clear-console-font-file")?.hasAttribute("hidden"));
+  await other.locator("#setting-console-font-force").check();
+  const merged = await storedFont(other);
+  assert.equal(merged.fileName, null, "another tab restored the cleared font");
+  assert.equal(merged.force, true);
+  await other.close();
+
+  await page.locator("#setting-console-font-file").setInputFiles({
+    name: "brera-era-mono.woff2",
+    mimeType: "font/woff2",
+    buffer: fontBuffer,
+  });
+  await waitForFont(page, "file", "Brera User Font");
   await page.locator("#setting-console-font").selectOption("file");
   await waitForFont(page, "file", "Brera User Font");
   await checkRendering(page);
@@ -296,7 +315,11 @@ try {
     globalThis.breraDesktopBeginSettingsWriter = async () => 1;
     globalThis.breraDesktopReadSettings = key => globalThis.pendingFontRead(key);
     globalThis.breraDesktopWriteSettings = (key, value) => globalThis.captureFontWrite(key, value);
-    globalThis.breraDesktopCompareSettings = (key, expected, value) => globalThis.compareFontWrite(key, expected, value);
+    globalThis.breraDesktopCompareSettings = async (key, expected, value) => {
+      const saved = await globalThis.compareFontWrite(key, expected, value);
+      if (saved && key === "console-font") globalThis.fontSaved = true;
+      return saved;
+    };
   });
   await retryPage.goto(new URL("../brera.html", import.meta.url).href);
   await retryPage.locator("#open-settings").click();
@@ -314,9 +337,7 @@ try {
     },
   }));
   await retryPage.waitForFunction(() => document.querySelector("#setting-console-font")?.value === "builtin");
-  for (let attempt = 0; !nativeWrites.some(([key]) => key === "console-font") && attempt < 100; attempt += 1) {
-    await new Promise(resolve => setTimeout(resolve, 10));
-  }
+  await retryPage.waitForFunction(() => globalThis.fontSaved);
   const savedFont = JSON.parse(nativeWrites.find(([key]) => key === "console-font")?.[1] ?? "null");
   assert.equal(savedFont.mode, "builtin");
   assert.equal(savedFont.file?.name, "saved.woff2", "pending restore must preserve the saved font file");

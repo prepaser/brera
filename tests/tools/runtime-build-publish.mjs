@@ -140,8 +140,8 @@ try {
   assert.throws(() => runtimeWasmOptFlags({ BRERA_WASM_OPT_LEVEL: "-O1" }), /BRERA_WASM_OPT_LEVEL/);
   const debugConfiguration = runtimeBuildConfiguration({ environment: { BRERA_RELEASE: "0", BRERA_WASM_OPT_LEVEL: "-O2", CARGO_TARGET_DIR: "custom-target" } });
   assert.equal(debugConfiguration.releaseBuild, false);
-  assert.equal(debugConfiguration.cargoTargetDir, resolve(root, "custom-target"));
-  assert.equal(debugConfiguration.releaseWasm, join(root, "custom-target/wasm32-unknown-unknown/release/brera_wasm.wasm"));
+  assert.match(debugConfiguration.cargoTargetDir, /custom-target[/\\]brera-worktrees[/\\][0-9a-f]{24}$/u);
+  assert.equal(debugConfiguration.releaseWasm, join(debugConfiguration.cargoTargetDir, "wasm32-unknown-unknown/release/brera_wasm.wasm"));
   assert.deepEqual(debugConfiguration.wasmOptFlags, ["--enable-bulk-memory", "--enable-nontrapping-float-to-int", "-O2"]);
   const releaseConfiguration = runtimeBuildConfiguration({ environment: { BRERA_RELEASE: "1", CARGO_TARGET_DIR: "release-target" } });
   assert.equal(releaseConfiguration.releaseBuild, true);

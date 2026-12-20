@@ -4,6 +4,7 @@ declare global {
     project: BreraRestartSource | { kind: "player" };
     extension: BreraRestartSource | null;
     extensions?: BreraRestartSource[];
+    automaticPackages?: BreraRestartSource["packages"];
     restarted: true;
   }
   var __BRERA_RESTART_CONTEXT__: unknown;

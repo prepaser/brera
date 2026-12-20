@@ -45,6 +45,7 @@ export class RuntimeAsyncState {
   #completedAsyncBytes = 0;
   #pendingManagedAsyncStarts = 0;
   #pendingManagedAsyncBytes = 0;
+  readonly #managedStarts = new Set<Promise<number>>();
 
   constructor(options: RuntimeAsyncStateOptions) {
     this.#options = options;
@@ -77,7 +78,17 @@ export class RuntimeAsyncState {
     }
   }
 
-  async startManagedTask(
+  startManagedTask(
+    functionName: string,
+    arguments_: readonly RuntimeValue[],
+  ): Promise<number> {
+    const start = this.startManagedTaskInner(functionName, arguments_);
+    this.#managedStarts.add(start);
+    void start.finally(() => this.#managedStarts.delete(start)).catch(() => undefined);
+    return start;
+  }
+
+  private async startManagedTaskInner(
     functionName: string,
     arguments_: readonly RuntimeValue[],
   ): Promise<number> {
@@ -291,6 +302,21 @@ export class RuntimeAsyncState {
     this.#managedAsyncGeneration += 1;
     for (const task of this.#asyncTasks.values()) task.task.cancel();
     for (const task of this.#directAsyncTasks) task.cancel();
+  }
+
+  async cancelManagedAndWait(): Promise<void> {
+    this.#managedAsyncGeneration += 1;
+    const tasks = [...this.#asyncTasks.values()].map(({ task }) => task);
+    for (const task of tasks) task.cancel();
+    await Promise.allSettled([...this.#managedStarts, ...tasks.map(({ result }) => result)]);
+  }
+
+  hasManagedTasks(): boolean {
+    return this.#asyncTasks.size > 0 || this.#pendingManagedAsyncStarts > 0;
+  }
+
+  hasDirectTasks(): boolean {
+    return this.#directAsyncTasks.size > 0 || this.#pendingDirectAsyncStarts > 0;
   }
 
   private task(handle: number): ManagedAsyncTask | AsyncTaskState {

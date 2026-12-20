@@ -565,7 +565,7 @@ try {
     const context = JSON.parse(serialized);
     assert.equal(nonce, "runtime-exit-player-test");
     assert.equal(typeof pageId, "string");
-    assert.deepEqual(context, { project: { kind: "player" }, extension: null, restarted: true });
+    assert.deepEqual(context, { project: { kind: "player" }, extension: null, automaticPackages: [], restarted: true });
     assert.equal(await player.evaluate(() => typeof globalThis.breraDesktopBeginPage), "undefined");
     await player.waitForTimeout(100);
     assert.equal(await player.evaluate(() => globalThis.__runtimeExitPlayerRestarts.length), 1);

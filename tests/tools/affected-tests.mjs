@@ -99,7 +99,7 @@ assert.ok(suites("web/runtime/console-hit-test.ts").includes("input-boundaries")
 assert.ok(suites("web/runtime/console-hit-test.ts").includes("choice-hit-testing"));
 assert.deepEqual(suites("unknown.file"), ["precommit"]);
 assert.deepEqual(suites("package.json"), ["precommit"]);
-assert.deepEqual(suites("unknown.file", "crates/brera-vm/src/vm.rs"), ["precommit"]);
+assert.ok(suites("unknown.file", "crates/brera-vm/src/vm.rs").includes("precommit"));
 
 const repository = await mkdtemp(join(tmpdir(), "brera-affected-git-"));
 try {
@@ -267,7 +267,16 @@ assert.ok(!htmlWithSourceCommands.includes("npm run test:precommit"));
 assert.equal(htmlWithSourceCommands.filter(command => command === freshness).length, 1);
 assert.ok(sourceOnlyCommands.every(command => htmlWithSourceCommands.includes(command)));
 assert.ok(htmlWithSourceCommands.indexOf(freshness) < htmlWithSourceCommands.indexOf("node tests/project-selection-browser.mjs"));
-assert.deepEqual(commands(["brera.html", "unknown.file"]), ["npm run test:precommit"]);
+const fallback = commands(["runtime/style.css", "brera.html", "crates/brera-vm/src/vm.rs", "tests/choice-whitespace-cases.json", "unknown.file"]);
+assert.equal(fallback[0], "npm run test:precommit");
+assert.ok(!fallback.some(command => command.startsWith("cargo test")));
+for (const command of ["node tests/size-gate.mjs", "node tests/visual-regression.mjs"]) assert.equal(fallback.filter(value => value === command).length, 1);
+for (const test of ["html-division-browser", "console-choice-browser", "html-island-browser"]) assert.ok(commands(["runtime/style.css"]).includes(`node tests/${test}.mjs`));
+assert.ok(commands(["web/runtime/runtime-config.generated.ts"]).includes("node tools/gen-runtime-config-registry.mjs --check"));
+const whitespaceCommands = commands(["tests/choice-whitespace-cases.json"]);
+assert.ok(whitespaceCommands.includes("node tests/choice-whitespace.mjs"));
+assert.ok(whitespaceCommands.includes("cargo test -p brera-vm --lib matches_shared_choice_whitespace_cases"));
+assert.ok(!whitespaceCommands.includes("node tests/audio-browser.mjs"));
 assert.ok(commands(["brera.html", "docs/runtime.md"]).includes(freshness));
 assert.deepEqual(commands([]), ["npm run test:precommit"]);
 for (const test of ["console-button-group-browser", "automatic-choice-browser"]) {

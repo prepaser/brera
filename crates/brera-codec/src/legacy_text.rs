@@ -767,7 +767,11 @@ fn validate_entries_layout(
                 values,
                 default,
             } => (!field.string
-                && dimensions == &field.dimensions
+                && if base {
+                    dimensions == &field.dimensions
+                } else {
+                    valid_extended_dimensions(dimensions, &field.dimensions)
+                }
                 && valid_sparse_int_array(dimensions, *default, default_ranges, values))
             .then_some(values.len()),
             SavePayload::SparseStringArray {
@@ -776,7 +780,11 @@ fn validate_entries_layout(
                 values,
                 default,
             } => (field.string
-                && dimensions == &field.dimensions
+                && if base {
+                    dimensions == &field.dimensions
+                } else {
+                    valid_extended_dimensions(dimensions, &field.dimensions)
+                }
                 && valid_sparse_string_array(dimensions, default, default_ranges, values))
             .then_some(values.len()),
             _ => None,
@@ -880,13 +888,17 @@ fn valid_extended_array_length(
     values: usize,
     layout_dimensions: &[u32],
 ) -> bool {
+    valid_extended_dimensions(dimensions, layout_dimensions)
+        && brera_vm::save_array_length(dimensions) == Some(values)
+}
+
+fn valid_extended_dimensions(dimensions: &[u32], layout_dimensions: &[u32]) -> bool {
     (1..=3).contains(&dimensions.len())
         && dimensions.len() == layout_dimensions.len()
         && dimensions
             .iter()
             .zip(layout_dimensions)
             .all(|(dimension, bound)| *dimension <= *bound)
-        && brera_vm::save_array_length(dimensions) == Some(values)
 }
 
 fn valid_sparse_int_array(

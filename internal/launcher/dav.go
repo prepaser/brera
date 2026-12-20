@@ -43,6 +43,11 @@ func (s *Server) propfind(w http.ResponseWriter, r *http.Request, rel string) {
 		return
 	}
 	info, err := s.propfindInfo(r.Context(), rel)
+	if errors.Is(err, fs.ErrNotExist) {
+		if err = s.recoverReadBackups(r.Context(), rel, false); err == nil {
+			info, err = s.propfindInfo(r.Context(), rel)
+		}
+	}
 	if err != nil {
 		s.writeFSError(w, err)
 		return
@@ -105,6 +110,10 @@ func (s *Server) propfindInfoWithAliases(ctx context.Context, rel string, aliase
 }
 
 func (s *Server) propfindChildren(ctx context.Context, rel string, expected fs.FileInfo) ([]davEntry, error) {
+	return s.listDAVChildren(ctx, rel, expected, true)
+}
+
+func (s *Server) listDAVChildren(ctx context.Context, rel string, expected fs.FileInfo, checkBackups bool) ([]davEntry, error) {
 	directory, err := s.root.OpenRoot(rel)
 	if err != nil {
 		return nil, err
@@ -143,6 +152,12 @@ func (s *Server) propfindChildren(ctx context.Context, rel string, expected fs.F
 			scanned++
 			if scanned > limit {
 				return nil, errDAVResponseTooLarge
+			}
+			if checkBackups && isBackupMarkerName(child.Name()) {
+				if err := s.recoverReadBackups(ctx, rel, true); err != nil {
+					return nil, err
+				}
+				return s.listDAVChildren(ctx, rel, expected, false)
 			}
 			childPath := path.Join(rel, child.Name())
 			entry, ok, err := s.propfindDirectoryChild(ctx, directory, childPath, child.Name(), reserved, aliases)

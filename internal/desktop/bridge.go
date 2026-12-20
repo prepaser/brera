@@ -555,6 +555,20 @@ func (b *bridge) restartProcess(raw, nonce, session string) error {
 		b.mu.Unlock()
 		return errors.New("desktop bridge closed before restart")
 	}
+	for _, directory := range context.directories {
+		for _, selected := range b.selectedDirs {
+			if selected.identity != directory.Identity {
+				continue
+			}
+			opened, openErr := selected.file.Stat()
+			current, statErr := os.Stat(directory.Path)
+			if openErr != nil || statErr != nil || !os.SameFile(opened, current) {
+				b.restarting = false
+				b.mu.Unlock()
+				return errors.New("selected directory changed before restart")
+			}
+		}
+	}
 	restart = b.restart
 	terminate := b.terminate
 	b.mu.Unlock()

@@ -174,7 +174,12 @@ impl FormCompiler {
         while cursor < text.len() {
             let rest = &text[cursor..];
             if rest.starts_with("\\@") {
-                append_literal(&text[literal..cursor], strings, &mut code);
+                append_literal(
+                    &text[literal..cursor],
+                    strings,
+                    &mut code,
+                    binding.escaped_utf16,
+                );
                 let Some(ternary) = parse_form_ternary(text, cursor) else {
                     return Err(Diagnostic::error(
                         "E_FORM_TERNARY",
@@ -200,7 +205,12 @@ impl FormCompiler {
                 continue;
             }
             if rest.starts_with('\\') {
-                append_literal(&text[literal..cursor], strings, &mut code);
+                append_literal(
+                    &text[literal..cursor],
+                    strings,
+                    &mut code,
+                    binding.escaped_utf16,
+                );
                 let escaped_start = cursor + 1;
                 let Some(escaped) = text[escaped_start..].chars().next() else {
                     return Err(Diagnostic::error(
@@ -209,6 +219,11 @@ impl FormCompiler {
                         span,
                     ));
                 };
+                if escaped == '\0' && binding.escaped_utf16 {
+                    literal = escaped_start;
+                    cursor = escaped_start + 1;
+                    continue;
+                }
                 let value = match escaped {
                     's' => " ",
                     'S' => "　",
@@ -216,7 +231,7 @@ impl FormCompiler {
                     'n' => "\n",
                     _ => &text[escaped_start..escaped_start + escaped.len_utf8()],
                 };
-                append_literal(value, strings, &mut code);
+                append_literal(value, strings, &mut code, binding.escaped_utf16);
                 cursor = escaped_start + escaped.len_utf8();
                 literal = cursor;
                 continue;
@@ -232,7 +247,12 @@ impl FormCompiler {
                 .into_iter()
                 .find(|(marker, _)| rest.starts_with(marker))
             {
-                append_literal(&text[literal..cursor], strings, &mut code);
+                append_literal(
+                    &text[literal..cursor],
+                    strings,
+                    &mut code,
+                    binding.escaped_utf16,
+                );
                 code.extend(ExprCompiler::compile_named_with_options(
                     expression,
                     vars,
@@ -261,13 +281,19 @@ impl FormCompiler {
                     ));
                 };
                 if delimiter == b'%' && body_end == body_start {
-                    append_literal(&text[literal..cursor], strings, &mut code);
-                    append_literal("%", strings, &mut code);
+                    append_literal(
+                        &text[literal..cursor],
+                        strings,
+                        &mut code,
+                        binding.escaped_utf16,
+                    );
+                    append_literal("%", strings, &mut code, binding.escaped_utf16);
                     cursor = body_end + close.len_utf8();
                     literal = cursor;
                     continue;
                 }
-                let expression = text[body_start..body_end].trim();
+                let expression =
+                    trim_expression(&text[body_start..body_end], binding.allow_full_space);
                 if expression.is_empty() {
                     return Err(Diagnostic::error(
                         "E_FORM_EMPTY",
@@ -275,8 +301,13 @@ impl FormCompiler {
                         span,
                     ));
                 }
-                append_literal(&text[literal..cursor], strings, &mut code);
-                let fields = split_top_level(expression);
+                append_literal(
+                    &text[literal..cursor],
+                    strings,
+                    &mut code,
+                    binding.escaped_utf16,
+                );
+                let fields = split_top_level(expression, binding.allow_full_space);
                 let value = compile_percent_expression(
                     fields[0],
                     vars,
@@ -311,9 +342,10 @@ impl FormCompiler {
                         binding,
                         span,
                     )?;
-                    let left = fields
-                        .get(2)
-                        .is_some_and(|value| value.trim().eq_ignore_ascii_case("LEFT"));
+                    let left = fields.get(2).is_some_and(|value| {
+                        trim_expression(value, binding.allow_full_space)
+                            .eq_ignore_ascii_case("LEFT")
+                    });
                     code.push(ExprOp::Format(Box::new(crate::FormatExpr {
                         value,
                         width,
@@ -335,7 +367,7 @@ impl FormCompiler {
             }
             cursor += rest.chars().next().map_or(1, char::len_utf8);
         }
-        append_literal(&text[literal..], strings, &mut code);
+        append_literal(&text[literal..], strings, &mut code, binding.escaped_utf16);
         code.shrink_to_fit();
         Ok(code)
     }
@@ -1018,15 +1050,21 @@ pub(crate) fn form_expression_end(text: &str, start: usize, close: char) -> Opti
     find_form_end(text, start, close)
 }
 
-fn append_literal(text: &str, strings: &mut Interner, code: &mut ExprCode) {
+fn append_literal(text: &str, strings: &mut Interner, code: &mut ExprCode, escaped: bool) {
     if text.is_empty() {
         return;
     }
-    code.push(ExprOp::String(strings.intern(text)));
+    code.push(crate::expr::string_op(strings, text, escaped, false));
     code.push(ExprOp::Binary(BinaryOp::Add));
 }
 
-fn split_top_level(text: &str) -> Vec<&str> {
+fn trim_expression(text: &str, allow_full_space: bool) -> &str {
+    text.trim_matches(|ch| {
+        matches!(ch, ' ' | '\t' | '\r' | '\n') || (allow_full_space && ch == '　')
+    })
+}
+
+fn split_top_level(text: &str, allow_full_space: bool) -> Vec<&str> {
     let mut fields = Vec::new();
     let mut start = 0;
     let mut depth = 0_u32;
@@ -1059,21 +1097,29 @@ fn split_top_level(text: &str) -> Vec<&str> {
             '(' | '[' => depth += 1,
             ')' | ']' => depth = depth.saturating_sub(1),
             ',' if depth == 0 => {
-                fields.push(text[start..cursor].trim());
+                fields.push(trim_expression(&text[start..cursor], allow_full_space));
                 start = cursor + value.len_utf8();
             }
             _ => {}
         }
         cursor += value.len_utf8();
     }
-    fields.push(text[start..].trim());
+    fields.push(trim_expression(&text[start..], allow_full_space));
     fields
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{command_uses_form, trim_form_branch};
+    use super::{command_uses_form, split_top_level, trim_expression, trim_form_branch};
     use crate::{BinaryOp, ExprOp, FormCompiler, Interner, NameMap, Span};
+
+    #[test]
+    fn field_whitespace_obeys_full_space_setting() {
+        assert_eq!(trim_expression("　42　", false), "　42　");
+        assert_eq!(trim_expression("　42　", true), "42");
+        assert_eq!(split_top_level("42,　5", false), ["42", "　5"]);
+        assert_eq!(split_top_level("42,　5", true), ["42", "5"]);
+    }
 
     #[test]
     fn classifies_all_form_argument_commands() {

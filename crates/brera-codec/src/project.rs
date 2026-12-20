@@ -602,7 +602,11 @@ pub fn name_indices(variables: &[BundleVariable]) -> HashMap<String, HashMap<Str
         else {
             continue;
         };
-        if variable.name.ends_with("NAME") {
+        if variable.name.ends_with("NAME")
+            || brera_core::PROJECT_NAME_TABLES
+                .iter()
+                .any(|table| table.name_variable == Some(variable.name.as_str()))
+        {
             final_values
                 .entry(variable.name.to_uppercase())
                 .or_default()
@@ -2202,6 +2206,28 @@ mod tests {
         assert_eq!(table.get("New"), Some(&0));
         assert_eq!(table.get("Other"), Some(&2));
         assert!(!table.contains_key("Old"));
+    }
+
+    #[test]
+    fn name_indices_include_both_cdflag_axes() {
+        let values = [
+            super::indexed_string("CDFLAGNAME1", 1, "Row"),
+            super::indexed_string("CDFLAGNAME2", 2, "Col"),
+        ];
+        let names = name_indices(&values);
+        assert_eq!(names["CDFLAGNAME1"].get("Row"), Some(&1));
+        assert_eq!(names["CDFLAGNAME2"].get("Col"), Some(&2));
+        let entries = script_index_names(&names);
+        assert!(
+            entries.iter().any(|entry| entry.variable == "CDFLAG"
+                && entry.dimension == 0
+                && entry.index == 1)
+        );
+        assert!(
+            entries.iter().any(|entry| entry.variable == "CDFLAG"
+                && entry.dimension == 1
+                && entry.index == 2)
+        );
     }
 
     #[test]

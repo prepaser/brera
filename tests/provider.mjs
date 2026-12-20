@@ -3018,6 +3018,24 @@ pack = { version: 1, files: [{ path: "ERB/MAIN.ERB", data: Uint8Array.of(1) }] }
 
 {
   const savedFetch = globalThis.fetch;
+  const requested = [];
+  const packed = encode({ version: 1, files: [{ path: "MAIN.ERB", data: Uint8Array.of(7) }] });
+  globalThis.fetch = async (url) => {
+    requested.push(new URL(url).pathname);
+    return new URL(url).pathname === "/collection/literal%2520x/.brera-project.msgpack"
+      ? new Response(packed, { headers: { etag: '"v1"' } })
+      : new Response(null, { status: 404 });
+  };
+  try {
+    const child = new ScopedFileProvider(new HttpFileProvider("https://example.test/collection/"), "literal%20x");
+    assert.equal((await child.loadProjectFiles())[0].data[0], 7);
+    await child.captureSourceRevision([]);
+    assert.ok(requested.every((path) => path === "/collection/literal%2520x/.brera-project.msgpack"));
+  } finally { globalThis.fetch = savedFetch; }
+}
+
+{
+  const savedFetch = globalThis.fetch;
   const source = new TextEncoder().encode("@MAIN\nRETURN\n");
   const indexBytes = (paths) => new TextEncoder().encode(JSON.stringify({ version: 1, files: paths }));
   const packBytes = (path) => encode({ version: 1, files: [{ path, data: source }] });
@@ -4259,6 +4277,27 @@ const relevantProvider = {
 };
 const relevantEmpty = await providerInventoryRevision(relevantProvider, []);
 assert.deepEqual(inventoryRequests.sort(), ["", "CSV", "ERB"]);
+for (const path of ["ERB/erb", "ERB/emuera.config"]) {
+  relevantInventory.set("ERB", [{ path, directory: false }]);
+  assert.equal(relevantEmpty, await providerInventoryRevision(relevantProvider, []));
+}
+relevantInventory.set("ERB", [{ path: "ERB/NEW.ERB", directory: false }]);
+assert.notEqual(relevantEmpty, await providerInventoryRevision(relevantProvider, []));
+relevantInventory.set("ERB", [{ path: "ERB/cover.png", directory: false }]);
+{
+  const config = new TextEncoder().encode("SearchSubdirectory:NO\n");
+  let reads = 0;
+  const provider = {
+    async list(path) { return path ? [] : [{ path: "emuera.config", directory: false }]; },
+    async readFile() { reads++; return config; },
+  };
+  await providerInventoryRevision(provider, []);
+  const receipt = { kind: "files", files: [{ path: "emuera.config", digest: await digestBytes(config) }] };
+  await providerInventoryRevision(provider, [], {}, receipt);
+  assert.equal(reads, 1);
+  await providerInventoryRevision(provider, [], {}, { kind: "files", files: [{ path: "emuera.config", digest: "changed" }] });
+  assert.equal(reads, 2);
+}
 relevantInventory.set("CSV", [{ path: "CSV/NEW.CSV", directory: false }]);
 assert.notEqual(relevantEmpty, await providerInventoryRevision(relevantProvider, []));
 relevantInventory.set("CSV", []);

@@ -402,6 +402,32 @@ try {
     await setupContext.close();
   }
 
+  const promptContext = await browser.newContext();
+  try {
+    const promptPage = await promptContext.newPage();
+    await promptPage.goto(process.env.BRERA_TEST_PAGE ?? new URL("../brera.html", import.meta.url).href);
+    await installProject(promptPage, 1, { source: '@SYSTEM_TITLE\nLOCAL = MOVETEXTBOX(10,5,200)\nSETTEXTBOX "preset"\nTINPUT 3000,7\nPRINTFORML timeout=%GETTEXTBOX()%\nINPUTS\nRETURN\n' });
+    await promptPage.locator("#select-folder").click();
+    await promptPage.locator("#start-project").click();
+    await promptPage.waitForFunction(() => document.querySelector("#status")?.dataset.inputGeneration === "1");
+    await promptPage.locator("#open-editor").click();
+    await promptPage.locator("#editor-tab-diagnostics-btn").click();
+    await promptPage.locator("#editor-replay-record").click();
+    await promptPage.waitForFunction(() => document.querySelector("#editor-replay-status")?.textContent.startsWith("Recording"));
+    await promptPage.locator("#command-input").fill("typed");
+    await promptPage.waitForFunction(() => document.querySelector("#status")?.dataset.inputGeneration === "2", null, { timeout: 8000 });
+    const promptDownload = promptPage.waitForEvent("download");
+    await promptPage.locator("#editor-replay-export").click();
+    const promptPath = await (await promptDownload).path();
+    await promptPage.locator("#command-input").fill("different");
+    await promptPage.locator("#editor-replay-file").setInputFiles(promptPath);
+    await assertReplayImport(promptPage, undefined, 10000);
+    assert.equal(await promptPage.locator("#command-input").inputValue(), "typed");
+    assert.match(await promptPage.locator("#console").innerText(), /timeout=typed/);
+  } finally {
+    await promptContext.close();
+  }
+
   const timerContext = await browser.newContext();
   try {
     const timerPage = await timerContext.newPage();

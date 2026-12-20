@@ -7,6 +7,7 @@ rust-version.workspace = true
 
 [dependencies]
 brera-core.workspace = true
+brera-model.workspace = true
 fancy-regex.workspace = true
 indexmap.workspace = true
 icu_collator.workspace = true

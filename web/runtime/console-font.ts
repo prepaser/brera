@@ -1,4 +1,4 @@
-import { readSettingsStrict, cacheImmutableNativeSettingsBuffer, writeSettings } from "./settings-store.js";
+import { readSettingsStrict, cacheImmutableNativeSettingsBuffer, updateSettings } from "./settings-store.js";
 
 const KEY = "console-font";
 const MAX_BYTES = 16 * 1024 * 1024;
@@ -65,10 +65,22 @@ export function createConsoleFontController(onChange: () => void): { ready: Prom
         ? (preference.name ? `Requested: ${preference.name}. Unavailable glyphs use fallback fonts.` : "Enter a font family name.")
         : preference.mode === "builtin" ? "Using Brera Era Mono." : "Using the game's fonts.");
   };
-  const persist = (token: number): void => {
+  const persist = (token: number, patch: { [P in keyof Preference]?: Preference[P] | undefined }): void => {
     if (restoreState !== "ready") return;
-    const value = preference;
-    void writeSettings(value, KEY).catch(() => {
+    void updateSettings<Preference>(KEY, stored => {
+      const next: Preference = { mode: "game", name: "", ...stored };
+      if (patch.mode !== undefined) next.mode = patch.mode;
+      if (patch.name !== undefined) next.name = patch.name;
+      if (patch.force !== undefined) next.force = patch.force;
+      if ("file" in patch) {
+        if (patch.file) next.file = patch.file;
+        else {
+          delete next.file;
+          if (next.mode === "file") next.mode = "game";
+        }
+      }
+      return next;
+    }).catch(() => {
       if (token === revision) message("Applied for this session; font settings could not be saved.");
     });
   };
@@ -110,7 +122,7 @@ export function createConsoleFontController(onChange: () => void): { ready: Prom
       if (requested !== "file" && face) { document.fonts.delete(face); face = null; }
       preference = { ...preference, mode: requested, name: nextName };
       apply();
-      persist(token);
+      persist(token, { mode: requested, name: nextName });
     } catch {
       if (token !== revision) return;
       controls();
@@ -124,7 +136,7 @@ export function createConsoleFontController(onChange: () => void): { ready: Prom
     const token = ++revision;
     preference = { ...preference, force: checked };
     apply();
-    persist(token);
+    persist(token, { force: checked });
   })(); });
   name?.addEventListener("change", () => { void select(); });
   name?.addEventListener("input", () => { revision += 1; });
@@ -154,7 +166,7 @@ export function createConsoleFontController(onChange: () => void): { ready: Prom
         cacheImmutableNativeSettingsBuffer(data);
         preference = { ...preference, mode: "file", file: { name: selected.name, data } };
         apply();
-        persist(token);
+        persist(token, { mode: "file", file: preference.file });
       } catch {
         if (token !== revision) return;
         controls();
@@ -170,7 +182,7 @@ export function createConsoleFontController(onChange: () => void): { ready: Prom
     preference = { ...preference, mode: preference.mode === "file" ? "game" : preference.mode };
     delete preference.file;
     apply();
-    persist(token);
+    persist(token, { file: undefined });
   })(); });
   async function restoreInternal(): Promise<void> {
     const token = revision;
@@ -209,7 +221,7 @@ export function createConsoleFontController(onChange: () => void): { ready: Prom
       if (token !== revision) return;
       preference = { mode: "game", name: stored.name, force: stored.force === true };
       apply();
-      persist(token);
+      persist(token, { mode: "game", file: undefined });
       message("Saved font could not be loaded and was cleared. Using the game's fonts.");
     }
   }

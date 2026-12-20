@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 
-pub const COMPILER_SEMANTIC_VERSION: u32 = 4;
+pub const COMPILER_SEMANTIC_VERSION: u32 = 5;
 
 use brera_model::__internal as identifier;
 use brera_model::__internal as variable;
@@ -110,6 +110,7 @@ pub use encoding::{Cp932Error, decode_cp932, encode_cp932, encoded_length, encod
 pub(crate) use expr::visit_variable_references;
 #[doc(hidden)]
 pub mod __internal {
+    pub use crate::expr::dynamic_source;
     pub use brera_model::__internal::utf16_string_units;
     pub use brera_model::__internal::visit_variable_references;
 }

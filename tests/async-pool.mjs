@@ -1156,7 +1156,7 @@ try {
   assert.match(result.snapshotAdmissionError, /async task snapshot byte limit/);
   assert.deepEqual(result.ownership, { transferred: 0, alias: 0, partialBuffer: 3 });
   assert.deepEqual(result.partialResult, { state: "cancelled" });
-  assert.deepEqual(result.memorySyncs, [0, 2, 0, 1]);
+  assert.deepEqual(result.memorySyncs, [0, 2, 0, 1, 0]);
   assert.equal(result.memoryOutput, "MEMORY=34");
   assert.equal(result.queuedStatus, 0);
   assert.deepEqual(result.queuedResult, { state: "cancelled" });

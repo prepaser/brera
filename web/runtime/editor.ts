@@ -414,10 +414,8 @@ export class RuntimeEditor {
       this.updateVariableApplyState();
     }
     if (event.type === "debugPause") {
-      if (event.fault) {
-        this.#runtimeFault = event.fault;
-        this.renderDiagnostics();
-      }
+      this.#runtimeFault = event.fault ?? null;
+      this.renderDiagnostics();
       const runtime = this.#runtime;
       const epoch = this.#attachmentEpoch;
       this.#debugState.setPause(event);
@@ -494,7 +492,7 @@ export class RuntimeEditor {
         const value = inspection.targetValues.get(target) ?? null;
         targetValues.set(name, { target, value });
         if (value !== null && !offset && !inspection.hasMoreVariables && !inspection.variables.has(name) &&
-          (!filters.length || filters.some(filter => name.toUpperCase().includes(filter)))) variables?.set(name, value);
+          (!filters.length || filters.some(filter => name.toUpperCase().includes(filter.toUpperCase())))) variables?.set(name, value);
       }
       this.#inspection = variables ? { ...inspection, variables } : inspection;
       this.#draftTargetValues = targetValues;
@@ -787,6 +785,7 @@ export class RuntimeEditor {
     const epoch = this.#attachmentEpoch;
     if (this.#interactionBlocked || !runtime) return;
     const sourceReload = {};
+    const sourceIntentRevision = this.#sourceIntentRevision;
     this.#sourceReloads.add(sourceReload);
     this.setSourceReadOnly(true);
     try {
@@ -837,6 +836,7 @@ export class RuntimeEditor {
       if (epoch !== this.#attachmentEpoch || runtime !== this.#runtime) return;
       const nextRawIdentity = this.sourceIdentities(this.#sources.raw);
       this.#debugState.replaceBreakpoints(this.#debugState.breakpoints.flatMap((breakpoint) => {
+        if (!breakpointSources.has(breakpoint.id)) return [breakpoint];
         const source = this.runtimeSourceIndexByMemoryIdentity(
           memoryIdentityRemap.get(breakpointSources.get(breakpoint.id) ?? "") ?? "",
         );
@@ -848,7 +848,7 @@ export class RuntimeEditor {
         breakpoint.source = source;
         return [breakpoint];
       }));
-      if (selectedIdentity) {
+      if (selectedIdentity && sourceIntentRevision === this.#sourceIntentRevision) {
         const source = selectedIdentity.raw
           ? sourceIndexByIdentity(
               nextRawIdentity,
@@ -862,7 +862,14 @@ export class RuntimeEditor {
           : `${selectedIdentity.raw ? "raw" : "source"}:${source}`);
         if (renderEditor) {
           this.renderSourceOptions();
-          await this.renderSource();
+          try {
+            await this.renderSource();
+          } catch (error) {
+            if (!(error instanceof DOMException && error.name === "AbortError")) {
+              this.resetSourceEditor("Source content is unavailable.");
+              this.setStatus(error instanceof Error ? error.message : String(error));
+            }
+          }
         }
       }
       await this.syncBreakpoints();
@@ -1242,7 +1249,10 @@ export class RuntimeEditor {
     if (tab !== "vars") clearTimeout(this.#filterTimer);
     if (tab === "vars") {
       if (this.#variablesLoaded) this.renderVariables();
-      else void this.refresh();
+      else {
+        this.#variables?.replaceChildren();
+        void this.refresh();
+      }
     }
     if (tab === "source") {
       this.renderSourceOptions();
@@ -1274,12 +1284,13 @@ export class RuntimeEditor {
   }
 
   private variableFilters(): string[] {
-    return (this.#filter?.value ?? "").trim().toUpperCase().split(/\s+/u).filter(Boolean);
+    return (this.#filter?.value ?? "").trim().split(/\s+/u).filter(Boolean);
   }
 
   private changeVariablePage(offset: number, searching = false): void {
     if (!this.#runtime || !this.#variables) return;
     this.#variableOffset = offset;
+    ++this.#refreshEpoch;
     this.#variables.scrollTop = 0;
     if (this.#variablesLoaded && this.#inspection?.hasMoreVariables === undefined && !this.#filter?.value.includes(":")) {
       this.renderVariables();
@@ -1291,7 +1302,6 @@ export class RuntimeEditor {
     if (this.#previousPage) this.#previousPage.disabled = true;
     if (this.#nextPage) this.#nextPage.disabled = true;
     if (searching) {
-      ++this.#refreshEpoch;
       clearTimeout(this.#filterTimer);
       this.#filterTimer = setTimeout(() => void this.refresh(), 60);
     } else void this.refresh();
@@ -1310,7 +1320,7 @@ export class RuntimeEditor {
     let more = this.#inspection.hasMoreVariables ?? false;
     const visible: [string, RuntimeValue][] = [];
     for (const entry of this.#inspection.variables) {
-      if (filters.length && !filters.some(filter => entry[0].toUpperCase().includes(filter))) continue;
+      if (filters.length && !filters.some(filter => entry[0].toUpperCase().includes(filter.toUpperCase()))) continue;
       if (skip > 0) {
         skip--;
         continue;

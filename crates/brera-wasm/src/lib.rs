@@ -1614,6 +1614,37 @@ mod tests {
     }
 
     #[test]
+    fn compile_failure_preserves_project_warnings() {
+        let mut source = bundle();
+        source.sources.push(ProgramSource {
+            path: "ERB/BROKEN.ERH".into(),
+            text: "#DIM VALUE, nope\n".into(),
+            layer: 0,
+        });
+        let data_files = vec![ProjectDataFile {
+            path: "CSV/ABL.als".into(),
+            text: "1,Skill\n\"unterminated\n".into(),
+            layer: None,
+        }];
+        let result = load_program(source, data_files, None);
+        let Err(super::compile::LoadProgramError::Compile(failure)) = result else {
+            panic!("expected compile failure");
+        };
+        assert!(
+            failure
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "W_PROJECT_CSV")
+        );
+        assert!(
+            failure
+                .diagnostics
+                .iter()
+                .any(|d| d.code != "W_PROJECT_CSV")
+        );
+    }
+
+    #[test]
     fn cached_artifact_tracks_lazy_source_metadata() {
         let source = |companion: bool| {
             let mut sources = vec![

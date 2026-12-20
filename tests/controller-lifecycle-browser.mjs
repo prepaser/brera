@@ -43,9 +43,13 @@ try {
         profile: "emuEe",
         sources: [{ path: "unused.erb", text: "unused", layer: 0 }],
         initialVariables: [{ name: "UNUSED", dimensions: [], value: { type: "int", value: 1 } }],
-        dataFiles: [{ path: "CSV/_Replace.csv", text: "Loading message,Preview loading" }],
+        dataFiles: [
+          { path: "CSV/Item.csv", text: "0,Item" },
+          { path: "emuera.config", text: "UseReplaceFile:YES" },
+          { path: "CSV/_Replace.csv", text: "Loading message,Preview loading" },
+        ],
       });
-      return { label, keys: Object.keys(request.bundle).sort(), sourceCount: request.bundle.sources.length };
+      return { label, keys: Object.keys(request.bundle).sort(), sourceCount: request.bundle.sources.length, paths: request.dataFiles.map(file => file.path) };
     } finally {
       Worker.prototype.postMessage = postMessage;
       await runtime.dispose();
@@ -53,6 +57,7 @@ try {
   });
   assert.deepEqual(preparation.keys, ["profile", "sources"]);
   assert.equal(preparation.sourceCount, 0);
+  assert.deepEqual(preparation.paths, ["emuera.config", "CSV/_Replace.csv"]);
   assert.equal(preparation.label, "Preview loading");
   const result = await page.evaluate(async () => {
     const api = BreraControllerLifecycleTest;

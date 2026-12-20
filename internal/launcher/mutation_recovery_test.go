@@ -43,6 +43,28 @@ func trackedBackupFixture(t *testing.T, directory bool) (*Server, string, string
 	return s, root, backup, marker
 }
 
+func TestReadsRecoverTrackedBackup(t *testing.T) {
+	for _, method := range []string{http.MethodGet, http.MethodHead, methodPropfind, "listing"} {
+		t.Run(method, func(t *testing.T) {
+			s, _, _, _ := trackedBackupFixture(t, false)
+			requestMethod, target := method, "save/data.sav"
+			headers := map[string]string{"Depth": "0"}
+			if method == "listing" {
+				requestMethod, target, headers["Depth"] = methodPropfind, "save/", "1"
+			}
+			response := do(t, s, requestMethod, target, nil, headers)
+			want := http.StatusOK
+			if requestMethod == methodPropfind {
+				want = http.StatusMultiStatus
+			}
+			body := status(t, response, want)
+			if method == "listing" && !strings.Contains(body, "data.sav") {
+				t.Fatal("recovered file missing from directory listing")
+			}
+		})
+	}
+}
+
 func TestRestoreBackupPreservesRecreatedDestination(t *testing.T) {
 	s, root, backup, marker := trackedBackupFixture(t, false)
 	destination := "save/data.sav"

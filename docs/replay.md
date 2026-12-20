@@ -52,3 +52,5 @@ A successful Quick Load, variable edit or debugger change starts a new recording
 **Export diagnostics** creates a JSON report with build and protocol IDs, hashed frame identities, counts, console structure, exercised builtins, capabilities and approximation reasons. It excludes source text and paths, console text, variable values, typed input, host payloads and snapshots.
 
 A full `.brera-replay` file contains game state, typed input, output state and host responses. Treat it as private game data. Review any export before sharing it.
+
+The starting prompt includes its draft and position. A replay also stores text the game reads through `GETTEXTBOX`, even if you never submit it.

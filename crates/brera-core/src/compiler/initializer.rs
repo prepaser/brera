@@ -20,14 +20,7 @@ fn utf16_payload(value: &crate::EraString) -> Option<String> {
     if len > MAX_FOLDED_STRING_BYTES.saturating_mul(2) {
         return None;
     }
-    const HEX: &[u8; 16] = b"0123456789abcdef";
-    let mut payload = String::with_capacity(len);
-    for unit in units.iter().copied() {
-        for shift in [12, 8, 4, 0] {
-            payload.push(char::from(HEX[((unit >> shift) & 15) as usize]));
-        }
-    }
-    Some(payload)
+    Some(crate::expr::utf16_payload(units))
 }
 
 struct DeferredConstants<'a> {

@@ -42,6 +42,8 @@ Apply saves all source preferences together on this device. If saving fails, pre
 
 During play, **Next launch** previews the new selection while **Loaded** continues to show the running game’s packages. Save first and choose **Restart to apply** to restart the current game with the new selection. Cancelling the restart keeps the current session running.
 
+A restart requested by the game uses the packages and priorities shown under **Loaded**. A successful restart clears memory-only writes.
+
 **Recent extensions** lets you add a previously selected source with its current settings. Selecting a project from **Recent projects** leaves external sources unchanged. Folder handles may require permission again.
 
 **Recent launches** starts the game with the external packages and priorities recorded at launch. Brera reads current files and discovers the game’s own packages again. Older records that only identify sources use the current settings for those sources. If a package is missing, select the project and adjust the extensions before starting it again.
@@ -401,5 +403,6 @@ Raw operations permit data races. Use them only with explicit ownership, such as
 - Game saves and quick saves do not serialize running tasks.
 - Quick save/load are rejected while tasks are pending or running; cancel them first.
 - Shared-memory handles are not restored from saves.
+- When the game halts or faults, Brera cancels its remaining tasks before releasing their shared memory. Tasks started independently by the host keep their buffers until they finish.
 - Reloading the page invalidates all handles.
 - Copy a completed result into an ordinary variable before saving it.

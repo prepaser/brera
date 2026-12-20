@@ -53,6 +53,33 @@ try {
     assert.throws(() => state.status(handle), /does not exist/);
   }
   assert.deepEqual(state.snapshotState().snapshot.tasks, []);
+  const tasks = [];
+  const terminal = new RuntimeAsyncState({
+    startTask: async () => {
+      let finish;
+      const result = new Promise(resolve => { finish = resolve; });
+      const task = { status: 1, result, cancelled: false, cancel() { this.cancelled = true; } };
+      tasks.push({ task, finish });
+      return task;
+    },
+    isDisposed: () => false,
+    lifecycleEpoch: () => 1,
+    onRevision() {},
+  });
+  await terminal.startManagedTask("MANAGED", []);
+  await terminal.startTrackedTask("DIRECT", []);
+  let drained = false;
+  const drain = terminal.cancelManagedAndWait().then(() => { drained = true; });
+  assert.equal(tasks[0].task.cancelled, true);
+  assert.equal(tasks[1].task.cancelled, false);
+  await Promise.resolve();
+  assert.equal(drained, false);
+  tasks[0].finish({ state: "cancelled" });
+  await drain;
+  assert.equal(terminal.hasManagedTasks(), false);
+  assert.equal(terminal.hasDirectTasks(), true);
+  tasks[1].finish({ state: "complete", value: { type: "integer", value: 1n } });
+  await tasks[1].task.result;
   console.log("async task release ok");
 } finally {
   await rm(directory, { recursive: true, force: true });

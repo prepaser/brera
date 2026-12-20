@@ -161,6 +161,7 @@ name = "brera-vm"
 version = "1.0.0"
 dependencies = [
  "brera-core",
+ "brera-model",
  "fancy-regex",
  "icu_collator",
  "indexmap",

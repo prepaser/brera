@@ -598,12 +598,12 @@ impl<'a> ExprCompiler<'a> {
                 ));
             }
             Token::String(value) => {
-                let id = self.strings.intern(value);
-                code.push(if self.binding.translations_enabled {
-                    ExprOp::LiteralString(id)
-                } else {
-                    ExprOp::String(id)
-                });
+                code.push(super::string_op(
+                    self.strings,
+                    &value,
+                    self.binding.escaped_utf16,
+                    self.binding.translations_enabled,
+                ));
                 self.bump();
             }
             Token::FormString(value) => {
@@ -636,7 +636,8 @@ impl<'a> ExprCompiler<'a> {
                 let name = self.normalize_identifier(&value);
                 let function_name = self.normalize_function(&value);
                 self.bump();
-                if !matches!(self.current, Token::Colon | Token::LeftParen)
+                if self.current != Token::LeftParen
+                    && (!indexed || self.current != Token::Colon)
                     && let Some(context) = self.index_context
                     && let Some(tables) = self.index_names
                 {
@@ -649,9 +650,10 @@ impl<'a> ExprCompiler<'a> {
                         code.push(ExprOp::Int(index));
                         return Ok(());
                     }
-                    if tables
-                        .get(&(context.0, context.1 + 1))
-                        .is_some_and(|table| table.contains_key(&index_name))
+                    if self.current != Token::Colon
+                        && tables
+                            .get(&(context.0, context.1 + 1))
+                            .is_some_and(|table| table.contains_key(&index_name))
                     {
                         code.push(ExprOp::String(self.strings.intern(value)));
                         return Ok(());

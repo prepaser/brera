@@ -707,7 +707,8 @@ impl Vm {
         let aliases = self.dynamic_aliases();
         let functions = self.function_ids.clone();
         let index_names = self.dynamic_index_names.clone();
-        let options = self.expression_binding_options();
+        let mut options = self.expression_binding_options();
+        options.escaped_utf16 = source.contains('\0');
         let metadata = self.metadata.clone();
         let program = self.program.clone();
         let expression = self
@@ -797,7 +798,8 @@ impl Vm {
         let aliases = self.dynamic_aliases();
         let functions = self.function_ids.clone();
         let index_names = self.dynamic_index_names.clone();
-        let options = self.expression_binding_options();
+        let mut options = self.expression_binding_options();
+        options.escaped_utf16 = source.contains('\0');
         let metadata = self.metadata.clone();
         let program = self.program.clone();
         let triple_symbols = !self
@@ -866,6 +868,7 @@ impl Vm {
             system_no_target: config.runtime_flag("SystemNoTarget"),
             compat_rand: config.runtime_flag("CompatiRAND"),
             translations_enabled: self.program.translations.has_name_tables(),
+            escaped_utf16: false,
         }
     }
 

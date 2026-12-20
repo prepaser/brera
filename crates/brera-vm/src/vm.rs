@@ -1626,6 +1626,7 @@ impl Index<&str> for VariableIds {
 }
 
 struct RuntimeMetadata {
+    translation_indices: HashMap<String, Vec<usize>>,
     continuation_compatibility: Arc<ContinuationCompatibility>,
     function_ids: Arc<NameMap<String, u32>>,
     dynamic_variables: Interner,
@@ -1756,6 +1757,19 @@ impl RuntimeMetadata {
             digest: static_string_digest(&program.strings),
         });
         Self {
+            translation_indices: program
+                .translations
+                .tables
+                .iter()
+                .filter_map(|(name, rows)| {
+                    if rows.len() < 128 {
+                        return None;
+                    }
+                    let mut indices: Vec<_> = (0..rows.len()).collect();
+                    indices.sort_by(|&a, &b| rows[a].0.cmp(&rows[b].0).then(a.cmp(&b)));
+                    Some((name.clone(), indices))
+                })
+                .collect(),
             continuation_compatibility: Arc::new(compatibility::continuation_compatibility(
                 program,
             )),

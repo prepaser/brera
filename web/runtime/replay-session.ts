@@ -214,7 +214,9 @@ class Playback {
   }
 
   resolveHost(request: HostRequest) {
-    if (!isNondeterministicHost(request.kind)) return undefined;
+    if (request.kind === "textBox" && request.command === "get") {
+      if (this.#responses[0]?.kind !== "textBox") return undefined;
+    } else if (!isNondeterministicHost(request.kind)) return undefined;
     const expected = this.#responses.shift();
     if (!expected || expected.kind !== request.kind) throw new Error(`replay host request ${request.kind} differs`);
     return structuredClone(expected.response);

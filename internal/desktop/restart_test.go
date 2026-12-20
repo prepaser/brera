@@ -475,6 +475,41 @@ func TestBridgeRestartValidatesSessionAndDirectory(t *testing.T) {
 	}
 }
 
+func TestRestartRejectsReplacedSelectedDirectory(t *testing.T) {
+	parent := t.TempDir()
+	root := filepath.Join(parent, "project")
+	if err := os.Mkdir(root, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := testBridge(t, root)
+	beginPage(t, b, "page-one")
+	identity := stableDirectoryIdentity(root)
+	if err := b.directories.remember(identity, root); err != nil {
+		t.Fatal(err)
+	}
+	file, err := openTrackedDirectory(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.selectedDirs = append(b.selectedDirs, trackedDirectory{identity: identity, file: file})
+	if err := os.Rename(root, filepath.Join(parent, "old")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(root, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	var started atomic.Bool
+	b.restart = func(RestartContext) error { started.Store(true); return nil }
+	b.terminate = func() {}
+	request, err := json.Marshal(RestartContext{Project: RestartSource{Kind: "desktop", Name: "game", Identity: identity}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := b.restartProcess(string(request), b.nonce, "page-one"); err == nil || started.Load() {
+		t.Fatal("restarted into a replacement directory")
+	}
+}
+
 func TestBridgeRestartFailureLeavesCurrentSessionRunning(t *testing.T) {
 	b, _ := testBridge(t, t.TempDir())
 	beginPage(t, b, "page-one")
@@ -730,5 +765,31 @@ func TestRestartRequiresPersistedDirectory(t *testing.T) {
 	}
 	if _, ok := newDirectoryRegistry(b.directories.path).resolve(mount.Identity); !ok || !started || !terminated {
 		t.Fatalf("restart identity persisted=%v started=%v terminated=%v", ok, started, terminated)
+	}
+}
+
+func TestRestartContextAutomaticPackages(t *testing.T) {
+	packages := []RestartPackage{{Path: "first", ID: "example", Name: "Example", Priority: 5}}
+	context := RestartContext{Project: RestartSource{Kind: "player"}, AutomaticPackages: &packages, Restarted: true}
+	data, err := marshalRestartContext(context)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := decodeRestartContext(string(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.AutomaticPackages == nil || len(*result.AutomaticPackages) != 1 || (*result.AutomaticPackages)[0] != packages[0] {
+		t.Fatalf("automatic packages = %#v", result.AutomaticPackages)
+	}
+	empty := []RestartPackage{}
+	context.AutomaticPackages = &empty
+	data, err = marshalRestartContext(context)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err = decodeRestartContext(string(data))
+	if err != nil || result.AutomaticPackages == nil || len(*result.AutomaticPackages) != 0 {
+		t.Fatalf("empty automatic packages = %#v, %v", result, err)
 	}
 }

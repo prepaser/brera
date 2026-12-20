@@ -117,6 +117,14 @@ mod tests {
             ..LegacySaveLayout::default()
         };
         assert!(legacy.field("cflag", true).is_some());
+        let unicode = LegacySaveLayout {
+            fields: vec![LegacySaveField {
+                name: "café".into(),
+                ..layout.fields[0].clone()
+            }],
+            ..LegacySaveLayout::default()
+        };
+        assert!(unicode.field("CAFÉ", true).is_some());
 
         let case_sensitive = LegacySaveLayout {
             fields: vec![layout.fields[0].clone()],
@@ -158,10 +166,11 @@ impl LegacySaveLayout {
         if exact.is_some() || !self.ignore_case {
             return exact;
         }
-        let mut matches = self
-            .fields
-            .iter()
-            .filter(|field| field.character == character && field.name.eq_ignore_ascii_case(name));
+        let key = brera_model::__internal::key_preserving_whitespace(name);
+        let mut matches = self.fields.iter().filter(|field| {
+            field.character == character
+                && brera_model::__internal::key_preserving_whitespace(&field.name) == key
+        });
         let field = matches.next()?;
         matches.next().is_none().then_some(field)
     }

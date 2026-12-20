@@ -1549,6 +1549,12 @@ impl Vm {
                             "SAVEGAME/LOADGAME is only available in a save-capable system phase",
                             span,
                         ))
+                    } else if self.expression_call_active() {
+                        Some(self.fault(
+                            "E_EXPR_SUSPEND",
+                            "expression functions cannot wait for input",
+                            span,
+                        ))
                     } else {
                         self.save_game = Some(SaveGameTask {
                             save,

@@ -967,6 +967,19 @@ try {
     accounting.cancel();
   }
 
+  const promptRolling = new ReplayRecorder(1, 10 * 1024 * 1024);
+  const prompts = [{ value: "first", position: [10, 5, 200] }, { value: "second", position: null }, { value: "third", position: [0, 0, 100] }];
+  promptRolling.start(fingerprint, Uint8Array.of(0), consoleSnapshot, true, [], 1, undefined, undefined, prompts[0]);
+  for (let index = 0; index < 2; index += 1) {
+    promptRolling.input(index, "integer", { type: "value", value: "1" });
+    promptRolling.checkpoint(index + 1, "integer", consoleSnapshot, async () => Uint8Array.of(index + 1), undefined, 1, {}, prompts[index + 1]);
+  }
+  const promptSnapshot = await promptRolling.snapshot();
+  assert.deepEqual(promptSnapshot.prompt, prompts[1]);
+  assert.deepEqual(await decodeReplay(await encodeReplay(promptSnapshot)), promptSnapshot);
+  assert.equal(promptRolling.byteLength, referenceEncode(promptSnapshot, { useBigInt64: true }).byteLength + 1 + referenceEncode(consoleSnapshot, { useBigInt64: true }).byteLength + 8 + referenceEncode(prompts[2], { useBigInt64: true }).byteLength);
+  promptRolling.cancel();
+
   const byteBounded = new ReplayRecorder(64, 4);
   byteBounded.start(fingerprint, Uint8Array.of(1, 2, 3), consoleSnapshot, true);
   const byteBoundedBaseline = byteBounded.byteLength;
@@ -1186,6 +1199,11 @@ try {
   const countdownInput = structuredClone(document);
   countdownInput.steps[0].input = { type: "value", value: "4", echo: true, countdown: "Remaining 1.2" };
   assert.deepEqual(await decodeReplay(await encodeReplay(countdownInput)), countdownInput);
+  countdownInput.steps[0].input.clearDraft = false;
+  assert.deepEqual(await decodeReplay(await encodeReplay(countdownInput)), countdownInput);
+  countdownInput.steps[0].input.clearDraft = "false";
+  await assert.rejects(async () => decodeReplay(await encodeReplay(countdownInput)), /invalid or unsupported/);
+  delete countdownInput.steps[0].input.clearDraft;
   for (const countdown of [123, "Remaining NaN", "Remaining -1.0", "Remaining 1.2\nextra", "Remaining 12345678.9"]) {
     countdownInput.steps[0].input.countdown = countdown;
     await assert.rejects(async () => decodeReplay(await encodeReplay(countdownInput)), /invalid or unsupported/);

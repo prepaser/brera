@@ -25,6 +25,7 @@ pub enum DataTableQueryError {
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum Token {
     Identifier(String),
+    QuotedIdentifier(String),
     Integer(i64),
     Decimal(DecimalValue),
     Float(Float64Value),
@@ -1033,7 +1034,9 @@ impl Predicate {
                 let mut matches = false;
                 for choice in choices {
                     if let Some(mut choice) = choice.evaluate(context, row)? {
-                        if matches!(value, QueryValue::String(_)) {
+                        if matches!(value, QueryValue::String(_))
+                            && !matches!(choice, QueryValue::DateTime(_))
+                        {
                             choice = convert_value(
                                 choice,
                                 ConvertKind::String,
@@ -2191,7 +2194,7 @@ impl<'a> FilterParser<'a> {
                 self.expect(Token::RightParen)?;
                 Ok(value)
             }
-            Token::Identifier(name) => {
+            Token::Identifier(name) | Token::QuotedIdentifier(name) => {
                 let column = self
                     .table
                     .column_index(&name)
@@ -2219,7 +2222,9 @@ impl<'a> FilterParser<'a> {
         let name = name.to_ascii_uppercase();
         match name.as_str() {
             "COUNT" | "SUM" | "AVG" | "MIN" | "MAX" => {
-                let Token::Identifier(column_name) = self.next().clone() else {
+                let (Token::Identifier(column_name) | Token::QuotedIdentifier(column_name)) =
+                    self.next().clone()
+                else {
                     return Err(self.error(&format!("{name} requires a column name")));
                 };
                 self.expect(Token::RightParen)?;
@@ -2545,7 +2550,7 @@ fn tokenize(source: &str) -> Vec<Token> {
                 }
                 (
                     if closed {
-                        Token::Identifier(value)
+                        Token::QuotedIdentifier(value)
                     } else {
                         Token::Invalid("unterminated bracketed identifier".into())
                     },
@@ -3050,15 +3055,7 @@ fn uses_boolean_comparison(left: &QueryValue, right: &QueryValue) -> bool {
 fn parse_comparison_number(value: &[u16]) -> Result<Option<DecimalValue>, DataTableQueryError> {
     let value = query_string(value)?;
     let value = value.trim();
-    let (whole, fraction) = value.split_once('.').unwrap_or((value, ""));
-    if fraction.contains(',') {
-        return Ok(None);
-    }
-    Ok(DecimalValue::parse(&format!(
-        "{}.{}",
-        whole.replace(',', ""),
-        fraction
-    )))
+    Ok(DecimalValue::parse(value))
 }
 
 fn parse_comparison_float(value: &[u16], single: bool) -> Result<Option<f64>, DataTableQueryError> {
@@ -3178,8 +3175,10 @@ fn like_literal_nonignorable_count(literal: &str, case_sensitive: bool) -> usize
     literal
         .nfkd()
         .collect::<String>()
-        .graphemes(true)
-        .filter(|grapheme| compare_text("", grapheme, case_sensitive) != Ordering::Equal)
+        .chars()
+        .filter(|character| {
+            compare_text("", &character.to_string(), case_sensitive) != Ordering::Equal
+        })
         .count()
 }
 
@@ -3716,6 +3715,70 @@ mod tests {
     }
 
     #[test]
+    fn bracketed_boolean_keywords_are_column_names() {
+        let mut table = DataTable::new();
+        table.add_column("True".into(), DataKind::Boolean, false);
+        table.add_column("False".into(), DataKind::Boolean, false);
+        for value in [false, true] {
+            table
+                .add_row(&[
+                    ("True".into(), DataValue::Boolean(value)),
+                    ("False".into(), DataValue::Boolean(value)),
+                ])
+                .unwrap();
+        }
+        assert_eq!(
+            table.select_ids(Some("[True] = TRUE"), None).unwrap(),
+            vec![2]
+        );
+        assert_eq!(
+            table.select_ids(Some("[False] = FALSE"), None).unwrap(),
+            vec![1]
+        );
+    }
+
+    #[test]
+    fn complex_like_patterns_preserve_linguistic_matches() {
+        let mut table = DataTable::new();
+        table.add_column("Name".into(), DataKind::String, false);
+        table
+            .add_row(&[("Name".into(), DataValue::String("👨👩👧👦".into()))])
+            .unwrap();
+        for pattern in ["👨‍👩‍👧‍👦", "👨‍👩‍👧‍👦%", "%👨‍👩‍👧‍👦", "%👨‍👩‍👧‍👦%"]
+        {
+            assert_eq!(
+                table
+                    .select_ids(Some(&format!("Name LIKE '{pattern}'")), None)
+                    .unwrap(),
+                vec![1]
+            );
+        }
+    }
+
+    #[test]
+    fn decimal_comparison_rejects_thousands_separators() {
+        let mut table = DataTable::new();
+        table.add_column("Price".into(), DataKind::Decimal, false);
+        table
+            .add_row(&[(
+                "Price".into(),
+                DataValue::Decimal(DecimalValue::parse("1250").unwrap()),
+            )])
+            .unwrap();
+        for value in ["12,50", "1,250", ",1250"] {
+            assert!(
+                table
+                    .select_ids(Some(&format!("Price = '{value}'")), None)
+                    .is_err()
+            );
+        }
+        assert_eq!(
+            table.select_ids(Some("Price = '1250'"), None).unwrap(),
+            vec![1]
+        );
+    }
+
+    #[test]
     fn converts_datetime_to_the_fixed_datatable_string() {
         let mut table = DataTable::new();
         table.add_column("when".into(), DataKind::DateTime, true);
@@ -3823,6 +3886,17 @@ mod tests {
                 .select_ids(Some("'2024-03-01T12:00:00' = when"), None,)
                 .unwrap(),
             vec![1]
+        );
+        assert_eq!(
+            table
+                .select_ids(Some("'2024-03-01T12:00:00' IN (when)"), None)
+                .unwrap(),
+            vec![1]
+        );
+        assert!(
+            table
+                .select_ids(Some("'not-a-date' IN (when)"), None)
+                .is_err()
         );
         assert!(table.select_ids(Some("when = 'not-a-date'"), None).is_err());
     }

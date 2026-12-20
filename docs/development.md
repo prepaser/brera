@@ -64,6 +64,8 @@ npm run build:min      # minified distribution
 
 Both commands compile TypeScript and generate `brera.html`. The distribution build minifies CSS and JavaScript. Run the generator directly with `go run ./cmd/brera-gen`, or use `npm run build:core` to produce only the Wasm and browser bundles under `build/runtime/`.
 
+When `CARGO_TARGET_DIR` is set, the runtime build uses a separate subdirectory under `brera-worktrees/` for each checkout. This keeps concurrent builds from picking up another checkout's Wasm.
+
 ### Native Applications
 
 Both desktop builds stage their embedded HTML separately from the source tree. To run either executable, Linux needs WebKitGTK 4.1 or 6.0, Windows needs the WebView2 Runtime, and macOS uses its built-in WebKit framework.

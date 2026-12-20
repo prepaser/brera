@@ -206,6 +206,9 @@ fn implicit_translation_uses_source_tables_all_reads_and_recent_name_fallback() 
             ("item".into(), "道具".into()),
         ],
     );
+    let rows = translations.tables.get_mut("ALL").unwrap();
+    rows.extend((0..150).rev().map(|n| (format!("key{n}"), n.to_string())));
+    rows.push(("item".into(), "ignored duplicate".into()));
     let program = compile_bundle(ProgramBundle {
         profile: CompatibilityProfile::EmuEe,
         translations,

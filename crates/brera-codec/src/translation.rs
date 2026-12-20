@@ -190,7 +190,7 @@ fn load_character_file(
                         format!("character number {id} is already defined"),
                         warnings,
                     );
-                    break;
+                    continue;
                 }
                 characters.insert(id, character);
             }
@@ -447,6 +447,21 @@ mod tests {
         assert_eq!(character.callname, "");
         assert_eq!(character.cstr.get(&2).map(String::as_str), Some("Custom"));
         assert!(!tables.characters.contains_key(&5));
+    }
+
+    #[test]
+    fn duplicate_character_does_not_discard_following_records() {
+        let (tables, warnings) = load([
+            ("CSV/TRCHARAA.csv", "NO,1\nNAME,first\nENDCHR,\n"),
+            (
+                "CSV/TRCHARAZ.csv",
+                "NO,1\nNAME,duplicate\nENDCHR,\nNO,2\nNAME,second\nENDCHR,\n",
+            ),
+        ])
+        .unwrap();
+        assert_eq!(tables.characters[&1].name, "first");
+        assert_eq!(tables.characters[&2].name, "second");
+        assert_eq!(warnings.len(), 1);
     }
 
     #[test]

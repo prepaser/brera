@@ -213,8 +213,9 @@ pub(crate) fn continue_streamed_compile(
             message: "streamed compile is not pending".into(),
         };
     };
-    if let Err(diagnostics) = state.session.supply_source(index, text) {
+    if let Err(mut diagnostics) = state.session.supply_source(index, text) {
         let source_order = state.session.source_order();
+        diagnostics.splice(0..0, std::mem::take(&mut state.diagnostics));
         runtime.streamed_compile = None;
         return compile_failed(CompileFailure {
             diagnostics,
@@ -235,8 +236,9 @@ fn next_streamed_source_or_finish(runtime: &mut super::Runtime) -> Response {
             index: request.index as u32,
         },
         Ok(None) => finish_streamed_compile(runtime),
-        Err(diagnostics) => {
+        Err(mut diagnostics) => {
             let source_order = state.session.source_order();
+            diagnostics.splice(0..0, std::mem::take(&mut state.diagnostics));
             runtime.streamed_compile = None;
             compile_failed(CompileFailure {
                 diagnostics,

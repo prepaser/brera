@@ -194,6 +194,20 @@ export {
 export { ProjectFileStore } from "./project-file.js";
 export { spriteKey } from "./sprite-key.js";
 
+function restoreSpriteCache<T>(target: Map<string, Promise<T | null>>, saved: ReadonlyMap<string, Promise<T | null>>): void {
+  target.clear();
+  for (const [key, promise] of saved) {
+    target.set(key, promise);
+    // Detached reads may have failed while the candidate owned the cache.
+    const evict = () => {
+      if (target.get(key) === promise) target.delete(key);
+    };
+    void promise.then(value => {
+      if (value === null) evict();
+    }, evict);
+  }
+}
+
 export class ProjectHost {
   readonly #files: ProjectFileStore;
   readonly #overlay: MemoryWriteOverlay;
@@ -1999,6 +2013,7 @@ export class ProjectHost {
     const linked = linkAbortSignals(this.#disposeController.signal, signal);
     const previousEpoch = this.#lifecycleEpoch;
     const previousBudget = this.#spriteBudget;
+    const previousSourceGeneration = this.#spriteSourceGeneration;
     const candidateBudget = this.createSpriteBudget();
     const previousBackgroundCache = this.#clientBackgroundCache;
     const candidateBackgroundCache = clientBackgroundCache();
@@ -2044,7 +2059,8 @@ export class ProjectHost {
     this.#previousSpriteBudget = previousBudget;
     this.#clientBackgroundCache = candidateBackgroundCache;
     this.#retainedClientBackgroundCache = previousBackgroundCache;
-    this.#resourceRenderState = { budget: previousBudget, cache: previousBackgroundCache, sourceGeneration: this.#spriteSourceGeneration };
+    this.#resourceRenderState = { budget: previousBudget, cache: previousBackgroundCache, sourceGeneration: previousSourceGeneration };
+    this.#spriteSourceGeneration = this.#nextSpriteSourceGeneration++;
     const epoch = this.#lifecycleEpoch;
     const current = (): boolean =>
       !settled &&
@@ -2077,6 +2093,16 @@ export class ProjectHost {
         for (const { face, family } of font.faces) {
           this.#fontFaces.add(face);
           this.#fontFamilies.add(family);
+        }
+      }
+      this.captureSpriteAnimationStarts(previousCbgLayers);
+      for (const layer of refreshedCbgLayers) {
+        if (layer.kind === "graphics") continue;
+        const sprites = layer.kind === "sprite" ? [layer.normal] : [layer.normal, layer.selected];
+        for (const sprite of sprites) {
+          if (!sprite || !("name" in sprite) || !("frames" in sprite) || sprite.animationStart !== null) continue;
+          const start = this.#spriteAnimationStarts.get(spriteKey(sprite.name));
+          if (start !== undefined) sprite.animationStart = start;
         }
       }
       settled = true;
@@ -2121,6 +2147,7 @@ export class ProjectHost {
       }
       releaseBitmaps(this.#graphicsFileBitmaps.values());
       this.discardClientBackgroundCache(candidateBackgroundCache);
+      this.#spriteSourceGeneration = previousSourceGeneration;
       this.#clientBackgroundCache = previousBackgroundCache;
       this.#retainedClientBackgroundCache = null;
       this.releaseSpriteImages(this.#spriteImages.values());
@@ -2152,22 +2179,7 @@ export class ProjectHost {
       for (const [key, pixels] of previousGraphicsBitmapPixels) {
         this.#graphicsFileBitmapPixels.set(key, pixels);
       }
-      this.#resolvedSprites.clear();
-      for (const [key, sprite] of previousSprites) {
-        this.#resolvedSprites.set(key, sprite);
-        void sprite.then(
-          (value) => {
-            if (value === null && this.#resolvedSprites.get(key) === sprite) {
-              this.#resolvedSprites.delete(key);
-            }
-          },
-          () => {
-            if (this.#resolvedSprites.get(key) === sprite) {
-              this.#resolvedSprites.delete(key);
-            }
-          },
-        );
-      }
+      restoreSpriteCache(this.#resolvedSprites, previousSprites);
       this.#spritePositionOverrides.clear();
       for (const [key, position] of previousPositionOverrides) {
         this.#spritePositionOverrides.set(key, { ...position });
@@ -2177,16 +2189,12 @@ export class ProjectHost {
         this.#spriteAnimationStarts.set(key, start);
       }
       this.#spriteDeclarations = previousDeclarations;
-      this.#spriteDimensions.clear();
-      for (const [key, dimensions] of previousDimensions) {
-        this.#spriteDimensions.set(key, dimensions);
-      }
-      this.#spriteImages.clear();
-      for (const [key, image] of previousImages) this.#spriteImages.set(key, image);
-      this.#resourceMutationSpriteImages.clear();
-      for (const [key, image] of previousMutationImages) {
-        this.#resourceMutationSpriteImages.set(key, image);
-      }
+      if (previousDeclarations) void previousDeclarations.catch(() => {
+        if (this.#spriteDeclarations === previousDeclarations) this.#spriteDeclarations = null;
+      });
+      restoreSpriteCache(this.#spriteDimensions, previousDimensions);
+      restoreSpriteCache(this.#spriteImages, previousImages);
+      restoreSpriteCache(this.#resourceMutationSpriteImages, previousMutationImages);
       this.#lifecycleEpoch = previousEpoch;
       this.#cbgInvalidator?.();
       this.#imageInvalidator?.();
@@ -2340,17 +2348,6 @@ export class ProjectHost {
       this.#cbgButtonMap = snapshot.buttonMap;
       this.#cbgOrder = snapshot.order;
     };
-    const restoreImages = (target: Map<string, Promise<SpriteImage | null>>, saved: Map<string, Promise<SpriteImage | null>>): void => {
-      target.clear();
-      for (const [key, promise] of saved) {
-        target.set(key, promise);
-        void promise.then((image) => {
-          if (!image && target.get(key) === promise) target.delete(key);
-        }, () => {
-          if (target.get(key) === promise) target.delete(key);
-        });
-      }
-    };
     const candidateDimensions: SpriteDimensionsCache = new Map();
     for (const [path, promise] of previousDimensions) {
       let copy!: Promise<readonly [number, number] | null>;
@@ -2443,8 +2440,8 @@ export class ProjectHost {
           if (this.#spriteDeclarations === previousDeclarations) this.#spriteDeclarations = null;
         });
         installState(state, true);
-        restoreImages(this.#spriteImages, previousImages);
-        restoreImages(this.#resourceMutationSpriteImages, previousMutationImages);
+        restoreSpriteCache(this.#spriteImages, previousImages);
+        restoreSpriteCache(this.#resourceMutationSpriteImages, previousMutationImages);
         guard.status = "rollback";
         guard.settle();
         if (this.#replaySpriteGuard === guard) this.#replaySpriteGuard = null;
@@ -3783,7 +3780,7 @@ export class ProjectHost {
           declaration.values,
           dimensions[0],
           dimensions[1],
-          declaration.path,
+          this.#files.cachedReadPath(declaration.path) ?? declaration.path,
         );
         if (!frame) continue;
         frame.sourceGeneration = sourceGeneration;
@@ -3837,9 +3834,9 @@ export class ProjectHost {
   private captureSpriteAnimationStarts(
     layers: readonly ClientBackgroundLayer[],
   ): void {
-    const remember = (name: string, sprite: SpriteMetadata | null): void => {
+    const remember = (name: string, sprite: SpriteMetadata | null, identity: number | undefined): void => {
       if (!sprite || !("frames" in sprite) || sprite.animationStart === null) return;
-      this.#spriteAnimationStarts.set(name, sprite.animationStart);
+      if (identity === undefined || this.#spriteGenerations.get(name) === identity) this.#spriteAnimationStarts.set(name, sprite.animationStart);
     };
     for (const layer of layers) {
       const candidates = layer.kind === "sprite"
@@ -3847,10 +3844,11 @@ export class ProjectHost {
         : layer.kind === "button"
           ? [layer.normal, layer.selected]
           : [];
-      for (const candidate of candidates) {
+      for (const [index, candidate] of candidates.entries()) {
         if (candidate && this.#disposedClientBackgroundSprites.has(candidate)) continue;
         if (candidate && "name" in candidate && "frames" in candidate) {
-          remember(spriteKey(candidate.name), candidate);
+          const identity = layer.kind === "sprite" ? layer.spriteIdentity : layer.kind === "button" ? (index === 0 ? layer.normalSpriteIdentity : layer.selectedSpriteIdentity) : undefined;
+          remember(spriteKey(candidate.name), candidate, identity);
         }
       }
     }
@@ -3904,6 +3902,11 @@ export class ProjectHost {
     budget = this.#spriteBudget,
     sourceGeneration = this.#spriteSourceGeneration,
   ): Promise<readonly [number, number] | null> {
+    const resolved = await this.#files.resolveReadPath(path, signal);
+    if (!resolved) return null;
+    path = resolved;
+    const existing = await budget.maps.dimensions(path, sourceGeneration);
+    if (existing) return existing;
     const data = await this.readFile(path, signal);
     if (!data) return null;
     const encoded = encodedImageDimensions(data);
@@ -3923,6 +3926,10 @@ export class ProjectHost {
 
   private async captureSpriteSource(frame: SpriteFrameMetadata, signal?: AbortSignal, budget: SpriteBudget = this.#spriteBudget, sourceGeneration = this.#spriteSourceGeneration) {
     const generation = frame.sourceGeneration ?? sourceGeneration;
+    const cached = this.#files.cachedReadPath(frame.path);
+    const resolved = budget.maps.has(frame.path, generation) ? frame.path : cached || await this.#files.resolveReadPath(frame.path, signal);
+    if (!resolved) return null;
+    frame = { ...frame, path: resolved };
     const guard = this.#replaySpriteGuard;
     if (guard?.status === "pending" && budget === guard.candidateBudget &&
         sourceGeneration === guard.candidateSourceGeneration &&
@@ -4025,7 +4032,7 @@ export class ProjectHost {
     if (budget === this.#spriteBudget && sourceGeneration === this.#spriteSourceGeneration) return true;
     const guard = this.#replaySpriteGuard;
     if (guard) return guard.status === "pending" && guard.budget === budget && guard.sourceGeneration === sourceGeneration;
-    return budget === this.#previousSpriteBudget && sourceGeneration === this.#spriteSourceGeneration;
+    return budget === this.#previousSpriteBudget && sourceGeneration === this.#resourceRenderState?.sourceGeneration;
   }
 
   private staticSpriteSampler(frame: SpriteFrameMetadata, source: ImageMapSource, budget: SpriteBudget) {
@@ -4361,29 +4368,40 @@ export class ProjectHost {
     layers: readonly ClientBackgroundLayer[],
     signal?: AbortSignal,
   ): Promise<ClientBackgroundLayer[]> {
+    const resolve = async (name: string, identity: number | undefined, previous: CbgSprite | null): Promise<CbgSprite | null> => {
+      if (previous && !this.#disposedClientBackgroundSprites.has(previous) && identity !== undefined && this.#spriteGenerations.get(spriteKey(name)) !== identity) {
+        if (this.#previousSpriteBudget && !("kind" in previous)) {
+          for (const frame of "frames" in previous ? previous.frames : [previous]) {
+            if (frame.sourceGeneration !== undefined) this.#spriteBudget.maps.retainSource(this.#previousSpriteBudget.maps, frame.path, frame.sourceGeneration);
+          }
+        }
+        return previous;
+      }
+      return this.resolveClientBackgroundSprite(name, signal, identity);
+    };
     return Promise.all(layers.map(async (layer) => {
       signal?.throwIfAborted();
       if (layer.kind === "graphics") return layer;
       if (layer.kind === "sprite") {
         return {
           ...layer,
-          normal: await this.resolveClientBackgroundSprite(
+          normal: await resolve(
             layer.name,
-            signal,
             layer.spriteIdentity,
+            layer.normal,
           ),
         };
       }
       const [normal, selected] = await Promise.all([
-        this.resolveClientBackgroundSprite(
+        resolve(
           layer.normalName,
-          signal,
           layer.normalSpriteIdentity,
+          layer.normal,
         ),
-        this.resolveClientBackgroundSprite(
+        resolve(
           layer.selectedName,
-          signal,
           layer.selectedSpriteIdentity,
+          layer.selected,
         ),
       ]);
       return { ...layer, normal, selected };
@@ -4438,9 +4456,8 @@ export class ProjectHost {
     const generation = frame.sourceGeneration ?? sourceGeneration;
     let key = cache.paths.get(frame);
     if (!key) {
-      const cached = this.#files.cachedReadPath(frame.path);
-      if (cached === null) return null;
-      let path = cached ?? (budget.maps.has(frame.path, generation) ? frame.path : undefined);
+      let path = budget.maps.has(frame.path, generation) ? frame.path : this.#files.cachedReadPath(frame.path);
+      if (path === null) return null;
       if (!path) path = await abortableHostWait(this.#files.resolveReadPath(frame.path, ownerSignal), signal) ?? undefined;
       if (!path) return null;
       key = `${generation}:${bitmapCacheKey(path)}`;

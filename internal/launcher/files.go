@@ -30,6 +30,13 @@ func (s *Server) serveFile(w http.ResponseWriter, r *http.Request, rel string) {
 	s.mu.RLock()
 	f, info, err := s.openRegular(rel)
 	s.mu.RUnlock()
+	if errors.Is(err, fs.ErrNotExist) {
+		if err = s.recoverReadBackups(r.Context(), rel, false); err == nil {
+			s.mu.RLock()
+			f, info, err = s.openRegular(rel)
+			s.mu.RUnlock()
+		}
+	}
 	if err != nil {
 		s.writeFSError(w, err)
 		return

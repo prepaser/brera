@@ -77,6 +77,12 @@ export class ImageMapCache {
     return this.#sources.has(key) || this.#captures.has(key);
   }
 
+  async dimensions(path: string, generation: number): Promise<readonly [number, number] | null> {
+    const key = this.key(path, generation);
+    const source = this.#sources.get(key) ?? (await this.#captures.get(key)?.promise)?.source;
+    return source ? [source.width, source.height] : null;
+  }
+
   async capture(path: string, generation: number, width: number, height: number, signal?: AbortSignal, initial?: Uint8Array): Promise<{ source: ImageMapSource; data: Uint8Array } | null> {
     signal?.throwIfAborted();
     const key = this.key(path, generation);
@@ -194,27 +200,42 @@ export class ImageMapCache {
     };
   }
 
+  private cloneSource(source: ImageMapSource): ImageMapSource {
+    const copy: ImageMapSource = {
+      path: source.path,
+      digest: source.digest,
+      width: source.width,
+      height: source.height,
+      epoch: this.#epoch,
+      data: null,
+      colors: null,
+      pending: null,
+      attempted: source.pending === null && source.attempted,
+      pinned: 0,
+      retired: false,
+    };
+    this.#owned.add(copy);
+    return copy;
+  }
+
+  retainSource(previous: ImageMapCache, path: string, generation: number): void {
+    const key = this.key(path, generation);
+    const source = previous.#sources.get(key);
+    if (!source || this.#sources.has(key)) return;
+    const copy = this.cloneSource(source);
+    this.setSource(key, copy);
+    if (source.data) this.storeRaw(copy, source.data);
+    this.trimSources();
+  }
+
   fork(fromGeneration: number, toGeneration: number): ImageMapCache {
     const fork = new ImageMapCache(this.#read, this.#rawLimit, this.#colorLimit);
     const sources = new Map<ImageMapSource, ImageMapSource>();
     for (const [key, source] of this.#sources) {
       let copy = sources.get(source);
       if (!copy) {
-        copy = {
-          path: source.path,
-          digest: source.digest,
-          width: source.width,
-          height: source.height,
-          epoch: fork.#epoch,
-          data: null,
-          colors: null,
-          pending: null,
-          attempted: source.pending === null && source.attempted,
-          pinned: 0,
-          retired: false,
-        };
+        copy = fork.cloneSource(source);
         sources.set(source, copy);
-        fork.#owned.add(copy);
       }
       fork.setSource(key, copy);
     }

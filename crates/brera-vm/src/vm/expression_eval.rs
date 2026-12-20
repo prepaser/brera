@@ -730,13 +730,16 @@ impl Vm {
                                 },
                             );
                         } else if builtin == builtin_id::STRFORM {
-                            let source = values.first().map(Value::as_string).ok_or_else(|| {
-                                self.fault(
-                                    "E_BUILTIN_ARITY",
-                                    "STRFORM expects 1..=1 arguments, got 0",
-                                    span,
-                                )
-                            })?;
+                            let source = values
+                                .first()
+                                .map(brera_core::__internal::dynamic_source)
+                                .ok_or_else(|| {
+                                    self.fault(
+                                        "E_BUILTIN_ARITY",
+                                        "STRFORM expects 1..=1 arguments, got 0",
+                                        span,
+                                    )
+                                })?;
                             let form = self
                                 .compile_dynamic_form(&source, span)
                                 .map_err(|fault| VmEvent::Fault { fault })?;
@@ -3730,10 +3733,9 @@ impl Vm {
                 }
                 ExprOp::Utf16String(id) => {
                     let units = self
-                        .program
-                        .strings
-                        .get(id as usize)
-                        .and_then(|value| brera_core::__internal::utf16_string_units(value))
+                        .dynamic_strings
+                        .get(id)
+                        .and_then(brera_core::__internal::utf16_string_units)
                         .ok_or_else(|| self.fault("E_EXPR_STATE", "invalid UTF-16 string", span))?;
                     let value = Value::Text(brera_core::EraString::Utf16(units.collect()));
                     machine

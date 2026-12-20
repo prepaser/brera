@@ -793,7 +793,7 @@ impl Vm {
                         span,
                     ));
                 };
-                let source = value.as_string();
+                let source = brera_core::__internal::dynamic_source(value);
                 let mut parts = split_arguments(&source);
                 if parts.len() > 1
                     && parts.last().is_some_and(|part| part.is_empty())

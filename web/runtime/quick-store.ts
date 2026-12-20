@@ -559,7 +559,8 @@ export class QuickStore {
           return bounded(data);
         }
         if (state !== "unchanged") {
-          await finalizeProjectSave(key, signal, pending.journal, aliasOwner).catch(() => undefined);
+          if (aliases) await finalizeProjectSave(key, signal, pending.journal, aliasOwner);
+          else await finalizeProjectSave(key, signal, pending.journal, aliasOwner).catch(() => undefined);
           ignored.add(key);
           return null;
         }

@@ -46,6 +46,7 @@ export interface ExtensionSource {
   readonly overrides?: ReadonlyMap<string, ExtensionOverride>;
   readonly automatic?: boolean;
   readonly label?: string;
+  readonly frozen?: boolean;
 }
 
 export interface LoadedExtensionSource extends ExtensionSource {
@@ -156,12 +157,19 @@ export async function discoverEnabledManifests(
 async function discoverSources(sources: readonly ExtensionSource[], options: ProjectScanOptions) {
   return mapConcurrent(sources, async source => {
     const found = await discoverManifests(source.root, options, source.automatic);
-    if (!source.automatic && !found.packages.length) {
+    if (!source.automatic && !source.frozen && !found.packages.length) {
       throw new Error("no extension packages were found at the selected source");
+    }
+    if (source.frozen) {
+      for (const [path, override] of source.overrides ?? []) {
+        if (override.enabled && !found.packages.some(pkg => pkg.packagePath === path)) {
+          throw new ExtensionConfigurationError(`Extension in ${path || "selected folder"} is missing; reconfigure the extension selection`);
+        }
+      }
     }
     const selected = found.packages.map(pkg => {
       const text = decodeManifest(pkg.bytes);
-      const override = source.overrides?.get(pkg.packagePath);
+      const override = source.overrides?.get(pkg.packagePath) ?? (source.frozen ? { enabled: false } : undefined);
       if (override?.id !== undefined) {
         const current = parseExtensionManifest(text, { includeDisabledDetails: true });
         if (current.id !== override.id) {

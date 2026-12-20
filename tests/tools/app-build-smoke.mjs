@@ -54,6 +54,16 @@ try {
   assert.match(builtHTML, new RegExp(buildToken));
   assert.match(builtHTML, /__BRERA_SMOKE_UI__/);
   assert.ok(builtBinary.includes(Buffer.from(builtHTML)), "app artifact did not embed staged HTML");
+  const previousMask = process.umask(0o002);
+  try {
+    await exec(process.execPath, ["tools/build-app.mjs"], {
+      cwd: workspace,
+      env: { ...env, BRERA_APP_BUILD_DIR: "relative-build", BRERA_APP_OUTPUT_DIR: join(directory, "relative-app"), BRERA_APP_HTML: join(directory, "relative.html") },
+    });
+  } finally {
+    process.umask(previousMask);
+  }
+  assert.ok((await lstat(join(directory, "relative-app", process.platform === "win32" ? "brera.exe" : "brera"))).isFile());
   assert.deepEqual(
     (await readdir(directory)).filter((name) => name.startsWith(".app-staging-")),
     [],

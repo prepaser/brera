@@ -61,6 +61,7 @@ try {
       let start;
       let gated = delayed;
       let reads = 0;
+      let failNext = false;
       let frozen = false;
       let thaw;
       const freezeGate = new Promise((resolve) => { thaw = resolve; });
@@ -92,6 +93,7 @@ try {
                 gated = false;
                 start();
                 await gate;
+                if (failNext) { failNext = false; return null; }
               }
             }
             return value;
@@ -101,6 +103,7 @@ try {
         },
         started,
         release: () => release(),
+        failNext: () => { failNext = true; },
         offline: () => { offline = true; },
         replace: (value) => files.set("resources/image.png", value),
         freeze: () => { frozen = true; },
@@ -308,7 +311,67 @@ try {
       const after = await draw();
       stagedBackground = { before, during, rolledBack, after };
     } finally { stagedHost.dispose(); }
-    return { pendingBefore, pendingAfter, mutation, positions, preserved, committed, sourceLifetime, transparentColors, cbg, retainedBackground, stagedBackground };
+    const retained = makeProvider("still,image.png,0,0,1,1\n", red);
+    const retainedHost = new SpriteTransactionTest.ProjectHost(retained.provider, () => true);
+    let disposedRefresh;
+    try {
+      const identity = (await retainedHost.spriteIdentity("still")).generation;
+      await retainedHost.graphics("cbgSetSprite", [str("still"), int(0), int(0), int(1)], undefined, identity);
+      const canvas = new OffscreenCanvas(1, 1);
+      const context = canvas.getContext("2d");
+      const draw = async () => {
+        context.clearRect(0, 0, 1, 1);
+        await retainedHost.renderClientBackground(context, context, 1, 1, -1);
+        return [...context.getImageData(0, 0, 1, 1).data];
+      };
+      const before = await draw();
+      await retainedHost.graphics("spriteDisposeAll", [int(1)]);
+      retained.replace(blue);
+      await retainedHost.reloadResources();
+      disposedRefresh = [before, await draw()];
+    } finally { retainedHost.dispose(); }
+
+    let now = 1000;
+    Object.defineProperty(globalThis, "performance", { configurable: true, value: { now: () => now } });
+    const animated = makeProvider("walk,ANIME,1,1\nwalk,image.png,0,0,1,1,0,0,100\nwalk,image.png,0,0,1,1,0,0,100\n", red);
+    const animatedHost = new SpriteTransactionTest.ProjectHost(animated.provider, () => true);
+    let animationRefresh;
+    try {
+      await animatedHost.graphics("cbgSetSprite", [str("walk"), int(0), int(0), int(1)]);
+      const transaction = await animatedHost.prepareResourceReload();
+      const canvas = new OffscreenCanvas(1, 1);
+      const context = canvas.getContext("2d");
+      await animatedHost.renderClientBackground(context, context, 1, 1, -1);
+      now = 1150;
+      await animatedHost.renderClientBackground(context, context, 1, 1, -1);
+      transaction.commit();
+      const after = (await animatedHost.spriteImage("walk")).animationState();
+      animationRefresh = after;
+    } finally { animatedHost.dispose(); }
+    const aliases = makeProvider("a,image.png,0,0,1,1\nb,IMAGE.PNG,0,0,1,1\n", red);
+    const aliasHost = new SpriteTransactionTest.ProjectHost(aliases.provider, () => true);
+    let aliasColor;
+    try {
+      await aliasHost.graphics("spriteGetColor", [str("a"), int(0), int(0)]);
+      aliases.replace(blue);
+      aliasColor = await aliasHost.graphics("spriteGetColor", [str("b"), int(0), int(0)]);
+    } finally { aliasHost.dispose(); }
+    const failed = makeProvider("still,image.png\n", red, true);
+    const failedHost = new SpriteTransactionTest.ProjectHost(failed.provider, () => true);
+    let failedRollback;
+    try {
+      const pending = failedHost.spriteImage("still");
+      await failed.started;
+      const transaction = await failedHost.prepareResourceReload();
+      failed.failNext();
+      failed.release();
+      const first = await pending;
+      transaction.rollback();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const next = await failedHost.spriteImage("still");
+      failedRollback = [first === null, next !== null];
+    } finally { failed.release(); failedHost.dispose(); }
+    return { pendingBefore, pendingAfter, mutation, positions, preserved, committed, sourceLifetime, transparentColors, cbg, retainedBackground, stagedBackground, disposedRefresh, animationRefresh, aliasColor, failedRollback };
   });
 
   assert.deepEqual(result.pendingBefore, { loaded: true, width: 1, image: true });
@@ -320,6 +383,10 @@ try {
   assert.deepEqual(result.sourceLifetime, { before: 1, after: 1, map: 0xff0000, pixel: 0xffff0000, drawn: 0xffff0000 });
   assert.deepEqual(result.transparentColors, [0xaabbcc, 0xffffff]);
   assert.deepEqual(result.retainedBackground, [255, 255]);
+  assert.deepEqual(result.disposedRefresh, [[255, 0, 0, 255], [255, 0, 0, 255]]);
+  assert.deepEqual(result.animationRefresh, { index: 1, remaining: 50 });
+  assert.equal(result.aliasColor, 0xffff0000);
+  assert.deepEqual(result.failedRollback, [true, true]);
   assert.deepEqual(result.stagedBackground, {
     before: [255, 0, 0, 255], during: [255, 0, 0, 255],
     rolledBack: [255, 0, 0, 255], after: [0, 0, 255, 255],

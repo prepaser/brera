@@ -179,7 +179,7 @@ export class ScopedFileProvider implements FileProvider {
   async loadProjectFiles(options: ProviderRequestOptions = {}): Promise<readonly ProviderFile[] | null> {
     options.signal?.throwIfAborted();
     this.#scanReceipt = null;
-    if (this.#base instanceof WebDavFileProvider) return null;
+    if (this.#base instanceof WebDavFileProvider || this.#base instanceof LocalFileProvider) return null;
     const selected = await this.selectProjectPack(options);
     this.#scanReceipt = selected?.receipt ?? null;
     return selected?.files ?? null;
@@ -263,7 +263,7 @@ export class ScopedFileProvider implements FileProvider {
   async listProjectFiles(options: ProviderRequestOptions = {}): Promise<readonly string[] | null> {
     options.signal?.throwIfAborted();
     this.#scanReceipt = null;
-    if (this.#base instanceof WebDavFileProvider) return null;
+    if (this.#base instanceof WebDavFileProvider || this.#base instanceof LocalFileProvider) return null;
     const selected = await this.selectProjectIndex(options);
     this.#scanReceipt = selected?.receipt ?? null;
     return selected?.paths ?? null;
@@ -349,7 +349,7 @@ export class ScopedFileProvider implements FileProvider {
     paths: readonly string[],
     options: ProviderRequestOptions = {},
   ): Promise<ProviderSourceRevision> {
-    if (this.#base instanceof WebDavFileProvider) {
+    if (this.#base instanceof WebDavFileProvider || this.#base instanceof LocalFileProvider) {
       const receipt: ProviderScanReceipt = { kind: "files", files: await this.captureScopedFiles(paths, options) };
       return { receipt, revision: await scopedReceiptRevision(receipt) };
     }

@@ -217,8 +217,8 @@ const parseArgs = (kind, args) => {
 
 const config = (kind) => {
   if (kind === "player") {
-    const buildDir = process.env.BRERA_PLAYER_BUILD_DIR ?? join(root, "build");
-    const outputDir = process.env.BRERA_PLAYER_OUTPUT_DIR ?? join(buildDir, "player");
+    const buildDir = resolve(root, process.env.BRERA_PLAYER_BUILD_DIR ?? "build");
+    const outputDir = resolve(root, process.env.BRERA_PLAYER_OUTPUT_DIR ?? join(buildDir, "player"));
     return {
       allName: "brera-player",
       binary: "brera-player",
@@ -227,7 +227,7 @@ const config = (kind) => {
       publicationLockDir: join(root, "build", "locks"),
       sourceMain: join(root, "cmd", "brera-player", "main.go"),
       embeddedHTML: "brera-player.html",
-      outputHTML: process.env.BRERA_PLAYER_HTML ?? join(outputDir, "brera-player.html"),
+      outputHTML: resolve(root, process.env.BRERA_PLAYER_HTML ?? join(outputDir, "brera-player.html")),
       stagedHTML: "brera-player.html",
       staging: ".player-staging-",
       lock: "player",
@@ -236,16 +236,16 @@ const config = (kind) => {
     };
   }
   if (kind === "app") {
-    const buildDir = process.env.BRERA_APP_BUILD_DIR ?? join(root, "build");
+    const buildDir = resolve(root, process.env.BRERA_APP_BUILD_DIR ?? "build");
     return {
       allName: "brera",
       binary: "brera",
       buildDir,
-      outputDir: process.env.BRERA_APP_OUTPUT_DIR ?? join(buildDir, "app"),
+      outputDir: resolve(root, process.env.BRERA_APP_OUTPUT_DIR ?? join(buildDir, "app")),
       publicationLockDir: join(root, "build", "locks"),
       sourceMain: join(root, "cmd", "brera", "main.go"),
       embeddedHTML: "brera.html",
-      outputHTML: process.env.BRERA_APP_HTML ?? join(root, "brera.html"),
+      outputHTML: resolve(root, process.env.BRERA_APP_HTML ?? "brera.html"),
       stagedHTML: "brera.html",
       staging: ".app-staging-",
       lock: "app",
@@ -1278,7 +1278,7 @@ async function prepareOutputDirectory(outputDir) {
     await requireSafePath(outputDir);
     return false;
   }
-  await mkdir(outputDir);
+  await mkdir(outputDir, { mode: 0o700 });
   await requireSafePath(outputDir);
   return true;
 }
@@ -1486,7 +1486,14 @@ async function buildDesktop(kind, args = process.argv.slice(2)) {
         await run("go", ["build", "-trimpath", "-buildvcs=false", "-tags", settings.tag, "-ldflags=" + ldflags.join(" "), "-o", staged, "."], env, signal, moduleDir);
       }
 
-      await publishDesktop({ artifacts, outputDir: settings.outputDir, stagedHTML, outputHTML: settings.outputHTML, signal, journalDir: settings.buildDir, recoverySettings: settings });
+      const lockController = new AbortController();
+      const runtimeLock = await acquireKernelBuildLock(join(root, "build/runtime/.build-lock"), { signal, onLoss: (error) => lockController.abort(error) });
+      try {
+        await publishDesktop({ artifacts, outputDir: settings.outputDir, stagedHTML, outputHTML: settings.outputHTML, signal: AbortSignal.any([signal, lockController.signal]), journalDir: settings.buildDir, recoverySettings: settings });
+        runtimeLock.assertOwned();
+      } finally {
+        await runtimeLock();
+      }
     } catch (error) {
       if (error?.desktopProcessTreeUndrained) {
         preserveStaging = true;

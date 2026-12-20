@@ -335,6 +335,10 @@ button.toolbar-select {
 }
 
 @media (max-width: 760px) {
+  .app.editor-open > :not(.editor-panel) {
+    visibility: hidden;
+  }
+
   .app.editor-open {
     grid-template-columns: minmax(0, 1fr);
   }

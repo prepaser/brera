@@ -545,7 +545,7 @@ export class HttpFileProvider implements FileProvider {
   ): Promise<ProviderFileRead> {
     try {
       return await this.readUrlWithReceipt(
-        new URL(name, this.root),
+        this.url(name, false),
         name,
         MAX_PROJECT_ARTIFACT_BYTES,
         options,
@@ -564,7 +564,7 @@ export class HttpFileProvider implements FileProvider {
   ): Promise<ProviderFileRead> {
     try {
       return await this.readUrlDigestWithReceipt(
-        new URL(name, this.root),
+        this.url(name, false),
         name,
         MAX_PROJECT_ARTIFACT_BYTES,
         options,

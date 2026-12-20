@@ -59,6 +59,7 @@ try {
   });
   const wrapped = page.locator("#wrapped-choices button");
   assert.deepEqual(await wrapped.evaluateAll(buttons => buttons.map(b => b.tabIndex)), [0, -1, -1, -1, 0]);
+  assert.equal(await wrapped.nth(0).getAttribute("aria-label"), "abcdefghijklmnop");
   await wrapped.nth(0).focus();
   await page.keyboard.press("Tab");
   assert.equal(await wrapped.nth(4).evaluate(b => b === document.activeElement), true);
@@ -69,7 +70,30 @@ try {
     wrapped.renderer.render(wrapped.model.lines, wrapped.model.activeChoiceGeneration, true, "integer");
   });
   assert.deepEqual(await wrapped.evaluateAll(buttons => buttons.map(b => b.tabIndex)), [0, -1, 0]);
+  assert.equal(await wrapped.nth(0).getAttribute("aria-label"), "abcdefghijklmnop");
   await page.evaluate(() => globalThis.wrapped.root.remove());
+  const grouped = await page.evaluate(() => {
+    const root = document.createElement("section");
+    document.body.append(root);
+    const model = new BreraChoiceTest.ConsoleModel();
+    model.apply([
+      { op: "buttonGroup", value: { type: "int", value: 7 } },
+      { op: "text", text: "first" },
+      { op: "newline" },
+      { op: "text", text: "second" },
+      { op: "buttonGroup", value: null },
+      { op: "newline" },
+      { op: "button", label: "next", value: { type: "int", value: 8 } },
+      { op: "newline" },
+    ]);
+    model.activateChoices(1, true);
+    const renderer = new BreraChoiceTest.ConsoleRenderer(root, { limit: 20, onInput: () => true });
+    renderer.render(model.lines, model.activeChoiceGeneration, true, "integer");
+    const result = [...root.querySelectorAll("button")].map(button => [button.tabIndex, button.getAttribute("aria-label")]);
+    root.remove();
+    return result;
+  });
+  assert.deepEqual(grouped, [[0, "firstsecond"], [-1, "firstsecond"], [0, "next"]]);
   const result = await page.evaluate(async () => {
     await document.fonts.load('15px "Brera Era Mono"');
     const model = new BreraChoiceTest.ConsoleModel();

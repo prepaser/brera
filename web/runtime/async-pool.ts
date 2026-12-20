@@ -42,6 +42,7 @@ interface TaskContext {
 interface TaskJob {
   readonly context: TaskContext;
   snapshot: Uint8Array | null;
+  snapshotBytes: number;
   readonly functionName: string;
   readonly arguments: readonly RuntimeValue[];
   readonly resolve: (result: AsyncTaskResult) => void;
@@ -115,6 +116,13 @@ export class AdaptiveTaskPool {
     };
   }
 
+  promoteArtifact(request: Extract<LoadRequest, { type: "loadArtifact" }>): void {
+    this.ensureActive();
+    const current = this.#context;
+    if (!current || current.request.cacheIdentity !== request.cacheIdentity) return;
+    this.#context = { generation: current.generation, request, sourceTexts: null };
+  }
+
   submitOwned(
     snapshot: Uint8Array,
     functionName: string,
@@ -145,6 +153,7 @@ export class AdaptiveTaskPool {
     const job: TaskJob = {
       context: this.#context,
       snapshot: owned,
+      snapshotBytes: owned.buffer.byteLength,
       functionName,
       arguments: [...arguments_],
       resolve,
@@ -372,9 +381,11 @@ export class AdaptiveTaskPool {
       }
       await this.checkpoint(job);
       if (job.cancelled) { this.finish(job, { state: "cancelled" }); return; }
-      const snapshot = job.snapshot;
-      if (!snapshot) throw new Error("async task snapshot was released");
-      let response = await slot.transport.request({ type: "restore", data: snapshot });
+      if (!job.snapshot) throw new Error("async task snapshot was released");
+      const restore = slot.transport.prepare({ type: "restore", data: job.snapshot });
+      // Keep the admission charge until the Worker acknowledges the transfer.
+      job.snapshot = null;
+      let response = await slot.transport.requestPrepared(restore);
       this.release(job);
       if (response.type === "error") throw new Error(response.message);
       if (response.type !== "restored") {
@@ -457,7 +468,8 @@ export class AdaptiveTaskPool {
   }
 
   private release(job: TaskJob): void {
-    if (job.snapshot) this.#snapshotBytes -= job.snapshot.buffer.byteLength;
+    this.#snapshotBytes -= job.snapshotBytes;
+    job.snapshotBytes = 0;
     job.snapshot = null;
   }
 

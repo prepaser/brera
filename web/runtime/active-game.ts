@@ -52,9 +52,8 @@ export interface ActiveGameOptions<TSource, TWatch> {
 }
 
 export function createActiveGame<TSource, TWatch>(
-  options: ActiveGameOptions<TSource, TWatch>,
+  { project, ...options }: ActiveGameOptions<TSource, TWatch>,
 ): ActiveGame<TSource, TWatch> {
-  let project = options.project;
   let source: TSource | null = null;
   let watch: TWatch | null = null;
   let quickStore: QuickStorage | null = null;

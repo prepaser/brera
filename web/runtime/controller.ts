@@ -1,3 +1,4 @@
+import { isRuntimeConfigFile } from "./provider-project.js";
 import type {
   ProgramBundle,
   ProgramSource,
@@ -258,6 +259,7 @@ export class RuntimeSession implements RuntimeController {
   readonly #compileCache = new CompileArtifactCache();
   #state: RuntimeState = "idle";
   #lifecycleEpoch = 0;
+  #terminalDrain: Promise<void> = Promise.resolve();
   #faultEpoch: number | null = null;
   #transportFailure: Error | null = null;
   #operationEpoch = 0;
@@ -463,7 +465,7 @@ export class RuntimeSession implements RuntimeController {
           : { gamebaseVersionDefined: bundle.gamebaseVersionDefined }),
         ...(bundle.projectConfig ? { projectConfig: bundle.projectConfig } : {}),
       },
-      dataFiles: bundle.dataFiles ?? [],
+      dataFiles: bundle.dataFiles?.filter(({ path }) => isRuntimeConfigFile(path) || /(?:^|[\\/])_replace\.csv$/i.test(path)) ?? [],
     });
     this.expect(response, "projectPrepared");
     return response;
@@ -902,7 +904,7 @@ export class RuntimeSession implements RuntimeController {
     ) {
       this.#artifactContext = { cacheKey: candidate.cacheKey, signal: cacheSignal };
     }
-    return diagnostics;
+    return diagnostics.concat(this.#skippedFunctions.flatMap(skipped => skipped.diagnostics));
   }
 
   async start(): Promise<void> {
@@ -1483,7 +1485,15 @@ export class RuntimeSession implements RuntimeController {
     functionName: string,
     arguments_: readonly RuntimeValue[],
   ): Promise<AsyncTaskHandle> {
-    return this.#asyncState.startTrackedTask(functionName, arguments_);
+    const epoch = this.#lifecycleEpoch;
+    const task = await this.#asyncState.startTrackedTask(functionName, arguments_);
+    void task.result.finally(() => {
+      if (epoch !== this.#lifecycleEpoch || this.#disposed ||
+        (this.#state !== "halted" && this.#state !== "faulted") ||
+        this.#asyncState.hasDirectTasks() || this.#asyncState.hasManagedTasks() || !this.#sharedMemory.size) return;
+      void this.clearSharedMemory().catch(error => console.error("shared memory cleanup failed", error));
+    }).catch(() => undefined);
+    return task;
   }
 
   private prepareReplayRollback(
@@ -1633,8 +1643,14 @@ export class RuntimeSession implements RuntimeController {
     }
   }
 
-  private handleEvent(event: VmEvent): void {
+  private handleEvent(event: VmEvent, terminalReady = false): void {
     const epoch = this.#lifecycleEpoch;
+    if (!terminalReady && (event.type === "halt" || event.type === "fault") &&
+      (this.#asyncState.hasManagedTasks() || (this.#sharedMemory.size > 0 && !this.#asyncState.hasDirectTasks()))) {
+      this.#state = event.type === "halt" ? "halted" : "faulted";
+      this.#terminalDrain = this.finishTerminalEvent(event, epoch);
+      return;
+    }
     if (event.type !== "hostRequest") this.#hostBridge.clearWait();
     switch (event.type) {
       case "needInput":
@@ -1714,6 +1730,17 @@ export class RuntimeSession implements RuntimeController {
     }
   }
 
+  private async finishTerminalEvent(event: Extract<VmEvent, { type: "halt" | "fault" }>, epoch: number): Promise<void> {
+    await this.#asyncState.cancelManagedAndWait();
+    if (epoch !== this.#lifecycleEpoch || this.#disposed) return;
+    if (this.#sharedMemory.size > 0 && !this.#asyncState.hasDirectTasks()) {
+      try { await this.clearSharedMemory(); }
+      catch (error) { console.error("shared memory cleanup failed", error); }
+    }
+    if (epoch !== this.#lifecycleEpoch || this.#disposed) return;
+    this.handleEvent(event, true);
+  }
+
   private expect<T extends RuntimeResponse["type"]>(
     response: RuntimeResponse,
     type: T,
@@ -1772,7 +1799,7 @@ export class RuntimeSession implements RuntimeController {
       }
       await this.#compileCache.put(context.cacheKey, response.data, context.signal);
       if (this.#artifactContext !== context || this.#disposed || context.signal.aborted) return;
-      this.#taskPool.configure({
+      this.#taskPool.promoteArtifact({
         type: "loadArtifact",
         cacheIdentity: context.cacheKey,
         artifact: response.data,
@@ -2500,6 +2527,7 @@ export class RuntimeSession implements RuntimeController {
   }
 
   private async prepareRestore(data: Uint8Array): Promise<RuntimeRestoreTransactionState> {
+    await this.#terminalDrain;
     this.ensureActive();
     this.ensureNotExiting("runtime restore");
     if (this.#pendingRestore || this.#pendingReload) throw new Error("runtime transition is already pending");
