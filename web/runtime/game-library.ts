@@ -4,7 +4,7 @@ import { mapProviderTasks } from "./provider-revision.js";
 
 const entryName = (entry: ProviderEntry) => entry.path.slice(entry.path.lastIndexOf("/") + 1).toLowerCase();
 
-export async function findGames(provider: FileProvider, signal: AbortSignal): Promise<string[]> {
+export async function findGames(provider: Pick<FileProvider, "list">, signal: AbortSignal): Promise<string[]> {
   const games: string[] = [];
   let directories = [""];
   let scanned = 0;
@@ -27,7 +27,10 @@ export async function findGames(provider: FileProvider, signal: AbortSignal): Pr
           folders.push(entry.path);
         }
       }
-      if (!path && (game || erb || csv)) return [];
+      if (!path && (game || erb || csv)) {
+        games.push("");
+        return [];
+      }
       if (game || (erb && csv) ||
           (erb && await containsSources(provider, erb, ".erb", scanSignal)) ||
           (csv && await containsSources(provider, csv, ".csv", scanSignal))) {
@@ -45,7 +48,7 @@ export async function findGames(provider: FileProvider, signal: AbortSignal): Pr
   return games.sort((left, right) => left.localeCompare(right));
 }
 
-async function containsSources(provider: FileProvider, path: string, suffix: string, signal?: AbortSignal): Promise<boolean> {
+async function containsSources(provider: Pick<FileProvider, "list">, path: string, suffix: string, signal?: AbortSignal): Promise<boolean> {
   const entries = await provider.list(path, signal);
   const matches = (entry: ProviderEntry) => !entry.directory && entryName(entry).endsWith(suffix);
   if (entries.some(matches)) return true;

@@ -238,7 +238,7 @@ export async function captureProjectRevision(
   onPhase?: (phase: "sources" | "folders") => void,
 ): Promise<{ source: ProviderSourceRevision; inventory: string }> {
   options.signal?.throwIfAborted();
-  if (provider.kind !== "local" || !provider.createScanBatch || provider.captureFileRevision) {
+  if ((provider.kind !== "local" && provider.kind !== "zip") || !provider.createScanBatch || provider.captureFileRevision) {
     onPhase?.("sources");
     const source = await captureProviderSourceRevision(provider, paths, options);
     onPhase?.("folders");
@@ -246,6 +246,7 @@ export async function captureProjectRevision(
     return { source, inventory };
   }
   const reader = provider.createScanBatch({
+    verifyOnly: true,
     ...(options.onProgress && { onEntry: () => options.onProgress?.(0) }),
     ...(options.localSources && { localSources: options.localSources }),
   });
@@ -627,7 +628,8 @@ async function resourceRevision(
   snapshot?: CapturedResourceOverlay,
   overlayDigests?: ReadonlyMap<string, string>,
 ): Promise<ResourceInventory> {
-  const paths = await resourcePaths(provider, options, snapshot);
+  const archived = new Map<string, NonNullable<ProviderEntry["archive"]>>();
+  const paths = await resourcePaths(provider, options, snapshot, archived);
   let bytes = 0;
   const progress = (delta: number, path?: string, notify = true): void => {
     if (delta > 0) {
@@ -656,6 +658,11 @@ async function resourceRevision(
       signal?.throwIfAborted();
       options.onProgress?.(0);
       return { path, digest, bytes: memory.data.byteLength };
+    }
+    const entry = archived.get(path);
+    if (entry) {
+      progress(entry.bytes, path);
+      return { path, ...entry };
     }
     let observed = 0;
     const request = {
@@ -760,6 +767,7 @@ async function resourcePaths(
   provider: FileProvider,
   options: ProviderRequestOptions,
   overlay?: CapturedResourceOverlay,
+  archived?: Map<string, NonNullable<ProviderEntry["archive"]>>,
 ): Promise<string[]> {
   const reader = directoryBatch(provider, options);
   const directories = new Set<string>();
@@ -782,6 +790,7 @@ async function resourcePaths(
         const path = normalizePath(entry.path);
         if (parentPath(path) !== directory || entry.directory || resourceOverlayShadows(overlay, path)) continue;
         if (!isResourceFile(path)) continue;
+        if (entry.archive) archived?.set(path, entry.archive);
         paths.add(path);
         if (paths.size > MAX_RESOURCE_ENTRIES) {
           throw new Error(`resource inventory exceeds file limit at ${path}`);

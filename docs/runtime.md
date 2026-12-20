@@ -132,6 +132,14 @@ Physical case aliases are removed after a write. If cleanup fails, the completed
 
 `FileSystemDirectoryHandle` provides reads, writes, enumeration, and metadata. The handle may be retained in IndexedDB, but permission must be checked again before use.
 
+### ZIP Games
+
+IndexedDB stores the compressed archive in `brera-game-library`. A content digest and the selected root identify repeat imports. A separate game ID survives explicit updates and scopes writes in `brera-zip-writes`. Removing the archive keeps the ID and saved changes. When a dedicated external directory is selected, file contents are written there and the browser remembers the directory handle and deletions.
+
+The ZIP provider combines the archive directory with overrides and deletion markers. It verifies entry size and CRC when reading stored or deflated entries. Source verification can reuse a digest for an unchanged immutable entry. Resource inventory uses the archive digest and entry path, allowing unused images and audio to stay compressed. Replacing the archive can change a replay fingerprint even when a particular resource is unchanged.
+
+Game archives support single-disk ZIP files up to 1 GiB compressed and 2 GiB expanded, subject to browser storage and project limits. ZIP64 and encrypted entries are unsupported. Use UTF-8 filenames for reliable results. For unmarked legacy filenames, Brera tries UTF-8, then Shift JIS, then EUC-KR.
+
 ### HTTP Directory Listing
 
 Brera parses common directory-index formats and resolves discovered links against the selected root. HTTP is read-only unless the endpoint also exposes WebDAV.

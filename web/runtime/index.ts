@@ -12,6 +12,9 @@ import { createRecentSelectionUi } from "./recent-selection-ui.js";
 import { createQuickShortcuts } from "./quick-shortcuts.js";
 import { formatLoadReport, formatLoadReportDetails } from "./load-report.js";
 import { findGames } from "./game-library.js";
+import { openGameZip } from "./zip-library.js";
+import { bindZipLibrary, zipGameName } from "./zip-library-ui.js";
+import { downloadFile, openSaveManager } from "./save-manager.js";
 import { chooseGame } from "./game-picker.js";
 import { ProjectSelectionLease, SelectionOperation } from "./selection-operation.js";
 import { HotReloadTransaction } from "./hot-reload-transaction.js";
@@ -348,6 +351,8 @@ let extensionManifests: readonly (ExtensionManifest & { automatic?: boolean })[]
 const installedSource = { kind: "library", name: "Installed extensions" } as const;
 const rememberedSources = new WeakMap<FileProvider, RememberedSource>();
 let chosenProject: ReopenedSource | null = null;
+const zipButton = document.querySelector<HTMLButtonElement>("#select-zip")!;
+const manageSaves = document.querySelector<HTMLButtonElement>("#manage-saves")!;
 const launchSummary = document.querySelector<HTMLElement>("#launch-summary")!;
 const recentSelections = createRecentSelectionUi({ project: selectRecentProject, extension: reopenExtension, launch: reopenLaunch });
 let extensionPendingReselect = false;
@@ -786,7 +791,7 @@ function setChosenProject(source: ReopenedSource | null): void {
   const name = document.createElement("strong");
   name.textContent = source.mount?.name || remembered?.name || projectFolderName(source.provider);
   const detail = document.createElement("small");
-  detail.textContent = remembered?.kind === "url" ? sourceLabel(remembered)! : "Local folder";
+  detail.textContent = remembered?.kind === "zip" ? "ZIP game" : remembered?.kind === "url" ? sourceLabel(remembered)! : "Local folder";
   selectedProject.append(name, detail);
   launchSummary.replaceChildren(name.cloneNode(true), document.createElement("small"));
   showProjectUrl(false);
@@ -836,6 +841,25 @@ select?.addEventListener("click", () => {
     rememberProvider(provider, { kind: "local", name: root.name, handle: root });
     return { provider, mount: null };
   });
+});
+
+const showZipLibrary = bindZipLibrary({
+  select: game => selectRecentProject({ kind: "zip", id: game.id, name: zipGameName(game) }),
+  async remove(id) {
+    if (chosenProject?.provider.identity === `zip:${id}`) {
+      setChosenProject(null);
+      resetHomeStatus();
+      updateExtensionLabel();
+    }
+    await recentSelections.history.forgetZip(id);
+  },
+});
+zipButton.addEventListener("click", showZipLibrary);
+
+manageSaves.addEventListener("click", () => {
+  if (activeGame?.visible() && !manageSaves.disabled) {
+    openSaveManager(activeGame, memoryOnly?.checked ?? false, quickUi);
+  }
 });
 
 startProject.addEventListener("click", async () => {
@@ -2038,6 +2062,7 @@ function updateInputAvailability(): void {
 }
 
 function updateRuntimePresentation(): void {
+  manageSaves.disabled = !activeGame?.visible() || inputInteractionBlocked() || replaySession.playing;
   if (confirmRuntimeExit) {
     confirmRuntimeExit.hidden = runtimeExit === null || runtimeExit.started;
     confirmRuntimeExit.textContent = runtimeExit?.restart ? "Restart" : "Exit";
@@ -2285,7 +2310,7 @@ async function exportActiveGameLog(game: ActiveGameRecord): Promise<void> {
   if (game.provider.writable || memoryOnly?.checked) {
     await game.adapter.capabilities.outputLog?.("emuera.log", false, game.projectName, "");
   } else if (!globalThis.__BRERA_DESKTOP_NONCE__) {
-    downloadBytes(outputLogBytes(model.committedDisplayLogText(), true), "emuera.log");
+    downloadFile(outputLogBytes(model.committedDisplayLogText(), true), "emuera.log");
   } else {
     throw new Error("The project is read-only; use Copy Console to export the log");
   }
@@ -3210,6 +3235,7 @@ function invalidateReloadBusy(): void {
 function setProjectLoading(value: boolean, epoch = launchEpoch): void {
   if (!value && loadingEpoch !== 0 && loadingEpoch !== epoch) return;
   recentSelections.setLoading(value);
+  zipButton.disabled = value;
   if (loadingFinishFrame !== null) {
     cancelAnimationFrame(loadingFinishFrame);
     loadingFinishFrame = null;
@@ -3925,6 +3951,13 @@ async function reopenSource(source: RememberedSource, kind: "project" | "extensi
     if (source.kind === "library") {
       if (kind !== "extension") throw new Error("Installed extensions cannot be opened as a game");
       provider = await extensionLibrary();
+    } else if (source.kind === "zip") {
+      if (kind !== "project") throw new Error("ZIP games cannot be opened as extensions");
+      const opened = await openGameZip(source.id, signal);
+      const { external } = opened.game;
+      if (external) await requestRememberedAccess({ kind: "local", handle: external, name: external.name });
+      provider = opened.provider;
+      source = { ...source, name: zipGameName(opened.game) };
     } else if (source.kind === "local") provider = new LocalFileProvider(source.handle);
     else if (source.kind === "url") provider = await createUrlProvider(source.url, undefined, signal);
     else {
@@ -4062,7 +4095,7 @@ function launcherRoot(): URL {
 
 function configureLauncherMode(): void {
   for (const element of projectSelect?.querySelectorAll<HTMLElement>(
-    ".project-select-card .picker-heading, #select-mode-url, #select-panel-url, .project-choice, .picker-history, .project-launch",
+    ".project-select-card .picker-heading, #select-mode-url, #select-zip, #select-panel-url, .project-choice, .picker-history, .project-launch",
   ) ?? []) {
     element.hidden = true;
   }
@@ -4224,7 +4257,7 @@ async function performRuntimeExit(request: RuntimeExit): Promise<void> {
   const nonce = globalThis.__BRERA_DESKTOP_NONCE__;
   let operationEpoch = launchEpoch;
   try {
-    if (nonce) {
+    if (nonce && !(request.restart && source?.provider.kind === "zip")) {
       if (request.restart) {
         if (!source || !globalThis.breraDesktopRestart) throw new Error("App restart is unavailable");
         const context = nativeRestartContext(source);
@@ -5087,6 +5120,7 @@ function extensionReadyLabel(manifests: readonly ExtensionManifest[]): string {
 }
 
 function projectFolderName(provider: FileProvider): string {
+  if (provider.kind === "zip") return rememberedSources.get(provider)?.name ?? "ZIP game";
   if (provider.identity.startsWith("local:")) {
     const identity = provider.identity.slice("local:".length);
     const separator = identity.lastIndexOf(":");
@@ -5189,7 +5223,7 @@ function replayActions(
         clearTimeout(timeout);
         if (!isCurrentRuntime(activeRuntime, actionEpoch) || !replaySession.owns(controller.signal)) throw new ReplayCancellationError();
         const { data, failure, commit } = await replayRecorder.prepareExport(controller.signal);
-        downloadBytes(data, `brera-${new Date().toISOString().replaceAll(":", "-")}.brera-replay`);
+        downloadFile(data, `brera-${new Date().toISOString().replaceAll(":", "-")}.brera-replay`);
         commit();
         if (failure) return `Replay exported through the last completed step. Recording stopped: ${failure.message}`;
       } catch (error) {
@@ -5288,12 +5322,12 @@ function replayActions(
       if (!rollingReplayRecorder.recording) throw new Error("rolling replay is empty");
       const document = await rollingReplayRecorder.snapshot();
       const data = await encodeReplay(document, undefined, undefined, { snapshot: false });
-      downloadBytes(data, `brera-recent-${new Date().toISOString().replaceAll(":", "-")}.brera-replay`);
+      downloadFile(data, `brera-recent-${new Date().toISOString().replaceAll(":", "-")}.brera-replay`);
       return { steps: document.steps.length, bytes: data.byteLength };
     },
     async exportDiagnostics() {
       const data = new TextEncoder().encode(JSON.stringify(await redactedDiagnostics(activeRuntime, replayFingerprint), null, 2));
-      downloadBytes(data, `brera-diagnostics-${new Date().toISOString().replaceAll(":", "-")}.json`);
+      downloadFile(data, `brera-diagnostics-${new Date().toISOString().replaceAll(":", "-")}.json`);
     },
     cancel() {
       replayRecorder.cancel();
@@ -5711,18 +5745,6 @@ async function submitReplayInput(activeRuntime: RuntimeController, input: Replay
       return;
     case "macroSkipClear":
       throw new Error("replay macro control cannot be submitted as input");
-  }
-}
-
-function downloadBytes(data: Uint8Array, name: string): void {
-  const url = URL.createObjectURL(new Blob([Uint8Array.from(data).buffer], { type: "application/octet-stream" }));
-  try {
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = name;
-    anchor.click();
-  } finally {
-    URL.revokeObjectURL(url);
   }
 }
 

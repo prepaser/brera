@@ -104,6 +104,7 @@ On Linux, `run-budgeted.mjs` samples the child process tree through `/proc`, app
 | `project-host.mjs` | Provider capabilities and memory-only overlay behavior |
 | `project-selection-browser.mjs` | Folder selection and timed input after cancellation |
 | `provider-http-concurrency.mjs` | Concurrent directory reads, cancellation and cache invalidation |
+| `zip-project-browser.mjs` | ZIP game launches, persistent and memory-only save transfers, and archive replacement |
 | `quick-store-browser.mjs` | Quick-save backend precedence across browser reloads |
 | `replay-import-browser.mjs` | Playback and resource matching with [synthetic image fixtures](fixtures/replay-resources/README.md) |
 | `hot-reload-transaction-browser.mjs` | Reload cancellation, rollback and timed input |

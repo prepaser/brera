@@ -1,6 +1,9 @@
 import { abortableHostWait, linkAbortSignals } from "./runtime-helpers.js";
 import type { ProviderScanReceipt } from "./provider-types.js";
 
+// Immutable ZIP resources carry the archive and entry identity through overlays.
+export const archiveResourceDigests = new WeakMap<Uint8Array, string>();
+
 export function sourceReceiptEntries(receipt: ProviderScanReceipt): string[] {
   const files = (receipt.files ?? []).map(({ path, digest }) => `${path}\0${digest}`);
   if (receipt.kind === "artifact") files.push(`${receipt.origin ?? ""}\0${receipt.scope ?? ""}\0${receipt.path}\0${receipt.contentDigest ?? receipt.digest}`);

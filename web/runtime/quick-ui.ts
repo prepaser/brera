@@ -73,6 +73,8 @@ export interface QuickUi {
   invalidateBusy(): void;
   save(): Promise<void>;
   load(): Promise<void>;
+  exportFile(): Promise<Uint8Array | null>;
+  loadFile(file: Blob): Promise<void>;
   updateButtons(): void;
 }
 
@@ -87,6 +89,8 @@ export function createQuickUi(options: QuickUiOptions): QuickUi {
     invalidateBusy,
     save: saveQuick,
     load: loadQuick,
+    exportFile: exportQuickFile,
+    loadFile: (file) => loadQuick(file),
     updateButtons,
   };
 
@@ -185,7 +189,31 @@ export function createQuickUi(options: QuickUiOptions): QuickUi {
     }
   }
 
-  async function loadQuick(): Promise<void> {
+  async function exportQuickFile(): Promise<Uint8Array | null> {
+    const session = options.getSession();
+    if (!session || quickBusy || options.isSelectionBlocked() || options.isLoading()) return null;
+    const token = beginBusy();
+    const signal = quickAbortController?.signal;
+    const current = () => options.isCurrentSession(session) &&
+      options.isRuntimeOwner(session.runtime, session.runtimeEpoch) &&
+      quickBusyToken === token && !options.isSelectionBlocked() && !options.isLoading();
+    try {
+      return await options.coordinateSourceOperation(session.runtime, async () => {
+        if (!current()) return null;
+        const data = await session.store.read(quickSaveMode(), options.elements.memoryOnly?.checked ?? false, signal);
+        if (!current()) return null;
+        if (!data) options.setStatus("No quick save");
+        return data;
+      });
+    } catch (error) {
+      if (current()) options.setStatus(`Quick save export failed: ${describeQuickError(error)}`);
+      return null;
+    } finally {
+      finishBusy(token, options.isRuntimeOwner(session.runtime, session.runtimeEpoch));
+    }
+  }
+
+  async function loadQuick(file?: Blob): Promise<void> {
     const session = options.getSession();
     if (
       !session ||
@@ -215,12 +243,16 @@ export function createQuickUi(options: QuickUiOptions): QuickUi {
       if (boundary === "waitingHost") throw new Error("Quick Load is unavailable while a host request is pending");
       await options.coordinateSourceOperation(session.runtime, async () => {
         if (!current()) return;
-        const data = await session.store.read(mode, memory, signal);
+        if (file && file.size > MAX_QUICK_SAVE_BYTES) throw new Error("quick save exceeds 64 MiB");
+        const data = file
+          ? new Uint8Array(await abortableHostWait(file.arrayBuffer(), signal))
+          : await session.store.read(mode, memory, signal);
         if (!current()) return;
         if (!data) {
           options.setStatus("No quick save");
           return;
         }
+        if (data.byteLength > MAX_QUICK_SAVE_BYTES) throw new Error("quick save exceeds 64 MiB");
         const continuation = decodeQuickContinuation(data);
         if (continuation.scope !== session.quickScope) {
           throw new Error("quick save belongs to a different project or extension. Select the original project and extensions.");

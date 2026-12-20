@@ -10,6 +10,7 @@ const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/u;
 
 export type RememberedSource =
   | { readonly kind: "library"; readonly name: "Installed extensions" }
+  | { readonly kind: "zip"; readonly name: string; readonly id: string }
   | { readonly kind: "local"; readonly name: string; readonly handle: FileSystemDirectoryHandle }
   | { readonly kind: "url"; readonly name: string; readonly url: string }
   | { readonly kind: "desktop"; readonly name: string; readonly identity: string };
@@ -75,7 +76,7 @@ export class RecentSelectionHistory {
   rememberExtension(source: RememberedSource): Promise<void> {
     return this.#enqueue(async () => {
       const normalized = normalizeSource(source);
-      if (!normalized) {
+      if (!normalized || normalized.kind === "zip") {
         this.#notify("Unable to remember an invalid extension selection.");
         return;
       }
@@ -117,6 +118,14 @@ export class RecentSelectionHistory {
       const remaining = id ? state[kind].filter(entry => entry.id !== id) : [];
       return Object.freeze({ ...state, [kind]: Object.freeze(remaining) });
     }));
+  }
+
+  forgetZip(id: string): Promise<void> {
+    return this.#enqueue(() => this.#mutate(async state => freezeState(
+      state.projects.filter(entry => entry.source.kind !== "zip" || entry.source.id !== id),
+      state.extensions,
+      state.launches.filter(entry => entry.project.kind !== "zip" || entry.project.id !== id),
+    )));
   }
 
   #enqueue(operation: () => Promise<void>): Promise<void> {
@@ -179,6 +188,10 @@ function normalizeSource(source: RememberedSource): RememberedSource | null {
   const name = boundedText(source.name, MAX_NAME_LENGTH);
   if (!name) return null;
   if (source.kind === "library") return { kind: "library", name: "Installed extensions" };
+  if (source.kind === "zip") {
+    const id = boundedText(source.id, MAX_ID_LENGTH);
+    return id ? { kind: "zip", name, id } : null;
+  }
   if (source.kind === "url") {
     const url = normalizeUrl(source.url);
     return url ? { kind: "url", name, url } : null;
@@ -238,7 +251,7 @@ async function decodeEntries(value: unknown, kind: SelectionKind): Promise<Recen
     const entry = item as { id?: unknown; source?: unknown; project?: unknown };
     const id = boundedText(entry.id, MAX_ID_LENGTH);
     const source = normalizeUnknownSource(kind === "projects" ? entry.source ?? entry.project : entry.source);
-    if (!id || ids.has(id) || !source || kind === "projects" && source.kind === "library") continue;
+    if (!id || ids.has(id) || !source || kind === "projects" && source.kind === "library" || kind === "extensions" && source.kind === "zip") continue;
     let duplicate = false;
     for (const existing of entries) {
       if (await sourcesEqual(existing.source, source)) {
@@ -288,7 +301,7 @@ export function normalizeSources(values: readonly unknown[]): readonly LaunchSou
   const sources: LaunchSource[] = [];
   for (const value of values) {
     const source = normalizeUnknownSource(value);
-    if (!source) return null;
+    if (!source || source.kind === "zip") return null;
     const packages = (value as LaunchSource).packages;
     if (packages === undefined) {
       sources.push(source);
@@ -332,6 +345,7 @@ async function sourceListsEqual(left: readonly LaunchSource[], right: readonly L
 export async function sourcesEqual(left: RememberedSource, right: RememberedSource): Promise<boolean> {
   if (left.kind !== right.kind) return false;
   if (left.kind === "library") return true;
+  if (left.kind === "zip" && right.kind === "zip") return left.id === right.id;
   if (left.kind === "url" && right.kind === "url") return left.url === right.url;
   if (left.kind === "desktop" && right.kind === "desktop") return left.identity === right.identity;
   if (left.kind !== "local" || right.kind !== "local") return false;

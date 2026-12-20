@@ -2353,6 +2353,20 @@ nonbutton,
 .package-install label { color: var(--accent); }
 .package-install input { max-width: 100%; margin-bottom: 6px; color: var(--text); }
 .extension-dialog small { display: block; color: var(--muted); font-size: 13px; }
+.file-actions, .zip-game { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.file-actions { margin: 12px 0; }
+.file-actions button, .zip-game button { padding-inline: 10px; }
+.zip-game { padding-block: 8px; border-top: 1px solid var(--line); }
+.zip-game > div { flex: 1 1 180px; min-width: 0; }
+#save-files { max-height: 30dvh; overflow: auto; }
+#save-files button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; padding: 6px 10px; height: auto; min-height: 36px; }
+#save-files button::after { content: "Export"; color: var(--muted); font-size: 12px; }
+@media (max-width: 520px) {
+  .zip-game > div { flex-basis: 100%; }
+  .zip-game button, .file-actions button { flex: 1 1 auto; font-size: 13px; padding-inline: 4px; }
+  .zip-game button { flex-basis: 0; min-width: 0; }
+  .source-actions button { min-width: 0; }
+}
 .package-source { margin-top: 18px; }
 .package-source-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .package-source-heading h3 { margin: 0; overflow-wrap: anywhere; }

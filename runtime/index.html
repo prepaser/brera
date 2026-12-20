@@ -78,6 +78,10 @@
               <span>Memory-only writes</span>
               <input id="setting-memory-only-writes" type="checkbox">
             </label>
+            <div class="settings-field">
+              <span>Save files</span>
+              <button id="manage-saves" type="button" disabled>Import / Export</button>
+            </div>
           </section>
           <section class="settings-section">
             <h3>Runtime</h3>
@@ -298,6 +302,7 @@
                 <div id="select-panel-folder" class="source-actions">
                   <button id="select-folder" type="button" aria-label="Select project folder"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1v9H2zM2 8h16"/></svg>Folder</button>
                   <button id="select-mode-url" type="button" aria-expanded="false" aria-controls="select-panel-url"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 12 4-4M7 8l-3 3a3.5 3.5 0 0 0 5 5l3-3M8 7l3-3a3.5 3.5 0 0 1 5 5l-3 3"/></svg>URL</button>
+                  <button id="select-zip" type="button" aria-label="Open ZIP games" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 3h16v4H2zM3.5 7v10h13V7M8 10h4"/></svg>ZIP</button>
                 </div>
                 <div id="select-panel-url" hidden>
                   <form id="select-url-form" class="source-form" autocomplete="off">
@@ -435,6 +440,47 @@
         </div>
       </aside>
     </main>
+    <dialog id="zip-library" class="extension-dialog" aria-labelledby="zip-title">
+      <form method="dialog">
+        <header><h2 id="zip-title">ZIP games</h2></header>
+        <div class="extension-body">
+          <div class="file-actions">
+            <button id="zip-add" type="button">Open ZIP</button>
+            <input id="project-zip" type="file" accept=".zip,application/zip" hidden>
+            <button id="zip-folder" type="button">Choose save folder</button>
+          </div>
+          <small id="zip-target"></small>
+          <h3>Installed games</h3>
+          <div id="zip-games"></div>
+        </div>
+        <p role="status"></p>
+        <footer><button type="submit">Close</button></footer>
+      </form>
+    </dialog>
+    <dialog id="save-manager" class="extension-dialog" aria-labelledby="save-title">
+      <form method="dialog">
+        <header><h2 id="save-title">Save files</h2></header>
+        <div class="extension-body">
+          <h3>Game saves</h3>
+          <small id="save-target"></small>
+          <div class="file-actions">
+            <button id="save-import-button" type="button">Import file / ZIP</button>
+            <input id="save-import" type="file" hidden>
+            <button id="save-export-all" type="button">Export ZIP</button>
+          </div>
+          <div id="save-files"></div>
+          <h3>Quick save</h3>
+          <small>Export your saved slot or load a .brq file without replacing it.</small>
+          <div class="file-actions">
+            <button id="quick-import-button" type="button">Load .brq</button>
+            <input id="quick-import" type="file" accept=".brq" hidden>
+            <button id="quick-export" type="button">Export .brq</button>
+          </div>
+        </div>
+        <p role="status"></p>
+        <footer><button id="save-close" type="submit">Close</button></footer>
+      </form>
+    </dialog>
     <dialog id="extension-manager" class="extension-dialog" aria-labelledby="extension-manager-heading">
       <form method="dialog">
         <header><h2 id="extension-manager-heading">Manage extensions</h2></header>

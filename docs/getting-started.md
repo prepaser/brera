@@ -1,6 +1,6 @@
 # Getting Started
 
-Brera runs games you provide. Start with a [local folder](#2-open-a-local-project) or a [project URL](#3-open-a-remote-project). Brera loads [game extensions](#4-select-extensions) automatically.
+Brera runs games you provide. Start with a [local folder](#2-open-a-local-project), a [ZIP game](#zip-games) or a [project URL](#3-open-a-remote-project). Brera loads [game extensions](#4-select-extensions) automatically.
 
 ## 1. Requirements
 
@@ -20,6 +20,18 @@ The desktop app opens the same project selector in a native window. The standalo
 Brera checks the selected folder first, then looks up to two folders deep, so you can organize games as `Games/Title` or `Games/Group/Title`. Brera selects a single match automatically.
 
 If several games match, click a title or filter by folder path and use **↑**, **↓** and **Enter**. **Escape** or **Cancel** returns to the previous game or the project selector. Saves, source edits and recent projects use the chosen game's folder.
+
+### ZIP Games
+
+1. Choose **Project → ZIP**. By default, saves and edits stay in browser storage. To keep them on disk, use **Choose save folder** before adding a new game and select a dedicated folder for that game.
+2. Choose **Open ZIP** and select your archive. If it contains several games, choose one.
+3. Check **Current setup** and choose **Start game**.
+
+Brera copies the compressed archive into browser storage once and leaves the original ZIP untouched. The archive can contain a game at the root or up to two folders deep. The usual `extensions/` directory works inside the game. Use **Extensions → ZIP** for separate extension packages.
+
+Use **Select** to reopen an installed game. **Update** replaces its archive while keeping its save location, saved files and edits. Local changes take precedence over files in the replacement archive. Opening a different ZIP with **Open ZIP** creates a separate game.
+
+**Remove** deletes the installed archive and its recent entries. Reopening the identical archive and choosing the same game restores the association with saved files. Clearing site data can remove both the library and browser saves. [Export a backup](#import-and-export) before clearing storage or changing browsers.
 
 ### Permissions and History
 
@@ -138,7 +150,17 @@ Select **Game default** to restore the game's choices. **Remove** deletes the lo
 
 ### Game Saves
 
-Use the game's save menu for regular progress. Commands such as `SAVEDATA`, `SAVEGLOBAL`, `SAVECHARA` and `SAVETEXT` write to `sav/` or a game-selected path on a writable project. **Quick save storage** applies only to toolbar saves.
+Use the game's save menu for regular progress. Slot and global saves normally go in the project root. Games with `UseSaveFolder` enabled use `sav/`. Character and variable files go in `dat/`. **Quick save storage** applies only to toolbar saves.
+
+### Import and Export
+
+While a game is open, go to **Settings → Save → Import / Export**.
+
+- Choose a listed file to download it, or **Export ZIP** to back up all listed files with their relative paths. The list includes root slot, global and numbered text saves, files in `sav/` and character and variable saves in `dat/`. Custom files written elsewhere are outside this backup.
+- **Import file / ZIP** accepts individual save files or a backup archive. Keep the original filename for individual saves. Brera places slots according to the game configuration and preserves the paths in a Brera ZIP backup. Confirm replacements before writing. Load the slot through the game's menu or restart to reread global data.
+- **Export .brq** downloads the quick save from the selected storage. Use **Quick Save** first to capture your current session. **Load .brq** restores a compatible session immediately and leaves your stored slot intact.
+
+With **Memory-only writes**, ordinary imports stay in the current session. Exports include temporary changes. Enable this setting to import into a read-only project. If an import stops after writing some files, the completed writes remain in place.
 
 ### Quick Saves
 

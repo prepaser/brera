@@ -1,4 +1,5 @@
 import { hasSkippedResourceSegment, isResourceFile, normalizePath, type FileProvider, type ResourceInventory } from "./provider.js";
+import { archiveResourceDigests } from "./provider-revision.js";
 import { assertFileWriteSize, digestBytes } from "./provider-http.js";
 import {
   isWithinDirectory,
@@ -121,7 +122,7 @@ export class ProjectFileStore {
       const data = await this.#provider.readFile(path, signal);
       signal?.throwIfAborted();
       if (verification) {
-        const digest = data === null ? "missing" : await digestBytes(data);
+        const digest = data === null ? "missing" : archiveResourceDigests.get(data) ?? await digestBytes(data);
         signal?.throwIfAborted();
         verification.matches &&= digest === (verification.digests.get(path) ?? "missing");
       }

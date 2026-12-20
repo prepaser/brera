@@ -200,7 +200,7 @@ export function assertFileWriteSize(path: string, data: Uint8Array): void {
   if (data.byteLength > fileReadLimit(path)) throw new Error(`${path} exceeds byte limit`);
 }
 
-function isQuickSavePath(path: string): boolean {
+export function isQuickSavePath(path: string): boolean {
   return /(?:^|\/)brera_quick(?:_[a-f0-9]{64})?\.brq$/i.test(path);
 }
 

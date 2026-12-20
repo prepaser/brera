@@ -240,6 +240,18 @@ await history.forget("extensions");
 await history.forget("launches");
 assert.deepEqual(history.state, { projects: [], extensions: [], launches: [] });
 
+const zip = { kind: "zip", name: "Archive", id: "game-1" };
+const otherZip = { kind: "zip", name: "Archive", id: "game-2" };
+await history.rememberLaunch(zip, []);
+await history.rememberLaunch({ ...zip, name: "Updated" }, []);
+await history.rememberLaunch(otherZip, []);
+assert.deepEqual(history.state.projects.map(entry => entry.source.id), ["game-2", "game-1"]);
+assert.equal(history.state.launches.length, 2);
+assert.equal(normalizeSources([zip]), null);
+await history.forgetZip("game-1");
+assert.deepEqual(history.state.projects.map(entry => entry.source.id), ["game-2"]);
+assert.deepEqual(history.state.launches.map(entry => entry.project.id), ["game-2"]);
+
 globalThis.__recentStored = { projects: [], extensions: [] };
 const firstHistory = new RecentSelectionHistory(() => {});
 const secondHistory = new RecentSelectionHistory(() => {});

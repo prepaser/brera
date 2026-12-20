@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { build } from "esbuild";
+import { launchChromium } from "./lib/browser.mjs";
+
+const bundle = await build({
+  entryPoints: ["web/runtime/extension-zip.ts"],
+  bundle: true,
+  format: "esm",
+  platform: "node",
+  write: false,
+});
+const { writeZip, openZip } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
+const encoder = new TextEncoder();
+const game = async (message) => Buffer.from(await writeZip([
+  { path: "collection/game/ERB/MAIN.ERB", data: encoder.encode(`@SYSTEM_TITLE\nPRINTL ${message}\nINPUT\nRETURN\n`) },
+  { path: "collection/game/CSV/GAMEBASE.CSV", data: encoder.encode("version,1\n") },
+]).arrayBuffer());
+const inputFile = (name, buffer) => ({ name, mimeType: "application/zip", buffer });
+const html = await readFile(new URL("../brera.html", import.meta.url));
+const server = createServer((_, response) => response.writeHead(200, { "content-type": "text/html" }).end(html));
+await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+const browser = await launchChromium();
+try {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  page.on("dialog", dialog => dialog.accept());
+  const upload = async (button, file) => {
+    const selected = page.waitForEvent("filechooser");
+    await page.locator(button).click();
+    await (await selected).setFiles(file);
+  };
+  const download = async button => {
+    const downloaded = page.waitForEvent("download");
+    await page.locator(button).click();
+    const stream = await (await downloaded).createReadStream();
+    const chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    return Buffer.concat(chunks);
+  };
+  const start = async title => {
+    await page.locator("#start-project").click();
+    await page.waitForFunction(() => document.querySelector("#status").textContent === "Waiting input");
+    assert.ok((await page.locator("#console").innerText()).includes(title));
+  };
+  const saves = async () => {
+    await page.locator("#open-settings").click();
+    await page.locator("#manage-saves").click();
+  };
+  const slot = name => page.locator("#save-files").getByText(name, { exact: true });
+  const save = (name, text) => ({ name, mimeType: "application/octet-stream", buffer: Buffer.from(text) });
+
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.locator("#select-zip").click();
+  const first = await game("READY");
+  await upload("#zip-add", inputFile("game.zip", first));
+  await start("READY");
+  await page.locator("#quick-save").click();
+  await saves();
+  await upload("#save-import-button", save("save01.sav", "persistent"));
+  await slot("save01.sav").waitFor();
+  const quick = await download("#quick-export");
+  assert.ok(quick.length > 0);
+  await page.locator("#save-close").click();
+  await page.locator("#setting-memory-only-writes").check();
+  await page.locator("#manage-saves").click();
+  await upload("#save-import-button", save("save02.sav", "temporary"));
+  await slot("save02.sav").waitFor();
+  const backup = await download("#save-export-all");
+  const entries = await openZip(new Blob([backup]));
+  assert.deepEqual(entries.map(entry => entry.path), ["save01.sav", "save02.sav"]);
+  assert.deepEqual(await Promise.all(entries.map(async entry => new TextDecoder().decode(await entry.read()))), ["persistent", "temporary"]);
+
+  await page.reload();
+  await page.locator("#select-zip").click();
+  await upload("#zip-add", inputFile("renamed.zip", first));
+  await page.waitForFunction(() => !document.querySelector("#start-project").disabled);
+  await page.locator("#select-zip").click();
+  await upload('#zip-games [data-action="update"]', inputFile("version2.zip", await game("UPDATED")));
+  await page.locator("#zip-library").waitFor({ state: "hidden" });
+  await start("UPDATED");
+  await saves();
+  await slot("save01.sav").waitFor();
+  assert.equal(await slot("save02.sav").count(), 0);
+  await upload("#save-import-button", inputFile("saves.zip", backup));
+  await slot("save02.sav").waitFor();
+  assert.equal((await download("#save-files button:last-child")).toString(), "temporary");
+  await page.locator("#save-close").click();
+} finally {
+  await browser.close();
+  await new Promise(resolve => server.close(resolve));
+}
+
+console.log("zip project browser ok");

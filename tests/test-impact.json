@@ -19,6 +19,7 @@
   },
   "suites": {
     "save-codec-runtime": { "commands": ["node tools/with-env.mjs BRERA_SKIP_BUILD=1 -- node tests/runtime.mjs"], "requiresHtml": true },
+    "zip-project": { "commands": ["node tests/zip-project-browser.mjs"], "requiresHtml": true },
     "load-report": { "commands": ["node tests/load-report-browser.mjs"], "requiresHtml": true },
     "settings-editor": { "commands": ["node tests/settings-editor-browser.mjs"], "requiresHtml": true },
     "quick-shortcuts": { "commands": ["node tests/quick-shortcuts-browser.mjs", "node tests/shortcut-lease-browser.mjs", "node tests/native-shortcut-conflict-browser.mjs", "node tests/quick-scope-browser.mjs"], "requiresHtml": true },
@@ -101,6 +102,7 @@
     {"match": "^tests/fixtures/replay-resources/", "suites": ["replay-primitive"]},
     {"match": "^tests/replay-resource-identity\\.mjs$", "suites": ["replay-primitive"]},
     {"match": "^(?:tests/replay-resource-reload-browser\\.mjs|web/runtime/(?:project-fingerprint|replay-projection)\\.ts)$", "suites": ["replay-primitive"]},
+    {"match": "^(?:web/runtime/(?:zip-library|zip-library-ui|zip-provider|extension-zip|save-manager|save-transfer|game-library)\\.ts|tests/zip-project-browser\\.mjs)$", "suites": ["zip-project"]},
     {"match": "^web/runtime/provider-project\\.ts$", "suites": ["generator-output", "typescript"]},
     {"match": "^(?:spec/runtime-config\\.json|web/runtime/(?:project-scan-policy|provider-paths|runtime-config\\.generated|text-codec)\\.ts)$", "suites": ["generator-output"]},
     {"match": "^tests/quick-scope-browser\\.mjs$", "suites": ["quick-shortcuts"]},

@@ -107,6 +107,7 @@ export function createRecentSelectionUi(actions: {
 function describe(source: RememberedSource): string {
   if (source.kind === "library") return source.name;
   if (source.kind === "local") return `Local folder · ${source.name}`;
+  if (source.kind === "zip") return `ZIP game · ${source.name}`;
   if (source.kind === "desktop") return `Desktop folder · ${source.name} (${shortIdentity(source.identity)})`;
   const url = new URL(source.url);
   return `URL · ${url.origin}${url.pathname} [ref ${opaqueUrlReference(source.url)}]`;

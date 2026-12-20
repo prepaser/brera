@@ -3,6 +3,7 @@ import type { LocalSourceCache } from "./local-source-cache.js";
 export interface ProviderEntry {
   path: string;
   directory: boolean;
+  archive?: { readonly digest: string; readonly bytes: number };
   literalBackslash?: boolean;
   invalidUtf8?: boolean;
 }
@@ -57,7 +58,7 @@ export interface ProviderWriteRead {
 
 export type ProviderProgressObserver = (bytes: number) => void;
 
-export type ProviderKind = "local" | "http" | "webdav" | "overlay";
+export type ProviderKind = "local" | "http" | "webdav" | "overlay" | "zip";
 
 const uncertainWriteErrors = new WeakSet<object>();
 
@@ -87,6 +88,7 @@ export type ProviderReader = Pick<FileProvider, "readFile" | "readFileWithReceip
 export type ScanBatch = ProviderReader & Pick<FileProvider, "list">;
 
 export interface ScanBatchOptions {
+  verifyOnly?: boolean;
   onEntry?: () => void;
   includeFiles?: boolean;
   onRead?: (openMs: number, dataMs: number, cached: boolean) => void;

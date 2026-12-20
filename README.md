@@ -1,6 +1,6 @@
 # Brera
 
-Brera is an erabasic runtime distributed as a single self-contained HTML file. Open a local ERA project or enter an HTTP or WebDAV URL to play.
+Brera is an erabasic runtime distributed as a single self-contained HTML file. Open a game folder, a [ZIP archive](docs/getting-started.md#zip-games) or an HTTP or WebDAV URL to play.
 
 - [Latest release](https://prepaser.github.io/brera/) — `index.html`
 - [Latest build](https://prepaser.github.io/brera/brera.html) — `brera.html`
@@ -11,6 +11,7 @@ Brera is an erabasic runtime distributed as a single self-contained HTML file. O
 - A Web Worker parses and runs the game outside the UI thread.
 - [Emuera compatibility](docs/era-compat.md) covers ERB, ERH, CSV, Shift_JIS, Emuera saves, erars rsav, graphics, HTML and audio.
 - Built-in tools include clickable choices, quick saves, hot reload, [keyboard macros](docs/macros.md), an in-game editor and a REPL.
+- [Import and export saves](docs/getting-started.md#import-and-export) from the Save settings, including temporary saves made with Memory-only writes.
 - Brera loads [extensions](docs/extensions.md) from the game’s `extensions/` folder and can combine them with external folders, URLs and installed ZIPs.
 
 ## Quick Start
@@ -30,6 +31,8 @@ game/
   resources/
   sav/
 ```
+
+For a ZIP game, choose **Project → ZIP → Open ZIP**, select the archive and choose **Start game**. Use **Update** in the ZIP library to keep your saves when replacing the game.
 
 For a remote game, use **Project → URL**, enter the project's root URL and choose **Select**. Then choose **Start game**.
 

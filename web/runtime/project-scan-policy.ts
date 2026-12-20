@@ -16,7 +16,7 @@ export interface ScanPolicy {
   readonly sortWithFilename: boolean;
 }
 
-const SCAN_CONFIG_CODES = ["SearchSubdirectory", "SortWithFilename"] as const;
+const SCAN_CONFIG_CODES = ["SearchSubdirectory", "SortWithFilename", "UseSaveFolder"] as const;
 const SCAN_CONFIG_SPECS = new Map(
   RUNTIME_CONFIG_SETTINGS
     .filter(({ code }) => SCAN_CONFIG_CODES.includes(code as typeof SCAN_CONFIG_CODES[number]))
@@ -61,7 +61,7 @@ function selectRuntimeConfigPath(
   return folded[0];
 }
 
-export function scanPolicyFromFiles(files: readonly ProviderFile[]): ScanPolicy {
+function booleanSettings(files: readonly (ProviderFile | { path: string; text: string })[]) {
   const values = new Map<string, boolean>();
   for (const code of SCAN_CONFIG_CODES) {
     const spec = SCAN_CONFIG_SPECS.get(code);
@@ -76,7 +76,8 @@ export function scanPolicyFromFiles(files: readonly ProviderFile[]): ScanPolicy 
     );
     const file = files.find((candidate) => normalizeScanPath(candidate.path) === normalized);
     if (!layer || !file) continue;
-    for (const raw of decodeProjectText(file.data).replace(/\r\n?/g, "\n").split("\n")) {
+    const text = "data" in file ? decodeProjectText(file.data) : file.text;
+    for (const raw of text.replace(/\r\n?/g, "\n").split("\n")) {
       const line = trimScanBoolean(raw.replace(/^\uFEFF+/, ""));
       if (!line || line.startsWith(";")) continue;
       const separator = line.indexOf(":");
@@ -87,6 +88,15 @@ export function scanPolicyFromFiles(files: readonly ProviderFile[]): ScanPolicy 
       if (value !== undefined) values.set(spec.code, value);
     }
   }
+  return values;
+}
+
+export function usesSaveFolder(files: readonly { path: string; text: string }[]): boolean {
+  return booleanSettings(files).get("UseSaveFolder") ?? false;
+}
+
+export function scanPolicyFromFiles(files: readonly ProviderFile[]): ScanPolicy {
+  const values = booleanSettings(files);
   return {
     searchSubdirectory: values.get("SearchSubdirectory") ?? false,
     sortWithFilename: values.get("SortWithFilename") ?? false,
