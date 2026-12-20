@@ -831,6 +831,25 @@ for (const paths of [[...ambiguous.keys()], [...ambiguous.keys()].reverse()]) {
   assert.deepEqual(bundle.sources.map(({ path, text }) => [path, text]), texts.map((text, i) => [`M${i}.ERB`, text]));
   assert.equal(reads[0].discoveredFiles, texts.length);
   assert.equal(reads.at(-1).completedFiles, texts.length);
+
+  const held = Promise.withResolvers();
+  const slow = new LocalFileProvider(directory("slow", {
+    "ONE.ERB": file("ONE.ERB", "one"),
+    "TWO.ERB": { kind: "file", getFile: () => held.promise },
+  })).createScanBatch();
+  const clock = globalThis.performance;
+  let now = 0;
+  try {
+    globalThis.performance = { now: () => now };
+    const first = slow.readFile("ONE.ERB");
+    const second = slow.readFile("TWO.ERB");
+    now += 500;
+    assert.deepEqual(await first, encoder.encode("one"), "a slow open must not wait for the rest of the group");
+    held.resolve(new File(["two"], "TWO.ERB"));
+    assert.deepEqual(await second, encoder.encode("two"));
+  } finally {
+    globalThis.performance = clock;
+  }
 }
 
 console.log("project scan config aliases ok");

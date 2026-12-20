@@ -45,6 +45,7 @@ type LocalDirectory = FileSystemDirectoryHandle & {
 
 const SMALL_FILE_BYTES = 128 * 1024;
 const FILES_PER_READ = 8;
+const SLOW_READ_MS = 80;
 
 interface PendingFile {
   file: File;
@@ -58,24 +59,28 @@ function scanReads(
   onRead: ScanBatchOptions["onRead"],
 ): ProviderReader["readFile"] {
   let opening = 0;
+  let groupFiles = true;
   let pending: PendingFile[] = [];
   return async (path, signal) => {
-    const start = onRead ? performance.now() : 0;
+    const start = performance.now();
     let opened: number;
+    let size: number;
     let data: Promise<Uint8Array>;
     opening++;
     try {
       const file = await open(path, signal);
       if (!file) return null;
-      opened = onRead ? performance.now() : 0;
-      const size = file.size;
-      data = file instanceof Blob && size <= SMALL_FILE_BYTES
+      opened = performance.now();
+      size = file.size;
+      // A composite Blob can serialize slow file reads within each group.
+      if (opened - start >= SLOW_READ_MS) groupFiles = false;
+      data = groupFiles && size <= SMALL_FILE_BYTES && file instanceof Blob
         ? new Promise((resolve, reject) => pending.push({ file, size, resolve, reject }))
         : readBoundedFile(file, path, fileReadLimit(path));
     } finally {
       // Flush partial groups before awaiting their reads. No timer or extra concurrent opens.
       opening--;
-      if (pending.length === FILES_PER_READ || (!opening && pending.length)) {
+      if (pending.length && (!groupFiles || !opening || pending.length === FILES_PER_READ)) {
         const group = pending;
         pending = [];
         void readGroup(group);
@@ -83,7 +88,9 @@ function scanReads(
     }
     const result = await data;
     signal?.throwIfAborted();
-    onRead?.(opened - start, performance.now() - opened);
+    const dataMs = performance.now() - opened;
+    if (size <= SMALL_FILE_BYTES && dataMs >= SLOW_READ_MS) groupFiles = false;
+    onRead?.(opened - start, dataMs);
     return result;
   };
 }

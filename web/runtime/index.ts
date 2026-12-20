@@ -16,7 +16,7 @@ import { chooseGame } from "./game-picker.js";
 import { ProjectSelectionLease, SelectionOperation } from "./selection-operation.js";
 import { HotReloadTransaction } from "./hot-reload-transaction.js";
 import { coordinateSessionOperation } from "./session-operations.js";
-import { LaunchTiming } from "./launch-timing.js";
+import { LaunchTiming, LocalReadTiming } from "./launch-timing.js";
 import { createLaunchTransaction } from "./launch-transaction.js";
 import type { RuntimeLoadReport } from "./runtime-types.js";
 import type { WorkerCompileProgress } from "./transport.js";
@@ -3432,15 +3432,16 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
   operation.signal.addEventListener("abort", cancelScan, { once: true });
   projectScanController?.abort(new DOMException("Project scan superseded", "AbortError"));
   projectScanController = scanController;
+  const localReads = timing?.localReads ?? new LocalReadTiming();
   const scan = createScanStatus(scanController.signal, selectionCurrent, (text, progress) => {
     setStatus(text);
     if (status) status.dataset.scanProgress = JSON.stringify(progress);
     if (timing) showLaunchTiming(timing, text);
-  });
+  }, localReads);
   const scanOptions: ProjectScanOptions = {
     signal: scanController.signal,
     onProgress: scan.update,
-    onLocalRead: timing?.localRead,
+    onLocalRead: localReads.record,
   };
   if (projectSelect) projectSelect.hidden = true;
   setProjectLoading(true);

@@ -1,5 +1,6 @@
 import type { ScanProgress } from "./project-scan.js";
 import type { ProviderRequestOptions } from "./provider-types.js";
+import type { LocalReadTiming } from "./launch-timing.js";
 
 export interface RevisionOptions extends ProviderRequestOptions {
   onPhase?: (phase: "sources" | "folders" | "resources" | "extensions") => void;
@@ -53,6 +54,7 @@ export function createScanStatus(
   signal: AbortSignal,
   current: () => boolean,
   render: (text: string, progress: Progress) => void,
+  localReads: LocalReadTiming,
 ) {
   const started = performance.now();
   let lastUpdate = started;
@@ -73,6 +75,10 @@ export function createScanStatus(
     const idle = Math.floor((lastPaint - lastUpdate) / 1000);
     const parts = describe(latest);
     parts.push(`${elapsed}s`);
+    if (elapsed >= 5 && latest.stage === "read" && !latest.extension) {
+      const mean = localReads.mean();
+      if (mean) parts.push(`open\u00a0${Math.round(mean.open)}\u00a0ms`, `data\u00a0${Math.round(mean.data)}\u00a0ms`);
+    }
     if (idle >= 2) parts.push(`idle\u00a0${idle}s`);
     render(parts.join("\u00a0· "), latest);
   }

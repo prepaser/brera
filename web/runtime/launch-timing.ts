@@ -1,11 +1,26 @@
 import type { ProviderKind } from "./provider-types.js";
 
-export class LaunchTiming {
-  readonly #lines: string[];
-  readonly #start: number;
+export class LocalReadTiming {
   #files = 0;
   #openMs = 0;
   #dataMs = 0;
+
+  readonly record = (openMs: number, dataMs: number): void => {
+    this.#files++;
+    this.#openMs += openMs;
+    this.#dataMs += dataMs;
+  };
+
+  mean(): { open: number; data: number } | undefined {
+    if (!this.#files) return;
+    return { open: this.#openMs / this.#files, data: this.#dataMs / this.#files };
+  }
+}
+
+export class LaunchTiming {
+  readonly #lines: string[];
+  readonly #start: number;
+  readonly localReads = new LocalReadTiming();
 
   constructor(provider: ProviderKind, start: number) {
     this.#start = start;
@@ -31,17 +46,10 @@ export class LaunchTiming {
     };
   }
 
-  readonly localRead = (openMs: number, dataMs: number): void => {
-    this.#files++;
-    this.#openMs += openMs;
-    this.#dataMs += dataMs;
-  };
-
   report(): string {
     const lines = this.#lines.join("\n");
-    if (!this.#files) return lines;
-    const open = (this.#openMs / this.#files).toFixed(1);
-    const data = (this.#dataMs / this.#files).toFixed(1);
-    return lines + `\nMean per file · open ${open} ms · data ${data} ms`;
+    const mean = this.localReads.mean();
+    if (!mean) return lines;
+    return lines + `\nMean per file · open ${mean.open.toFixed(1)} ms · data ${mean.data.toFixed(1)} ms`;
   }
 }

@@ -288,7 +288,7 @@ The report includes source size and count, callable and total functions, instruc
 
 The toolbar clears the report at the next status change. A successful hot reload updates the stored report. A rejected reload keeps the previous data.
 
-During a local scan, Brera uses the handles returned by folder enumeration for nested listings and source reads. It reads up to eight small files (128 KiB each or less) together. Verification lists the folders again and uses the fresh handles to reread the sources. Counts refer to the scan in progress and restart for extensions and retries.
+During a local scan, Brera uses the handles returned by folder enumeration for nested listings and source reads. It reads up to eight small files (128 KiB each or less) together. A slow open or slow small-file read disables grouping for the rest of that pass so individual reads can proceed in parallel. Verification lists the folders again and uses the fresh handles to reread the sources. Counts refer to the scan in progress and restart for extensions and retries.
 
 **Launch timings** is off by default. When enabled, Settings shows a local report for the latest launch. Only the preference is saved. The report contains timings, counts, sizes, provider type and cache status. It omits project paths, URLs and game text.
 
