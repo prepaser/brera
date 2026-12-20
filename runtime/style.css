@@ -324,16 +324,46 @@ button.toggle-off {
 }
 
 #status[data-scan-progress] {
-  text-wrap: balance;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, 19ch);
+  grid-auto-rows: 1.35em;
+  padding-inline-start: 2ch;
+  font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 500px) {
-  .app.idle.loading .toolbar { align-items: flex-start; }
-  .app.idle.loading .toolbar-actions {
-    display: grid;
-    justify-items: end;
-    flex-shrink: 0;
+#status[data-scan-progress]::before {
+  position: absolute;
+  left: 0;
+}
+
+#status[data-scan-progress] > :first-child {
+  grid-column: span 2;
+  color: var(--text);
+}
+
+@media (min-width: 920px) {
+  .app.idle #status[data-scan-progress] {
+    grid-template-columns: repeat(4, 19ch);
   }
+}
+
+@media (max-width: 620px) {
+  .app.idle.loading:not(.project-switch-open) .toolbar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+  .app.idle.loading:not(.project-switch-open) .toolbar > div:first-child { display: contents; }
+  .app.idle.loading .status-line {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 360px) {
+  .app.idle.loading .toolbar h1 { font-size: 14px; }
+  #status[data-scan-progress] { font-size: 12px; }
 }
 
 .toolbar-actions button {

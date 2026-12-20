@@ -1449,12 +1449,22 @@ function setPickerStatus(text: string): void {
   else setStatus(text);
 }
 
-function setStatus(text: string): void {
+function setStatus(text: string | readonly string[]): void {
   statusRevision += 1;
   setLoadReport(null);
   if (!status) return;
-  if (!text.startsWith("Scanning project")) delete status.dataset.scanProgress;
-  status.textContent = text;
+  if (typeof text === "string") {
+    delete status.dataset.scanProgress;
+    status.textContent = text;
+  } else {
+    if (status.children.length !== text.length) {
+      status.replaceChildren(...text.flatMap(() => [document.createElement("span"), " "]));
+    }
+    for (const [index, field] of text.entries()) {
+      const cell = status.children[index]!;
+      if (cell.textContent !== field) cell.textContent = field;
+    }
+  }
   delete status.dataset.fault;
   delete status.dataset.notice;
   status.removeAttribute("title");
@@ -3433,10 +3443,10 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
   projectScanController?.abort(new DOMException("Project scan superseded", "AbortError"));
   projectScanController = scanController;
   const localReads = timing?.localReads ?? new LocalReadTiming();
-  const scan = createScanStatus(scanController.signal, selectionCurrent, (text, progress) => {
-    setStatus(text);
+  const scan = createScanStatus(scanController.signal, selectionCurrent, (fields, progress) => {
+    setStatus(fields);
     if (status) status.dataset.scanProgress = JSON.stringify(progress);
-    if (timing) showLaunchTiming(timing, text);
+    if (timing) showLaunchTiming(timing, fields.filter(Boolean).join(" · "));
   }, localReads);
   const scanOptions: ProjectScanOptions = {
     signal: scanController.signal,

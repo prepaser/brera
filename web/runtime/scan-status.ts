@@ -25,35 +25,35 @@ function count(n: number, unit: string, plural = unit + "s"): string {
   return `${n}\u00a0${n === 1 ? unit : plural}`;
 }
 
-function describe(progress: Progress): string[] {
-  const parts: string[] = [];
+function describe(progress: Progress, clock: string, reads: LocalReadTiming | undefined): string[] {
+  const size = progress.processedBytes || progress.stage === "read" ? formatSize(progress.processedBytes) : "";
   if (progress.stage === "verify") {
-    parts.push("Verifying project", progress.phase, count(progress.updates, "update"));
-  } else {
-    parts.push(progress.extension ? "Scanning extension" : "Scanning project");
-    switch (progress.stage) {
-      case "list":
-        parts.push("listing", count(progress.completedDirectories, "dir"), count(progress.discoveredEntries, "entry", "entries"));
-        break;
-      case "read":
-        parts.push("reading", `${progress.completedFiles}/${progress.discoveredFiles}\u00a0files`);
-        break;
-      case "complete":
-        parts.push("complete", count(progress.completedFiles, "file"));
-        break;
-      default:
-        parts.push(progress.stage);
-    }
-    if (progress.pending) parts.push(`${progress.pending}\u00a0pending`);
+    return [`Verifying project · ${progress.phase}`, count(progress.updates, "update"), "", size, clock, "", ""];
   }
-  if (progress.processedBytes) parts.push(formatSize(progress.processedBytes));
-  return parts;
+  const title = progress.extension ? "Scanning extension" : "Scanning project";
+  const listing = progress.stage === "list";
+  const reading = progress.stage === "read";
+  const stage = listing ? "listing" : reading ? "reading" : progress.stage;
+  const mean = reading && !progress.extension ? reads?.mean() : undefined;
+  let countText = "";
+  if (listing) countText = count(progress.completedDirectories, "dir");
+  if (reading) countText = `${progress.completedFiles}/${progress.discoveredFiles}\u00a0files`;
+  if (progress.stage === "complete") countText = count(progress.completedFiles, "file");
+  return [
+    `${title} · ${stage}`,
+    countText,
+    `${progress.pending}\u00a0pending`,
+    listing ? count(progress.discoveredEntries, "entry", "entries") : size,
+    clock,
+    listing ? size : mean ? `open ${Math.round(mean.open)} ms` : "",
+    mean ? `data ${Math.round(mean.data)} ms` : "",
+  ];
 }
 
 export function createScanStatus(
   signal: AbortSignal,
   current: () => boolean,
-  render: (text: string, progress: Progress) => void,
+  render: (fields: string[], progress: Progress) => void,
   localReads: LocalReadTiming,
 ) {
   const started = performance.now();
@@ -73,14 +73,8 @@ export function createScanStatus(
     lastPaint = performance.now();
     const elapsed = Math.floor((lastPaint - started) / 1000);
     const idle = Math.floor((lastPaint - lastUpdate) / 1000);
-    const parts = describe(latest);
-    parts.push(`${elapsed}s`);
-    if (elapsed >= 5 && latest.stage === "read" && !latest.extension) {
-      const mean = localReads.mean();
-      if (mean) parts.push(`open\u00a0${Math.round(mean.open)}\u00a0ms`, `data\u00a0${Math.round(mean.data)}\u00a0ms`);
-    }
-    if (idle >= 2) parts.push(`idle\u00a0${idle}s`);
-    render(parts.join("\u00a0· "), latest);
+    const clock = idle >= 2 ? `${elapsed}s · idle ${idle}s` : `${elapsed}s`;
+    render(describe(latest, clock, elapsed >= 5 ? localReads : undefined), latest);
   }
 
   function update(progress: Progress): void {
