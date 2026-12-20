@@ -26,7 +26,6 @@ import type {
   ProviderProgressObserver,
   ProviderRequestOptions,
   ProviderReader,
-  ScanBatch,
   ProviderScanFileReceipt,
   ProviderScanReceipt,
   ProviderSourceRevision,
@@ -39,7 +38,7 @@ export class ScopedFileProvider implements FileProvider {
   readonly identity: string;
   readonly physicalWriteIdentity: string;
   readonly writable: boolean;
-  readonly createScanBatch?: (onEntry?: () => void, includeFiles?: boolean) => ScanBatch;
+  readonly createScanBatch?: NonNullable<FileProvider["createScanBatch"]>;
   readonly createReadBatch?: () => ProviderReader;
   readonly #base: FileProvider;
   readonly #prefix: string;
@@ -100,8 +99,8 @@ export class ScopedFileProvider implements FileProvider {
       this.createReadBatch = () => this.scopedReader(this.#base.createReadBatch!());
     }
     if (this.#base.createScanBatch) {
-      this.createScanBatch = (onEntry, includeFiles) => {
-        const batch = this.#base.createScanBatch!(onEntry, includeFiles);
+      this.createScanBatch = options => {
+        const batch = this.#base.createScanBatch!(options);
         return {
           ...this.scopedReader(batch),
           list: (path, signal, onProgress) => this.listScoped(path, batch.list.bind(batch), signal, onProgress),

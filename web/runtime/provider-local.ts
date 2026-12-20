@@ -4,6 +4,7 @@ import {
   type ProviderEntry,
   type ProviderReader,
   type ScanBatch,
+  type ScanBatchOptions,
   type ProviderProgressObserver,
 } from "./provider-types.js";
 import {
@@ -41,6 +42,66 @@ interface LocalHandles {
 type LocalDirectory = FileSystemDirectoryHandle & {
   entries(): AsyncIterableIterator<[string, LocalDirectory | FileSystemFileHandle]>;
 };
+
+const SMALL_FILE_BYTES = 128 * 1024;
+const FILES_PER_READ = 8;
+
+interface PendingFile {
+  file: File;
+  size: number;
+  resolve: (data: Uint8Array) => void;
+  reject: (error: unknown) => void;
+}
+
+function scanReads(
+  open: (path: string, signal?: AbortSignal) => Promise<File | null>,
+  onRead: ScanBatchOptions["onRead"],
+): ProviderReader["readFile"] {
+  let opening = 0;
+  let pending: PendingFile[] = [];
+  return async (path, signal) => {
+    const start = onRead ? performance.now() : 0;
+    let opened: number;
+    let data: Promise<Uint8Array>;
+    opening++;
+    try {
+      const file = await open(path, signal);
+      if (!file) return null;
+      opened = onRead ? performance.now() : 0;
+      const size = file.size;
+      data = file instanceof Blob && size <= SMALL_FILE_BYTES
+        ? new Promise((resolve, reject) => pending.push({ file, size, resolve, reject }))
+        : readBoundedFile(file, path, fileReadLimit(path));
+    } finally {
+      // Flush partial groups before awaiting their reads. No timer or extra concurrent opens.
+      opening--;
+      if (pending.length === FILES_PER_READ || (!opening && pending.length)) {
+        const group = pending;
+        pending = [];
+        void readGroup(group);
+      }
+    }
+    const result = await data;
+    signal?.throwIfAborted();
+    onRead?.(opened - start, performance.now() - opened);
+    return result;
+  };
+}
+
+async function readGroup(group: PendingFile[]): Promise<void> {
+  try {
+    const blob = group.length === 1 ? group[0]!.file : new Blob(group.map(item => item.file));
+    const data = new Uint8Array(await blob.arrayBuffer());
+    if (data.length !== group.reduce((n, item) => n + item.size, 0)) throw new Error("Incomplete project read");
+    let offset = 0;
+    for (const { size, resolve } of group) {
+      resolve(data.subarray(offset, offset + size));
+      offset += size;
+    }
+  } catch (error) {
+    for (const { reject } of group) reject(error);
+  }
+}
 
 export class LocalFileProvider implements FileProvider {
   readonly kind = "local";
@@ -116,13 +177,13 @@ export class LocalFileProvider implements FileProvider {
     return { readFile: (path, signal) => this.readLocalFile(path, signal, handles) };
   }
 
-  createScanBatch(onEntry?: () => void, includeFiles = true): ScanBatch {
+  createScanBatch({ onEntry, includeFiles = true, onRead }: ScanBatchOptions = {}): ScanBatch {
     // Verification must resolve replacements independently of the scanned tree.
     const handles: LocalHandles = { directories: new Map() };
     if (includeFiles) handles.files = new Map();
     return {
       list: (path, signal) => this.listLocal(path, signal, handles, onEntry),
-      readFile: (path, signal) => this.readLocalFile(path, signal, handles),
+      readFile: scanReads((path, signal) => this.withLocalFile(path, signal, file => file, handles), onRead),
     };
   }
 

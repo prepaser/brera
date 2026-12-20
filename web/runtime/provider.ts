@@ -41,6 +41,7 @@ export { normalizePath, resolveRelativePath } from "./provider-paths.js";
 export {
   MAX_RESOURCE_BYTES,
   captureProviderSourceRevision,
+  captureProjectRevision,
   captureProviderFileRevision,
   providerSourceRevision,
   providerSourceReceiptMatches,

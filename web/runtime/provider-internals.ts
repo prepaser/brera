@@ -230,6 +230,52 @@ export async function captureProviderSourceRevision(
   return captureProviderFileRevision(provider, paths, options);
 }
 
+export async function captureProjectRevision(
+  provider: FileProvider,
+  paths: readonly string[],
+  options: ProviderRequestOptions = {},
+  onPhase?: (phase: "sources" | "folders") => void,
+): Promise<{ source: ProviderSourceRevision; inventory: string }> {
+  options.signal?.throwIfAborted();
+  if (provider.kind !== "local" || !provider.createScanBatch || provider.captureFileRevision) {
+    onPhase?.("sources");
+    const source = await captureProviderSourceRevision(provider, paths, options);
+    onPhase?.("folders");
+    const inventory = await providerInventoryRevision(provider, paths, options, source.receipt);
+    return { source, inventory };
+  }
+  const reader = provider.createScanBatch(options.onProgress ? { onEntry: () => options.onProgress?.(0) } : {});
+  const files = new Map<string, Uint8Array>();
+  onPhase?.("folders");
+  const inventory = await providerInventoryRevision(provider, paths, options, undefined, { reader, files });
+  onPhase?.("sources");
+  const source = await captureReaderRevision(reader, paths, options, files);
+  return { source, inventory };
+}
+
+async function captureReaderRevision(
+  reader: ProviderReader,
+  paths: readonly string[],
+  options: ProviderRequestOptions,
+  cached?: ReadonlyMap<string, Uint8Array>,
+): Promise<ProviderSourceRevision> {
+  const files = await mapProviderTasks(
+    normalizedRevisionPaths(paths),
+    8,
+    options.signal,
+    async (path, signal): Promise<ProviderScanFileReceipt> => {
+      const data = cached?.get(path);
+      const read = data === undefined
+        ? await readProviderFileWithReceipt(reader, path, options, signal)
+        : { digest: await digestBytes(data) };
+      options.onProgress?.(0);
+      return { path, digest: read.digest };
+    },
+  );
+  const receipt: ProviderScanReceipt = { kind: "files", files };
+  return { receipt, revision: await providerSourceRevision(receipt) };
+}
+
 export async function captureProviderFileRevision(
   provider: FileProvider,
   paths: readonly string[],
@@ -237,18 +283,8 @@ export async function captureProviderFileRevision(
 ): Promise<ProviderSourceRevision> {
   options.signal?.throwIfAborted();
   const reader = provider.createReadBatch?.() ?? provider;
-  const files = provider.captureFileRevision
-    ? await abortableHostWait(provider.captureFileRevision(paths, options), options.signal)
-    : await mapProviderTasks(
-        normalizedRevisionPaths(paths),
-        8,
-        options.signal,
-        async (path, signal): Promise<ProviderScanFileReceipt> => {
-          const read = await readProviderFileWithReceipt(reader, path, options, signal);
-          options.onProgress?.(0);
-          return { path, digest: read.digest };
-        },
-      );
+  if (!provider.captureFileRevision) return captureReaderRevision(reader, paths, options);
+  const files = await abortableHostWait(provider.captureFileRevision(paths, options), options.signal);
   const receipt: ProviderScanReceipt = { kind: "files", files };
   return { receipt, revision: await providerSourceRevision(receipt) };
 }
@@ -349,8 +385,10 @@ type ProviderDirectoryEntriesHandler = (
 ) => readonly string[];
 
 function directoryBatch(provider: FileProvider, options: ProviderRequestOptions): ScanBatch {
-  const reportEntry = options.onProgress ? () => options.onProgress?.(0) : undefined;
-  return provider.createScanBatch?.(reportEntry, false) ?? provider;
+  return provider.createScanBatch?.({
+    includeFiles: false,
+    ...(options.onProgress && { onEntry: () => options.onProgress?.(0) }),
+  }) ?? provider;
 }
 
 async function walkProviderDirectories(
@@ -435,7 +473,7 @@ export async function providerInventoryRevision(
   paths: readonly string[],
   options: ProviderRequestOptions = {},
   sourceReceipt?: ProviderScanReceipt,
-  observations?: { reader: ScanBatch; listings: Map<string, ProviderEntry[]>; files: Map<string, Uint8Array> },
+  observations?: { reader: ScanBatch; listings?: Map<string, ProviderEntry[]>; files: Map<string, Uint8Array> },
 ): Promise<string> {
   options.signal?.throwIfAborted();
   if (sourceReceipt?.kind === "artifact") {
@@ -483,7 +521,7 @@ export async function providerInventoryRevision(
       signal?.throwIfAborted();
       const result = listings.get(path) ?? await reader.list(path, signal, onProgress);
       signal?.throwIfAborted();
-      observations?.listings.set(path, result);
+      observations?.listings?.set(path, result);
       return result;
     },
   };

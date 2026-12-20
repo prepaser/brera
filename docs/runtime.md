@@ -288,11 +288,13 @@ The report includes source size and count, callable and total functions, instruc
 
 The toolbar clears the report at the next status change. A successful hot reload updates the stored report. A rejected reload keeps the previous data.
 
-During a local scan, Brera uses the handles returned by folder enumeration for nested listings and source reads. It discards them between passes. Verification resolves the current files again and checks the folder inventory independently. Counts refer to the scan in progress and restart for extensions and retries.
+During a local scan, Brera uses the handles returned by folder enumeration for nested listings and source reads. It reads up to eight small files (128 KiB each or less) together. Verification lists the folders again and uses the fresh handles to reread the sources. Counts refer to the scan in progress and restart for extensions and retries.
 
 **Launch timings** is off by default. When enabled, Settings shows a local report for the latest launch. Only the preference is saved. The report contains timings, counts, sizes, provider type and cache status. It omits project paths, URLs and game text.
 
-The first number on each line is elapsed time in milliseconds since launch began. Durations follow the stage name. Stages overlap, so their durations do not add up to the total. A project switch validates the new program before disposing the current one. On a fresh launch, compilation or cache restoration can run alongside the replay fingerprint and console font preparation.
+The first number on each stage line is elapsed time in milliseconds since launch began. Durations follow the stage name. Stages overlap, so their durations do not add up to the total. A project switch validates the new program before disposing the current one. On a fresh launch, compilation or cache restoration can run alongside the replay fingerprint and console font preparation.
+
+For local folders, **Mean per file** shows the average time spent opening a file (**open**) and waiting for its bytes, including time waiting for a group to fill (**data**). These measurements cover completed scan reads and exclude decoding, hashing and the separate verification pass. Multiple reads can overlap.
 
 **Worker send** shows the request packet size. Streamed sources travel separately. Cached loads break down the Worker time into request decoding, program decoding, verification and installation. The round trip also includes scheduling and transfer. **First input** marks the first VM input request. **Rendered** samples a subsequent animation frame after font readiness. A hidden tab can delay that frame.
 

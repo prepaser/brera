@@ -19,8 +19,9 @@ import {
 } from "./provider.js";
 import { decodeProjectText } from "./text-codec.js";
 import { DEFAULT_SCAN_POLICY, MAX_PROJECT_DIRECTORIES, MAX_PROJECT_FILES, isProjectExtensionPath, runtimeConfigPaths, scanIncludesFile, scanPolicyFromFiles, type ScanPolicy } from "./project-scan-policy.js";
+import { mapProviderTasks } from "./provider-revision.js";
 import { digestBytes } from "./provider-http.js";
-import type { ProviderReader, ScanBatch } from "./provider-types.js";
+import type { ProviderReader, ScanBatch, ScanBatchOptions } from "./provider-types.js";
 import { providerInventoryRevision } from "./provider-internals.js";
 import { foldPath } from "./provider-paths.js";
 import {
@@ -57,6 +58,7 @@ export interface ProjectScanOptions {
   readonly signal?: AbortSignal;
   readonly onProgress?: (progress: ScanProgress) => void;
   readonly captureInventory?: boolean;
+  readonly onLocalRead?: ScanBatchOptions["onRead"];
 }
 
 export interface ProjectScanResult {
@@ -104,8 +106,11 @@ export async function scanProviderBundleSnapshot(
 ): Promise<ProjectScanResult> {
   const signal = options.signal;
   const progress = new ScanProgressReporter(options.onProgress, signal);
-  const output: Array<LoadedProjectFile | null> = [];
-  const reader = options.onProgress ? scanReader(provider, progress) : provider.createScanBatch?.() ?? provider;
+  const batch = provider.createScanBatch?.({
+    ...(options.onProgress && { onEntry: () => progress.entries(1) }),
+    ...(options.onLocalRead && { onRead: options.onLocalRead }),
+  });
+  const reader = options.onProgress ? scanReader(batch ?? provider, progress, !!batch) : batch ?? provider;
   const observations = { reader, listings: new Map<string, ProviderEntry[]>(), files: new Map<string, Uint8Array>() };
   if (provider.kind === "http") progress.stage("index");
   signal?.throwIfAborted();
@@ -124,6 +129,7 @@ export async function scanProviderBundleSnapshot(
     signal,
   );
   if (packed) {
+    const output: Array<LoadedProjectFile | null> = [];
     const artifact = provider.scanReceipt?.() ?? undefined;
     const initialInventory = await inventory(artifact);
     if (packedTransferBytes === 0) progress.stage("packed");
@@ -148,11 +154,13 @@ export async function scanProviderBundleSnapshot(
     provider.listProjectFiles?.(providerRequestOptions(signal, (bytes) => progress.transferBytes(bytes))) ?? Promise.resolve(null),
     signal,
   );
+  const budget = new ProjectScanBudget();
+  const receipts = new Map<string, string>();
+  const paths: string[] = [];
   if (indexed) {
     const artifact = provider.scanReceipt?.() ?? undefined;
     const initialInventory = await inventory(artifact);
     progress.entries(indexed.length);
-    const receipts = new Map<string, string>();
     const cachedFiles = new Map<string, CachedScanFile>();
     const configFiles = await readRuntimeConfigFiles(
       reader,
@@ -164,16 +172,9 @@ export async function scanProviderBundleSnapshot(
     );
     const policy = scanPolicyFromFiles(configFiles);
     const entries = indexedProjectEntries(indexed, policy);
-    const reads = new BoundedReadQueue(SCAN_READ_CONCURRENCY, signal);
-    try {
-      progress.stage("read");
-      const hasStandardRoots = entries.some(({ path }) => /^(?:erb|csv)\//i.test(normalizeScanPath(path)));
-      await collectFiles(reader, entries, output, reads, progress, new ProjectScanBudget(), signal, receipts, policy, cachedFiles, hasStandardRoots, true);
-      await reads.finish();
-    } finally {
-      reads.abort();
-      await reads.settle();
-    }
+    const hasStandardRoots = entries.some(({ path }) => /^(?:erb|csv)\//i.test(normalizeScanPath(path)));
+    collectPaths(entries, paths, budget, policy, cachedFiles, hasStandardRoots);
+    const output = await readSources(reader, paths, progress, budget, receipts, cachedFiles, signal, true);
     const bundle = finishBundle(output, policy);
     const receipt = combineReceipt(artifact, fileReceiptFromHashes(receipts));
     progress.stage("complete");
@@ -188,8 +189,6 @@ export async function scanProviderBundleSnapshot(
     (entry) => entry.directory && !entry.literalBackslash && !entry.invalidUtf8 &&
       /^(erb|csv)$/i.test(normalizeScanPath(entry.path).split("/").at(-1) ?? entry.path),
   );
-  const budget = new ProjectScanBudget();
-  const receipts = new Map<string, string>();
   const cachedFiles = new Map<string, CachedScanFile>(
     [...observations.files].map(([path, data]) => [normalizeScanPath(path), { data, observedTransfer: true }]),
   );
@@ -204,41 +203,35 @@ export async function scanProviderBundleSnapshot(
     receipts,
   );
   const policy = scanPolicyFromFiles(configFiles);
-  const reads = new BoundedReadQueue(SCAN_READ_CONCURRENCY, signal);
-  try {
-    await collectFiles(reader, rootEntries, output, reads, progress, budget, signal, receipts, policy, cachedFiles, standardRoots.length > 0);
-    const roots = standardRoots.length > 0
-      ? standardRoots
-      : policy.searchSubdirectory ? rootEntries.filter((entry) => entry.directory) : [];
-    await walk(reader, roots, output, reads, progress, budget, signal, receipts, policy, cachedFiles, cachedListings, standardRoots.length > 0);
-    await reads.finish();
-  } finally {
-    reads.abort();
-    await reads.settle();
-  }
+  const hasStandardRoots = standardRoots.length > 0;
+  collectPaths(rootEntries, paths, budget, policy, cachedFiles, hasStandardRoots);
+  const roots = hasStandardRoots
+    ? standardRoots
+    : policy.searchSubdirectory ? rootEntries.filter((entry) => entry.directory) : [];
+  await walk(reader, roots, paths, progress, budget, signal, policy, cachedFiles, cachedListings, hasStandardRoots);
   for (const file of configFiles) {
     if (parentPath(file.path) && (
       standardRoots.length > 0
         ? !standardRoots.some((root) => isWithinDirectory(file.path, root.path, true))
         : !policy.searchSubdirectory
     )) {
-      collectLoadedFiles([file], output, budget, progress, signal, false);
+      budget.file(file.path);
+      paths.push(file.path);
     }
   }
+  const output = await readSources(reader, paths, progress, budget, receipts, cachedFiles, signal, false);
   const bundle = finishBundle(output, policy);
   const receipt = combineReceipt(provider.scanReceipt?.(), fileReceiptFromHashes(receipts));
   progress.stage("complete");
   return { bundle, receipt, inventory: initialInventory };
 }
 
-function scanReader(provider: FileProvider, progress: ScanProgressReporter): ScanBatch {
-  const batch = provider.createScanBatch?.(() => progress.entries(1));
-  const reader = batch ?? provider;
+function scanReader(reader: ScanBatch, progress: ScanProgressReporter, tracksEntries: boolean): ScanBatch {
   return {
     async list(path, signal, onProgress) {
       progress.begin("list");
-      const entries = await (batch ?? provider).list(path, signal, onProgress);
-      progress.directory(batch ? 0 : entries.length);
+      const entries = await reader.list(path, signal, onProgress);
+      progress.directory(tracksEntries ? 0 : entries.length);
       return entries;
     },
     async readFile(path, signal, onProgress) {
@@ -433,16 +426,14 @@ export function isWithinDirectory(path: string, directory: string, recursive: bo
 async function walk(
   provider: ScanBatch,
   roots: readonly ProviderEntry[],
-  output: Array<LoadedProjectFile | null>,
-  reads: BoundedReadQueue,
+  paths: string[],
   progress: ScanProgressReporter,
   budget: ProjectScanBudget,
-  signal?: AbortSignal,
-  receipts?: Map<string, string>,
-  policy: ScanPolicy = DEFAULT_SCAN_POLICY,
-  cachedFiles: Map<string, CachedScanFile> = new Map(),
-  cachedListings: Map<string, ProviderEntry[]> = new Map(),
-  hasStandardRoots = true,
+  signal: AbortSignal | undefined,
+  policy: ScanPolicy,
+  cachedFiles: Map<string, CachedScanFile>,
+  cachedListings: Map<string, ProviderEntry[]>,
+  hasStandardRoots: boolean,
 ): Promise<void> {
   const directories: string[] = [];
   for (const entry of roots) enqueueDirectory(entry, directories, budget, policy, hasStandardRoots);
@@ -465,35 +456,28 @@ async function walk(
     }
   }
 
-  const collectInLoadOrder = async (path: string): Promise<void> => {
+  const collectInLoadOrder = (path: string): void => {
     signal?.throwIfAborted();
     const entries = cachedListings.get(normalizeScanPath(path)) ?? [];
     for (const entry of entries) {
       if (entry.directory && !SKIPPED_DIRECTORIES.has(normalizeScanPath(entry.path).split("/").at(-1)?.toLowerCase() ?? "")) {
-        await collectInLoadOrder(entry.path);
+        collectInLoadOrder(entry.path);
       }
     }
-    await collectFiles(provider, entries, output, reads, progress, budget, signal, receipts, policy, cachedFiles, hasStandardRoots);
+    collectPaths(entries, paths, budget, policy, cachedFiles, hasStandardRoots);
   };
-  for (const root of roots) await collectInLoadOrder(root.path);
+  for (const root of roots) collectInLoadOrder(root.path);
 }
 
-async function collectFiles(
-  provider: ProviderReader,
+function collectPaths(
   entries: readonly ProviderEntry[],
-  output: Array<LoadedProjectFile | null>,
-  reads: BoundedReadQueue,
-  progress: ScanProgressReporter,
-  budget = new ProjectScanBudget(),
-  signal?: AbortSignal,
-  receipts?: Map<string, string>,
-  policy: ScanPolicy = DEFAULT_SCAN_POLICY,
-  cachedFiles: Map<string, CachedScanFile> = new Map(),
-  hasStandardRoots = false,
-  indexed = false,
-): Promise<void> {
+  paths: string[],
+  budget: ProjectScanBudget,
+  policy: ScanPolicy,
+  cachedFiles: Map<string, CachedScanFile>,
+  hasStandardRoots: boolean,
+): void {
   for (const entry of entries) {
-    signal?.throwIfAborted();
     if (entry.directory) continue;
     budget.entry(entry.path);
     const physicalPath = entry.literalBackslash ? entry.path.replaceAll("\\", "_") : entry.path;
@@ -506,33 +490,40 @@ async function collectFiles(
     }
     if (isRuntimeConfigFile(entry.path) && !cachedFiles.has(normalizeScanPath(entry.path))) continue;
     budget.file(entry.path);
-    progress.fileDiscovered();
-    const outputIndex = output.length;
-    output.push(null);
-    await reads.push(async () => {
-      signal?.throwIfAborted();
-      const cached = cachedFiles.get(normalizeScanPath(entry.path));
-      if (cached) progress.stage("read");
-      const read = await readScannedFile(
-        provider,
-        entry.path,
-        reads.signal,
-        (bytes) => progress.transferBytes(bytes),
-        cached,
-      );
-      const bytes = read.data;
-      reads.signal.throwIfAborted();
-      if (!bytes && indexed) throw new Error(`Indexed project file is missing: ${entry.path}`);
-      if (bytes) budget.bytes(entry.path, bytes.byteLength);
-      if (receipts) receipts.set(entry.path, read.digest ?? (bytes ? await digestBytes(bytes) : "missing"));
-      progress.fileCompleted(read.observedTransfer ? 0 : bytes?.byteLength ?? 0);
-      const file = bytes ? loadProjectFile(entry.path, bytes) : null;
-      if (!file) return;
-      output[outputIndex] = file.kind === "data"
-        ? { path: file.path, text: file.text }
-        : { path: file.path, text: file.text, layer: 0 };
-    });
+    paths.push(entry.path);
   }
+}
+
+function readSources(
+  provider: ProviderReader,
+  paths: readonly string[],
+  progress: ScanProgressReporter,
+  budget: ProjectScanBudget,
+  receipts: Map<string, string>,
+  cachedFiles: Map<string, CachedScanFile>,
+  signal: AbortSignal | undefined,
+  indexed: boolean,
+): Promise<Array<LoadedProjectFile | null>> {
+  if (!paths.length) return Promise.resolve([]);
+  progress.fileDiscovered(paths.length);
+  progress.stage("read");
+  return mapProviderTasks(paths, SCAN_READ_CONCURRENCY, signal, async (path, readSignal) => {
+    const read = await readScannedFile(
+      provider, path, readSignal, bytes => progress.transferBytes(bytes),
+      cachedFiles.get(normalizeScanPath(path)),
+    );
+    const bytes = read.data;
+    if (!bytes && indexed) throw new Error(`Indexed project file is missing: ${path}`);
+    if (bytes) budget.bytes(path, bytes.byteLength);
+    receipts.set(path, read.digest ?? (bytes ? await digestBytes(bytes) : "missing"));
+    readSignal?.throwIfAborted();
+    const file = bytes ? loadProjectFile(path, bytes) : null;
+    progress.fileCompleted(read.observedTransfer ? 0 : bytes?.byteLength ?? 0);
+    if (!file) return null;
+    return file.kind === "data"
+      ? { path: file.path, text: file.text }
+      : { path: file.path, text: file.text, layer: 0 };
+  });
 }
 
 async function readScannedFile(
@@ -772,8 +763,8 @@ export class ScanProgressReporter {
     this.end();
   }
 
-  fileDiscovered(): void {
-    this.#progress.discoveredFiles++;
+  fileDiscovered(count = 1): void {
+    this.#progress.discoveredFiles += count;
     this.#emit();
   }
 
@@ -792,69 +783,5 @@ export class ScanProgressReporter {
   #emit(): void {
     if (this.#signal?.aborted) return;
     this.#onProgress?.({ ...this.#progress });
-  }
-}
-
-class BoundedReadQueue {
-  readonly #limit: number;
-  readonly #pending = new Set<Promise<void>>();
-  readonly #signal: AbortSignal | undefined;
-  readonly #controller = new AbortController();
-  readonly signal = this.#controller.signal;
-  #removeExternalAbort: (() => void) | undefined;
-  #failure: unknown = null;
-  #failed = false;
-
-  constructor(limit: number, signal?: AbortSignal) {
-    this.#limit = limit;
-    this.#signal = signal;
-    if (signal) {
-      const abort = (): void => this.#controller.abort(signal.reason);
-      signal.addEventListener("abort", abort, { once: true });
-      this.#removeExternalAbort = () => signal.removeEventListener("abort", abort);
-      if (signal.aborted) abort();
-    }
-  }
-
-  async push(task: () => Promise<void>): Promise<void> {
-    this.#signal?.throwIfAborted();
-    if (this.#failed) throw this.#failure;
-    while (this.#pending.size >= this.#limit) {
-      await Promise.race(this.#pending);
-      this.#signal?.throwIfAborted();
-    }
-    if (this.#failed) throw this.#failure;
-    let pending!: Promise<void>;
-    pending = task()
-      .catch((cause: unknown) => {
-        if (!this.#failed) {
-          this.#failed = true;
-          this.#failure = cause;
-          this.#controller.abort(cause);
-        }
-      })
-      .finally(() => this.#pending.delete(pending));
-    this.#pending.add(pending);
-  }
-
-  abort(reason?: unknown): void {
-    this.#controller.abort(reason);
-    this.#removeExternalAbort?.();
-    this.#removeExternalAbort = undefined;
-  }
-
-  async finish(): Promise<void> {
-    await this.settle();
-    if (this.#failed) throw this.#failure;
-    this.#signal?.throwIfAborted();
-  }
-
-  async settle(): Promise<void> {
-    try {
-      await Promise.all(this.#pending);
-    } finally {
-      this.#removeExternalAbort?.();
-      this.#removeExternalAbort = undefined;
-    }
   }
 }

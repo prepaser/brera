@@ -104,10 +104,9 @@ import {
   createUrlProvider,
   LocalFileProvider,
   ScopedFileProvider,
-  providerInventoryRevision,
   providerResourceRevision,
   providerResourceInventory,
-  captureProviderSourceRevision,
+  captureProjectRevision,
   captureProviderFileRevision,
   providerSourceReceiptMatches,
   projectResourceOverlayInventory,
@@ -2610,13 +2609,13 @@ function createReloadWatch(
       }
     }
     const projectPaths = bundlePaths(selectedProject, candidate?.scanReceipt ?? projectReceipt);
-    options.onPhase?.("sources");
-    const projectSource = await captureProviderSourceRevision(provider, projectPaths, options);
+    const { source: projectSource, inventory: projectInventory } = await captureProjectRevision(
+      provider, projectPaths, options, options.onPhase,
+    );
     const values = [projectSource.revision];
     const receipts = [projectSource.receipt];
     const manifests: ProviderScanReceipt[] = [];
-    options.onPhase?.("folders");
-    const inventories = [await providerInventoryRevision(provider, projectPaths, options, projectSource.receipt)];
+    const inventories = [projectInventory];
     options.onPhase?.("resources");
     const projectResources = await readResources(provider, options, localResourceMaxAgeMs);
     const resources = [projectResources.revision];
@@ -2638,10 +2637,10 @@ function createReloadWatch(
       }
       for (const extension of selectedExtension.extensions) {
         const extensionPaths = bundlePaths(extension.bundle, extension.scanReceipt);
-        const source = await captureProviderSourceRevision(extension.provider, extensionPaths, options);
+        const { source, inventory: extensionInventory } = await captureProjectRevision(extension.provider, extensionPaths, options);
         values.push(source.revision);
         receipts.push(source.receipt);
-        inventories.push(await providerInventoryRevision(extension.provider, extensionPaths, options, source.receipt));
+        inventories.push(extensionInventory);
         const inventory = await readResources(extension.provider, options, localResourceMaxAgeMs);
         extensionResources.push(inventory);
         resources.push(inventory.revision);
@@ -3438,7 +3437,11 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
     if (status) status.dataset.scanProgress = JSON.stringify(progress);
     if (timing) showLaunchTiming(timing, text);
   });
-  const scanOptions: ProjectScanOptions = { signal: scanController.signal, onProgress: scan.update };
+  const scanOptions: ProjectScanOptions = {
+    signal: scanController.signal,
+    onProgress: scan.update,
+    onLocalRead: timing?.localRead,
+  };
   if (projectSelect) projectSelect.hidden = true;
   setProjectLoading(true);
   let pendingWorkspace: EditorSourceWorkspace | null = null;

@@ -35,8 +35,10 @@ function describe(progress: Progress): string[] {
         parts.push("listing", count(progress.completedDirectories, "dir"), count(progress.discoveredEntries, "entry", "entries"));
         break;
       case "read":
+        parts.push("reading", `${progress.completedFiles}/${progress.discoveredFiles}\u00a0files`);
+        break;
       case "complete":
-        parts.push(progress.stage === "read" ? "reading" : "complete", count(progress.completedFiles, "file"));
+        parts.push("complete", count(progress.completedFiles, "file"));
         break;
       default:
         parts.push(progress.stage);

@@ -5,7 +5,7 @@ import { build } from "esbuild";
 const outfile = "build/.tmp/project-scan-config-test.mjs";
 await build({
   stdin: {
-    contents: 'export { compareDirectoryFileOrder, scanProviderBundle, scanProviderBundleSnapshot } from "./web/runtime/project-scan.ts"; export { HttpFileProvider } from "./web/runtime/provider-http.ts"; export { WebDavFileProvider } from "./web/runtime/provider-webdav.ts"; export { ScopedFileProvider } from "./web/runtime/provider-scoped.ts"; export { LocalFileProvider } from "./web/runtime/provider-local.ts"; export { captureProviderSourceRevision } from "./web/runtime/provider-internals.ts";',
+    contents: 'export { compareDirectoryFileOrder, scanProviderBundle, scanProviderBundleSnapshot } from "./web/runtime/project-scan.ts"; export { HttpFileProvider } from "./web/runtime/provider-http.ts"; export { WebDavFileProvider } from "./web/runtime/provider-webdav.ts"; export { ScopedFileProvider } from "./web/runtime/provider-scoped.ts"; export { LocalFileProvider } from "./web/runtime/provider-local.ts"; export { captureProviderSourceRevision, captureProjectRevision } from "./web/runtime/provider-internals.ts";',
     resolveDir: process.cwd(),
   },
   outfile,
@@ -14,7 +14,7 @@ await build({
   platform: "node",
 });
 
-const { compareDirectoryFileOrder, scanProviderBundle, scanProviderBundleSnapshot, HttpFileProvider, WebDavFileProvider, ScopedFileProvider, LocalFileProvider, captureProviderSourceRevision } = await import(`../${outfile}?${Date.now()}`);
+const { compareDirectoryFileOrder, scanProviderBundle, scanProviderBundleSnapshot, HttpFileProvider, WebDavFileProvider, ScopedFileProvider, LocalFileProvider, captureProviderSourceRevision, captureProjectRevision } = await import(`../${outfile}?${Date.now()}`);
 const encoder = new TextEncoder();
 const source = (name) => encoder.encode(`@${name}\nRETURN\n`);
 
@@ -800,18 +800,37 @@ for (const paths of [[...ambiguous.keys()], [...ambiguous.keys()].reverse()]) {
   assert.ok(calls.directories <= 1, `source scan repeated directory lookups: ${calls.directories}`);
   assert.ok(calls.files <= 1, `source scan repeated file lookups: ${calls.files}`);
 
+  calls.directories = 0;
+  calls.files = 0;
+  const revision = await captureProjectRevision(local, ["ERB/nested/deep/MAIN.ERB"]);
+  assert.equal(calls.directories, 0);
+  assert.equal(calls.files, 0);
+  assert.equal(revision.source.receipt.files[0].path, "ERB/nested/deep/MAIN.ERB");
+
   const before = await captureProviderSourceRevision(local, ["ERB/nested/deep/MAIN.ERB"]);
   erb.children.set("nested", directory("nested", {
     deep: directory("deep", { "MAIN.ERB": file("MAIN.ERB", "@NEW\nRETURN\n") }),
   }));
   const changed = await captureProviderSourceRevision(local, ["ERB/nested/deep/MAIN.ERB"]);
   assert.notEqual(changed.revision, before.revision, "fresh revision must see replaced directories");
+  assert.notEqual((await captureProjectRevision(local, ["ERB/nested/deep/MAIN.ERB"])).source.revision, revision.source.revision);
   const second = await scanProviderBundleSnapshot(local);
   assert.equal(second.bundle.sources[0].text, "@NEW\nRETURN\n");
   erb.children.delete("nested");
   const removed = await captureProviderSourceRevision(local, ["ERB/nested/deep/MAIN.ERB"]);
   assert.notEqual(removed.revision, changed.revision, "fresh revision must see removed directories");
   assert.equal((await scanProviderBundleSnapshot(local)).bundle.sources.length, 0);
+
+  const texts = ["", "a", "한글", "🙂", "x".repeat(131073), "ab", "日本語", "c", "def", "last"];
+  const entries = texts.map((text, i) => [`M${i}.ERB`, file(`M${i}.ERB`, text)]);
+  const mixed = new LocalFileProvider(directory("mixed", Object.fromEntries(entries)));
+  const reads = [];
+  const { bundle } = await scanProviderBundleSnapshot(mixed, {
+    onProgress: event => { if (event.stage === "read") reads.push(event); },
+  });
+  assert.deepEqual(bundle.sources.map(({ path, text }) => [path, text]), texts.map((text, i) => [`M${i}.ERB`, text]));
+  assert.equal(reads[0].discoveredFiles, texts.length);
+  assert.equal(reads.at(-1).completedFiles, texts.length);
 }
 
 console.log("project scan config aliases ok");
