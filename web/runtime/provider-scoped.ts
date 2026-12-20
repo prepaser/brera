@@ -25,6 +25,8 @@ import type {
   ProviderKind,
   ProviderProgressObserver,
   ProviderRequestOptions,
+  ProviderReader,
+  ScanBatch,
   ProviderScanFileReceipt,
   ProviderScanReceipt,
   ProviderSourceRevision,
@@ -37,6 +39,8 @@ export class ScopedFileProvider implements FileProvider {
   readonly identity: string;
   readonly physicalWriteIdentity: string;
   readonly writable: boolean;
+  readonly createScanBatch?: (onEntry?: () => void, includeFiles?: boolean) => ScanBatch;
+  readonly createReadBatch?: () => ProviderReader;
   readonly #base: FileProvider;
   readonly #prefix: string;
   #scanReceipt: ProviderScanReceipt | null = null;
@@ -92,6 +96,18 @@ export class ScopedFileProvider implements FileProvider {
     this.identity = `scoped:${baseIdentity}\0${relativePrefix}`;
     this.physicalWriteIdentity = `scoped:${basePhysicalWriteIdentity}\0${relativePrefix}`;
     this.writable = this.#base.writable;
+    if (this.#base.createReadBatch) {
+      this.createReadBatch = () => this.scopedReader(this.#base.createReadBatch!());
+    }
+    if (this.#base.createScanBatch) {
+      this.createScanBatch = (onEntry, includeFiles) => {
+        const batch = this.#base.createScanBatch!(onEntry, includeFiles);
+        return {
+          ...this.scopedReader(batch),
+          list: (path, signal, onProgress) => this.listScoped(path, batch.list.bind(batch), signal, onProgress),
+        };
+      };
+    }
     if (this.#base.listForWrite) {
       this.listForWrite = (path, signal, onProgress) => this.listScoped(
         path,
@@ -370,16 +386,27 @@ export class ScopedFileProvider implements FileProvider {
     options: ProviderRequestOptions,
   ): Promise<readonly { readonly path: string; readonly digest: string }[]> {
     if (this.captureFileRevision) return this.captureFileRevision(paths, options);
+    const reader = this.createReadBatch?.() ?? this;
     return mapProviderTasks(
       paths,
       8,
       options.signal,
       async (path, signal) => {
-        const data = await this.readFile(path, signal, options.onProgress);
+        const data = await reader.readFile(path, signal, options.onProgress);
         options.onProgress?.(0);
         return { path, digest: data ? await digestProviderBytes(data) : "missing" };
       },
     );
+  }
+
+  private scopedReader(batch: ProviderReader): ProviderReader {
+    const reader: ProviderReader = {
+      readFile: (path, signal, onProgress) => batch.readFile(this.scoped(path), signal, onProgress),
+    };
+    if (batch.readFileWithReceipt) {
+      reader.readFileWithReceipt = (path, options) => batch.readFileWithReceipt!(this.scoped(path), options);
+    }
+    return reader;
   }
 
   private scoped(path: string, allowEmpty = false): string {

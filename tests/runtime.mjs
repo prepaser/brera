@@ -2596,7 +2596,10 @@ async function installCompileProgressFixture(page) {
       kind: "file",
       name,
       async getFile() {
-        if (delay) await delay;
+        if (delay) {
+          scanStarted = true;
+          await delay;
+        }
         return new File([text], name, { lastModified: 1 });
       },
     });
@@ -2611,13 +2614,12 @@ async function installCompileProgressFixture(page) {
     const secondFiles = [
       source("NEXT.ERB", "@SYSTEM_TITLE\nINPUT\nRETURN\n", scanGate),
     ];
-    const root = (name, files, onRead = () => {}) => ({
+    const root = (name, files) => ({
       kind: "directory",
       name,
       async getFileHandle(path) {
         const file = files.find((entry) => entry.name === path);
         if (!file) throw new DOMException(`${path} not found`, "NotFoundError");
-        onRead();
         return file;
       },
       async getDirectoryHandle(path) {
@@ -2630,9 +2632,7 @@ async function installCompileProgressFixture(page) {
     let scanStarted = false;
     const roots = [
       root("compile-progress-a", firstFiles),
-      root("compile-progress-b", secondFiles, () => {
-        scanStarted = true;
-      }),
+      root("compile-progress-b", secondFiles),
     ];
     globalThis.__BRERA_COMPILE_PROGRESS_FIXTURE__ = {
       get compileStarted() {
@@ -2659,7 +2659,10 @@ async function installStaleUiFixture(page) {
       kind: "file",
       name,
       async getFile() {
-        if (gate) await gate;
+        if (gate) {
+          scanStarted = true;
+          await gate;
+        }
         return new File([text], name, { lastModified: 1 });
       },
     });
@@ -2668,13 +2671,12 @@ async function installStaleUiFixture(page) {
     const second = [
       source("SECOND.ERB", "@SYSTEM_TITLE\nINPUT\nRETURN\n", scanGate),
     ];
-    const root = (name, files, onRead = () => {}) => ({
+    const root = (name, files) => ({
       kind: "directory",
       name,
       async getFileHandle(path) {
         const file = files.find((entry) => entry.name === path);
         if (!file) throw new DOMException(`${path} not found`, "NotFoundError");
-        onRead();
         return file;
       },
       async getDirectoryHandle(path) {
@@ -2686,9 +2688,7 @@ async function installStaleUiFixture(page) {
     });
     const roots = [
       root("stale-ui-a", first),
-      root("stale-ui-b", second, () => {
-        scanStarted = true;
-      }),
+      root("stale-ui-b", second),
     ];
     globalThis.__BRERA_STALE_UI_FIXTURE__ = {
       scanStarted: false,

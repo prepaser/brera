@@ -82,6 +82,7 @@ export interface ProviderCapabilities {
 }
 
 export type ProviderReader = Pick<FileProvider, "readFile" | "readFileWithReceipt">;
+export type ScanBatch = ProviderReader & Pick<FileProvider, "list">;
 
 export interface FileProvider {
   readonly kind: ProviderKind;
@@ -94,6 +95,7 @@ export interface FileProvider {
   loadProjectFiles?(options?: ProviderRequestOptions): Promise<readonly ProviderFile[] | null>;
   listProjectFiles?(options?: ProviderRequestOptions): Promise<readonly string[] | null>;
   createReadBatch?(): ProviderReader;
+  createScanBatch?(onEntry?: () => void, includeFiles?: boolean): ScanBatch;
   openFile?(path: string, signal?: AbortSignal): Promise<Blob | null>;
   readFile(path: string, signal?: AbortSignal, onProgress?: ProviderProgressObserver): Promise<Uint8Array | null>;
   fileExists?(path: string, signal?: AbortSignal): Promise<boolean>;

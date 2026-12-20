@@ -99,12 +99,12 @@ async function discoverManifests(root: FileProvider, options: ProjectScanOptions
     receipts: [await manifestFileReceipt("extension.json", rootManifest)],
   };
   const progress = new ScanProgressReporter(options.onProgress, options.signal);
-  progress.stage("index");
+  progress.begin("manifest");
   const entries = extensionCollectionEntries(await abortableHostWait(
     root.list("", options.signal, (bytes) => progress.transferBytes(bytes)),
     options.signal,
   ));
-  progress.entries(entries.length);
+  progress.directory(entries.length);
   const found = await mapConcurrent(entries, async entry => {
     const provider = new ScopedFileProvider(root, entry.path);
     const bytes = await readManifestBytes(provider, options);
@@ -187,6 +187,8 @@ export async function loadExtensionSources(
   sources: readonly ExtensionSource[],
   options: ProjectScanOptions = {},
 ): Promise<LoadedExtensionSelection | null> {
+  const { onProgress } = options;
+  if (onProgress) options = { ...options, onProgress: progress => onProgress({ ...progress, extension: true }) };
   const discovered = await discoverSources(sources, options);
   const selected = discovered.flatMap(({ selected }) => selected).sort(compareExtensions);
   if (!selected.length) return null;
@@ -216,7 +218,7 @@ async function readManifestBytes(
 ): Promise<Uint8Array | null> {
   options.signal?.throwIfAborted();
   const progress = new ScanProgressReporter(options.onProgress, options.signal);
-  progress.stage("index");
+  progress.begin("manifest");
   progress.fileDiscovered();
   let transferred = 0;
   const bytes = await abortableHostWait(
@@ -230,6 +232,7 @@ async function readManifestBytes(
     ),
     options.signal,
   );
+  progress.end();
   if (!bytes) return null;
   if (transferred === 0) progress.transferBytes(bytes.byteLength);
   progress.fileCompleted(0);

@@ -20,7 +20,7 @@ import {
 import { decodeProjectText } from "./text-codec.js";
 import { DEFAULT_SCAN_POLICY, MAX_PROJECT_DIRECTORIES, MAX_PROJECT_FILES, isProjectExtensionPath, runtimeConfigPaths, scanIncludesFile, scanPolicyFromFiles, type ScanPolicy } from "./project-scan-policy.js";
 import { digestBytes } from "./provider-http.js";
-import type { ProviderReader } from "./provider-types.js";
+import type { ProviderReader, ScanBatch } from "./provider-types.js";
 import { providerInventoryRevision } from "./provider-internals.js";
 import { foldPath } from "./provider-paths.js";
 import {
@@ -40,10 +40,12 @@ export { MAX_PROJECT_DIRECTORIES, MAX_PROJECT_FILES } from "./project-scan-polic
 export const MAX_PROJECT_SCAN_ENTRIES = 100_000;
 export const MAX_PROJECT_SOURCE_BYTES = 256 * 1024 * 1024;
 
-export type ScanStage = "index" | "packed" | "list" | "read" | "complete";
+export type ScanStage = "manifest" | "config" | "index" | "packed" | "list" | "read" | "complete";
 
 export interface ScanProgress {
   readonly stage: ScanStage;
+  readonly pending: number;
+  readonly extension?: boolean;
   readonly completedDirectories: number;
   readonly discoveredEntries: number;
   readonly discoveredFiles: number;
@@ -103,8 +105,9 @@ export async function scanProviderBundleSnapshot(
   const signal = options.signal;
   const progress = new ScanProgressReporter(options.onProgress, signal);
   const output: Array<LoadedProjectFile | null> = [];
-  const observations = { listings: new Map<string, ProviderEntry[]>(), files: new Map<string, Uint8Array>() };
-  progress.stage("index");
+  const reader = options.onProgress ? scanReader(provider, progress) : provider.createScanBatch?.() ?? provider;
+  const observations = { reader, listings: new Map<string, ProviderEntry[]>(), files: new Map<string, Uint8Array>() };
+  if (provider.kind === "http") progress.stage("index");
   signal?.throwIfAborted();
   const inventory = (receipt?: ProviderScanReceipt): Promise<string> =>
     options.captureInventory === false
@@ -135,15 +138,12 @@ export async function scanProviderBundleSnapshot(
       signal,
       packedTransferBytes === 0,
     );
-    progress.stage("complete");
     const bundle = finishBundle(output, policy);
-    return {
-      bundle,
-      receipt: artifact ?? await fileReceipt(files),
-      inventory: initialInventory,
-    };
+    const receipt = artifact ?? await fileReceipt(files);
+    progress.stage("complete");
+    return { bundle, receipt, inventory: initialInventory };
   }
-  progress.stage("index");
+  if (packedTransferBytes) progress.stage("index");
   const indexed = await abortable(
     provider.listProjectFiles?.(providerRequestOptions(signal, (bytes) => progress.transferBytes(bytes))) ?? Promise.resolve(null),
     signal,
@@ -155,7 +155,7 @@ export async function scanProviderBundleSnapshot(
     const receipts = new Map<string, string>();
     const cachedFiles = new Map<string, CachedScanFile>();
     const configFiles = await readRuntimeConfigFiles(
-      provider,
+      reader,
       runtimeConfigPaths(indexedProjectPaths(indexed, DEFAULT_SCAN_POLICY)),
       signal,
       progress,
@@ -168,26 +168,22 @@ export async function scanProviderBundleSnapshot(
     try {
       progress.stage("read");
       const hasStandardRoots = entries.some(({ path }) => /^(?:erb|csv)\//i.test(normalizeScanPath(path)));
-      await collectFiles(provider, entries, output, reads, progress, new ProjectScanBudget(), signal, receipts, policy, cachedFiles, hasStandardRoots, true);
+      await collectFiles(reader, entries, output, reads, progress, new ProjectScanBudget(), signal, receipts, policy, cachedFiles, hasStandardRoots, true);
       await reads.finish();
     } finally {
       reads.abort();
       await reads.settle();
     }
-    progress.stage("complete");
     const bundle = finishBundle(output, policy);
-    return {
-      bundle,
-      receipt: combineReceipt(artifact, fileReceiptFromHashes(receipts)),
-      inventory: initialInventory,
-    };
+    const receipt = combineReceipt(artifact, fileReceiptFromHashes(receipts));
+    progress.stage("complete");
+    return { bundle, receipt, inventory: initialInventory };
   }
   const initialInventory = await inventory();
   progress.stage("list");
   const rootEntries = [...(observations.listings.get("") ?? await abortable(
-    provider.list("", signal, (bytes) => progress.transferBytes(bytes)), signal,
+    reader.list("", signal, (bytes) => progress.transferBytes(bytes)), signal,
   ))].sort(compareScanEntries);
-  progress.directory(rootEntries.length);
   const standardRoots = rootEntries.filter(
     (entry) => entry.directory && !entry.literalBackslash && !entry.invalidUtf8 &&
       /^(erb|csv)$/i.test(normalizeScanPath(entry.path).split("/").at(-1) ?? entry.path),
@@ -199,7 +195,7 @@ export async function scanProviderBundleSnapshot(
   );
   const cachedListings = observations.listings;
   const configFiles = await readWalkRuntimeConfigFiles(
-    provider,
+    reader,
     rootEntries,
     cachedListings,
     signal,
@@ -210,11 +206,11 @@ export async function scanProviderBundleSnapshot(
   const policy = scanPolicyFromFiles(configFiles);
   const reads = new BoundedReadQueue(SCAN_READ_CONCURRENCY, signal);
   try {
-    await collectFiles(provider, rootEntries, output, reads, progress, budget, signal, receipts, policy, cachedFiles, standardRoots.length > 0);
+    await collectFiles(reader, rootEntries, output, reads, progress, budget, signal, receipts, policy, cachedFiles, standardRoots.length > 0);
     const roots = standardRoots.length > 0
       ? standardRoots
       : policy.searchSubdirectory ? rootEntries.filter((entry) => entry.directory) : [];
-    await walk(provider, roots, output, reads, progress, budget, signal, receipts, policy, cachedFiles, cachedListings, standardRoots.length > 0);
+    await walk(reader, roots, output, reads, progress, budget, signal, receipts, policy, cachedFiles, cachedListings, standardRoots.length > 0);
     await reads.finish();
   } finally {
     reads.abort();
@@ -229,12 +225,36 @@ export async function scanProviderBundleSnapshot(
       collectLoadedFiles([file], output, budget, progress, signal, false);
     }
   }
-  progress.stage("complete");
   const bundle = finishBundle(output, policy);
+  const receipt = combineReceipt(provider.scanReceipt?.(), fileReceiptFromHashes(receipts));
+  progress.stage("complete");
+  return { bundle, receipt, inventory: initialInventory };
+}
+
+function scanReader(provider: FileProvider, progress: ScanProgressReporter): ScanBatch {
+  const batch = provider.createScanBatch?.(() => progress.entries(1));
+  const reader = batch ?? provider;
   return {
-    bundle,
-    receipt: combineReceipt(provider.scanReceipt?.(), fileReceiptFromHashes(receipts)),
-    inventory: initialInventory,
+    async list(path, signal, onProgress) {
+      progress.begin("list");
+      const entries = await (batch ?? provider).list(path, signal, onProgress);
+      progress.directory(batch ? 0 : entries.length);
+      return entries;
+    },
+    async readFile(path, signal, onProgress) {
+      progress.begin(isRuntimeConfigFile(path) ? "config" : "read");
+      const data = await reader.readFile(path, signal, onProgress);
+      progress.end();
+      return data;
+    },
+    ...(reader.readFileWithReceipt && {
+      async readFileWithReceipt(path: string, options?: ProviderRequestOptions) {
+        progress.begin(isRuntimeConfigFile(path) ? "config" : "read");
+        const data = await reader.readFileWithReceipt!(path, options);
+        progress.end();
+        return data;
+      },
+    }),
   };
 }
 
@@ -336,7 +356,7 @@ function compareScanEntries(left: ProviderEntry, right: ProviderEntry): number {
 }
 
 async function readRuntimeConfigFiles(
-  provider: FileProvider,
+  provider: ProviderReader,
   paths: readonly string[],
   signal: AbortSignal | undefined,
   progress: ScanProgressReporter,
@@ -346,7 +366,6 @@ async function readRuntimeConfigFiles(
   const files: ProviderFile[] = [];
   for (const path of runtimeConfigPaths(paths)) {
     signal?.throwIfAborted();
-    progress.stage("read");
     const read = await readScannedFile(provider, path, signal, (bytes) => progress.transferBytes(bytes), cache.get(normalizeScanPath(path)));
     let observedTransfer = read.observedTransfer;
     if (read.data && !observedTransfer) {
@@ -365,7 +384,7 @@ async function readRuntimeConfigFiles(
 }
 
 async function readWalkRuntimeConfigFiles(
-  provider: FileProvider,
+  provider: ScanBatch,
   rootEntries: readonly ProviderEntry[],
   cachedListings: Map<string, ProviderEntry[]>,
   signal: AbortSignal | undefined,
@@ -412,7 +431,7 @@ export function isWithinDirectory(path: string, directory: string, recursive: bo
 }
 
 async function walk(
-  provider: FileProvider,
+  provider: ScanBatch,
   roots: readonly ProviderEntry[],
   output: Array<LoadedProjectFile | null>,
   reads: BoundedReadQueue,
@@ -430,7 +449,6 @@ async function walk(
   while (directories.length > 0) {
     signal?.throwIfAborted();
     const batch = directories.splice(0, SCAN_LIST_CONCURRENCY);
-    progress.stage("list");
     const listed = await Promise.all(batch.map((path) => {
       const cached = cachedListings.get(normalizeScanPath(path));
       return cached ?? abortable(
@@ -443,7 +461,6 @@ async function walk(
       const path = batch[index]!;
       const entries = [...listed[index]!].sort(compareScanEntries);
       cachedListings.set(normalizeScanPath(path), entries);
-      progress.directory(entries.length);
       for (const entry of entries) enqueueDirectory(entry, directories, budget, policy, hasStandardRoots);
     }
   }
@@ -462,7 +479,7 @@ async function walk(
 }
 
 async function collectFiles(
-  provider: FileProvider,
+  provider: ProviderReader,
   entries: readonly ProviderEntry[],
   output: Array<LoadedProjectFile | null>,
   reads: BoundedReadQueue,
@@ -475,7 +492,6 @@ async function collectFiles(
   hasStandardRoots = false,
   indexed = false,
 ): Promise<void> {
-  const reader = provider.createReadBatch?.() ?? provider;
   for (const entry of entries) {
     signal?.throwIfAborted();
     if (entry.directory) continue;
@@ -495,10 +511,10 @@ async function collectFiles(
     output.push(null);
     await reads.push(async () => {
       signal?.throwIfAborted();
-      progress.stage("read");
       const cached = cachedFiles.get(normalizeScanPath(entry.path));
+      if (cached) progress.stage("read");
       const read = await readScannedFile(
-        reader,
+        provider,
         entry.path,
         reads.signal,
         (bytes) => progress.transferBytes(bytes),
@@ -712,8 +728,9 @@ function loadProjectFile(
 export class ScanProgressReporter {
   readonly #onProgress: ((progress: ScanProgress) => void) | undefined;
   readonly #signal: AbortSignal | undefined;
-  #progress: ScanProgress = {
-    stage: "index",
+  readonly #progress = {
+    stage: "index" as ScanStage,
+    pending: 0,
     completedDirectories: 0,
     discoveredEntries: 0,
     discoveredFiles: 0,
@@ -730,50 +747,45 @@ export class ScanProgressReporter {
   }
 
   stage(stage: ScanStage): void {
-    this.#progress = { ...this.#progress, stage };
+    this.#progress.stage = stage;
+    this.#emit();
+  }
+
+  begin(stage: ScanStage): void {
+    this.#progress.pending++;
+    this.stage(stage);
+  }
+
+  end(): void {
+    this.#progress.pending--;
     this.#emit();
   }
 
   entries(count: number): void {
-    this.#progress = {
-      ...this.#progress,
-      discoveredEntries: this.#progress.discoveredEntries + count,
-    };
+    this.#progress.discoveredEntries += count;
     this.#emit();
   }
 
   directory(entryCount: number): void {
-    this.#progress = {
-      ...this.#progress,
-      completedDirectories: this.#progress.completedDirectories + 1,
-      discoveredEntries: this.#progress.discoveredEntries + entryCount,
-    };
-    this.#emit();
+    this.#progress.completedDirectories++;
+    this.#progress.discoveredEntries += entryCount;
+    this.end();
   }
 
   fileDiscovered(): void {
-    this.#progress = {
-      ...this.#progress,
-      discoveredFiles: this.#progress.discoveredFiles + 1,
-    };
+    this.#progress.discoveredFiles++;
     this.#emit();
   }
 
   fileCompleted(bytes: number): void {
-    this.#progress = {
-      ...this.#progress,
-      completedFiles: this.#progress.completedFiles + 1,
-      processedBytes: this.#progress.processedBytes + bytes,
-    };
+    this.#progress.completedFiles++;
+    this.#progress.processedBytes += bytes;
     this.#emit();
   }
 
   transferBytes(bytes: number): void {
     if (bytes <= 0) return;
-    this.#progress = {
-      ...this.#progress,
-      processedBytes: this.#progress.processedBytes + bytes,
-    };
+    this.#progress.processedBytes += bytes;
     this.#emit();
   }
 

@@ -5,7 +5,7 @@ import { build } from "esbuild";
 const outfile = "build/.tmp/project-scan-config-test.mjs";
 await build({
   stdin: {
-    contents: 'export { compareDirectoryFileOrder, scanProviderBundle, scanProviderBundleSnapshot } from "./web/runtime/project-scan.ts"; export { HttpFileProvider } from "./web/runtime/provider-http.ts"; export { WebDavFileProvider } from "./web/runtime/provider-webdav.ts"; export { ScopedFileProvider } from "./web/runtime/provider-scoped.ts";',
+    contents: 'export { compareDirectoryFileOrder, scanProviderBundle, scanProviderBundleSnapshot } from "./web/runtime/project-scan.ts"; export { HttpFileProvider } from "./web/runtime/provider-http.ts"; export { WebDavFileProvider } from "./web/runtime/provider-webdav.ts"; export { ScopedFileProvider } from "./web/runtime/provider-scoped.ts"; export { LocalFileProvider } from "./web/runtime/provider-local.ts"; export { captureProviderSourceRevision } from "./web/runtime/provider-internals.ts";',
     resolveDir: process.cwd(),
   },
   outfile,
@@ -14,7 +14,7 @@ await build({
   platform: "node",
 });
 
-const { compareDirectoryFileOrder, scanProviderBundle, scanProviderBundleSnapshot, HttpFileProvider, WebDavFileProvider, ScopedFileProvider } = await import(`../${outfile}?${Date.now()}`);
+const { compareDirectoryFileOrder, scanProviderBundle, scanProviderBundleSnapshot, HttpFileProvider, WebDavFileProvider, ScopedFileProvider, LocalFileProvider, captureProviderSourceRevision } = await import(`../${outfile}?${Date.now()}`);
 const encoder = new TextEncoder();
 const source = (name) => encoder.encode(`@${name}\nRETURN\n`);
 
@@ -756,6 +756,62 @@ for (const paths of [[...ambiguous.keys()], [...ambiguous.keys()].reverse()]) {
     /ambiguous case-insensitive matches/,
     "ambiguous config aliases must not use provider listing order",
   );
+}
+
+{
+  const calls = { directories: 0, files: 0 };
+  const file = (name, text) => ({
+    kind: "file",
+    name,
+    async getFile() { return new File([text], name); },
+  });
+  const directory = (name, entries = {}) => ({
+    kind: "directory",
+    name,
+    children: new Map(Object.entries(entries)),
+    async *entries() { yield* this.children; },
+    async getDirectoryHandle(child) {
+      calls.directories++;
+      const handle = this.children.get(child);
+      if (handle?.kind !== "directory") throw new DOMException("missing", "NotFoundError");
+      return handle;
+    },
+    async getFileHandle(child) {
+      calls.files++;
+      const handle = this.children.get(child);
+      if (handle?.kind !== "file") throw new DOMException("missing", "NotFoundError");
+      return handle;
+    },
+  });
+  const deep = directory("deep", { "MAIN.ERB": file("MAIN.ERB", "@OLD\nRETURN\n") });
+  const erb = directory("ERB", { nested: directory("nested", { deep }) });
+  const root = directory("fixture", {
+    "emuera.config": file("emuera.config", "SearchSubdirectory:YES\n"),
+    ERB: erb,
+  });
+  const local = new LocalFileProvider(root);
+  const progress = [];
+  const first = await scanProviderBundleSnapshot(local, { onProgress: event => progress.push(event) });
+  assert.ok(progress.some(p => p.stage === "list" && p.completedDirectories === 0 && p.discoveredEntries > 0 && p.pending > 0));
+  assert.equal(progress.at(-1).completedDirectories, 4);
+  assert.equal(progress.at(-1).discoveredEntries, 5);
+  assert.equal(progress.at(-1).pending, 0);
+  assert.deepEqual(first.bundle.sources.map(({ path, text }) => [path, text]), [["ERB/nested/deep/MAIN.ERB", "@OLD\nRETURN\n"]]);
+  assert.ok(calls.directories <= 1, `source scan repeated directory lookups: ${calls.directories}`);
+  assert.ok(calls.files <= 1, `source scan repeated file lookups: ${calls.files}`);
+
+  const before = await captureProviderSourceRevision(local, ["ERB/nested/deep/MAIN.ERB"]);
+  erb.children.set("nested", directory("nested", {
+    deep: directory("deep", { "MAIN.ERB": file("MAIN.ERB", "@NEW\nRETURN\n") }),
+  }));
+  const changed = await captureProviderSourceRevision(local, ["ERB/nested/deep/MAIN.ERB"]);
+  assert.notEqual(changed.revision, before.revision, "fresh revision must see replaced directories");
+  const second = await scanProviderBundleSnapshot(local);
+  assert.equal(second.bundle.sources[0].text, "@NEW\nRETURN\n");
+  erb.children.delete("nested");
+  const removed = await captureProviderSourceRevision(local, ["ERB/nested/deep/MAIN.ERB"]);
+  assert.notEqual(removed.revision, changed.revision, "fresh revision must see removed directories");
+  assert.equal((await scanProviderBundleSnapshot(local)).bundle.sources.length, 0);
 }
 
 console.log("project scan config aliases ok");

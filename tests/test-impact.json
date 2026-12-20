@@ -130,7 +130,7 @@
     { "match": "^(?:web/runtime/(?:index|editor|settings-ui)\\.ts|runtime/(?:index\\.html|style\\.css)|tests/settings-editor-browser\\.mjs)$", "suites": ["settings-editor"] },
     { "match": "^(?:web/runtime/(?:index|quick-shortcuts|quick-ui|settings-ui|settings-store|provider-locks|input-state)\\.ts|runtime/(?:index\\.html|style\\.css)|tests/(?:quick-shortcuts|shortcut-lease|native-shortcut-conflict)-browser\\.mjs)$", "suites": ["quick-shortcuts"] },
     { "match": "^(?:web/runtime/(?:index|desktop-page|game-library|game-picker|settings-store|provider-locks|recent-selection-[^/]+)\\.ts|runtime/(?:index\\.html|style\\.css)|internal/desktop/|tests/(?:recent-selection-[^/]+|settings-lease-browser)\\.mjs)", "suites": ["recent-selections"] },
-    { "match": "^(?:web/runtime/(?:index|controller|selection-operation|game-library|game-picker)\\.ts|tests/(?:project-selection|selection-cancel)-browser\\.mjs|tests/selection-pause-lifecycle\\.mjs)$", "suites": ["selection-pause"] },
+    { "match": "^(?:web/runtime/(?:index|controller|selection-operation|game-library|game-picker|scan-status)\\.ts|tests/(?:project-selection|selection-cancel)-browser\\.mjs|tests/selection-pause-lifecycle\\.mjs)$", "suites": ["selection-pause"] },
     { "match": "^web/runtime/(?:selection-operation|launch-transaction)\\.ts$", "suites": ["launch-transaction"] },
     { "match": "^(?:web/runtime/(?:choice|console-model-core|runtime-host-adapter)\\.ts|crates/brera-vm/src/(?:output|text)\\.rs|tests/(?:console-line-tracking|choice-whitespace|console-display-line-browser)\\.mjs)$", "suites": ["console-lines", "emuera-compat"] },
     { "match": "^tests/choice-whitespace-cases\\.json$", "suites": ["choice-whitespace"] },

@@ -13,6 +13,7 @@ import {
   type ProviderScanFileReceipt,
   type ProviderScanReceipt,
   type ProviderSourceRevision,
+  type ScanBatch,
 } from "./provider-types.js";
 import {
   foldPath,
@@ -347,8 +348,13 @@ type ProviderDirectoryEntriesHandler = (
   entries: readonly ProviderEntry[],
 ) => readonly string[];
 
+function directoryBatch(provider: FileProvider, options: ProviderRequestOptions): ScanBatch {
+  const reportEntry = options.onProgress ? () => options.onProgress?.(0) : undefined;
+  return provider.createScanBatch?.(reportEntry, false) ?? provider;
+}
+
 async function walkProviderDirectories(
-  provider: FileProvider,
+  provider: Pick<FileProvider, "list">,
   initial: readonly string[],
   limit: number,
   limitMessage: string,
@@ -429,25 +435,26 @@ export async function providerInventoryRevision(
   paths: readonly string[],
   options: ProviderRequestOptions = {},
   sourceReceipt?: ProviderScanReceipt,
-  observations?: { listings: Map<string, ProviderEntry[]>; files: Map<string, Uint8Array> },
+  observations?: { reader: ScanBatch; listings: Map<string, ProviderEntry[]>; files: Map<string, Uint8Array> },
 ): Promise<string> {
   options.signal?.throwIfAborted();
   if (sourceReceipt?.kind === "artifact") {
     return digestRevision([sourceReceipt.origin ?? "", sourceReceipt.scope ?? "", sourceReceipt.path, sourceReceipt.contentDigest ?? sourceReceipt.digest]);
   }
+  const reader = observations?.reader ?? directoryBatch(provider, options);
   const knownFiles = new Set<string>();
   for (const path of normalizedRevisionPaths(paths)) {
     knownFiles.add(foldPath(path));
   }
   const entries = new Set<string>();
   const listings = observations?.listings ?? new Map<string, ProviderEntry[]>();
-  const root = await abortableHostWait(provider.list("", options.signal, options.onProgress), options.signal);
+  const root = await abortableHostWait(reader.list("", options.signal, options.onProgress), options.signal);
   options.signal?.throwIfAborted();
   listings.set("", root);
   const configEntries = [...root];
   for (const entry of root) {
     if (!entry.directory || entry.literalBackslash || entry.invalidUtf8 || !/^(csv|debug)$/i.test(entry.path)) continue;
-    const listed = await abortableHostWait(provider.list(entry.path, options.signal, options.onProgress), options.signal);
+    const listed = await abortableHostWait(reader.list(entry.path, options.signal, options.onProgress), options.signal);
     options.signal?.throwIfAborted();
     listings.set(entry.path, listed);
     configEntries.push(...listed);
@@ -457,11 +464,11 @@ export async function providerInventoryRevision(
   const previousConfig = inventoryConfigCache.get(provider);
   const validated = sourceReceipt?.kind === "files" ? new Map(sourceReceipt.files.map(({ path, digest }) => [path, digest])) : new Map<string, string>();
   const nextConfig = new Map<string, { digest: string; data: Uint8Array }>();
-  if (provider.readFile) for (const path of configPaths) {
+  if (reader.readFile) for (const path of configPaths) {
     const cached = previousConfig?.get(path);
     const data = cached && validated.get(path) === cached.digest
       ? cached.data
-      : await abortableHostWait(provider.readFile(path, options.signal, options.onProgress), options.signal);
+      : await abortableHostWait(reader.readFile(path, options.signal, options.onProgress), options.signal);
     options.signal?.throwIfAborted();
     if (data) {
       configFiles.push({ path, data });
@@ -474,12 +481,12 @@ export async function providerInventoryRevision(
   const inventoryProvider = {
     list: async (path: string, signal?: AbortSignal, onProgress?: ProviderProgressObserver) => {
       signal?.throwIfAborted();
-      const result = listings.get(path) ?? await provider.list(path, signal, onProgress);
+      const result = listings.get(path) ?? await reader.list(path, signal, onProgress);
       signal?.throwIfAborted();
       observations?.listings.set(path, result);
       return result;
     },
-  } as FileProvider;
+  };
   let standardRoots = false;
   await walkProviderDirectories(
     inventoryProvider,
@@ -711,16 +718,17 @@ async function resourcePaths(
   options: ProviderRequestOptions,
   overlay?: CapturedResourceOverlay,
 ): Promise<string[]> {
+  const reader = directoryBatch(provider, options);
   const directories = new Set<string>();
   options.signal?.throwIfAborted();
-  for (const entry of await abortableHostWait(provider.list("", options.signal, options.onProgress), options.signal)) {
+  for (const entry of await abortableHostWait(reader.list("", options.signal, options.onProgress), options.signal)) {
     if (!entry.directory || entry.literalBackslash || entry.invalidUtf8) continue;
     const path = normalizePath(entry.path);
     if (parentPath(path) === "" && RESOURCE_ROOTS.has(path.toLowerCase()) && !resourceOverlayShadows(overlay, path)) directories.add(path);
   }
   const paths = new Set<string>();
   await walkProviderDirectories(
-    provider,
+    reader,
     [...directories],
     MAX_RESOURCE_DIRECTORIES,
     "resource inventory exceeds directory limit",

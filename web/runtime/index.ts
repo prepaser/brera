@@ -97,6 +97,7 @@ import {
 } from "./project.js";
 import { outputLogBytes } from "./output-log.js";
 import { overlayPathKey } from "./provider-paths.js";
+import { createScanStatus, type RevisionOptions } from "./scan-status.js";
 import type { ProjectScanOptions } from "./project-scan.js";
 import type { SourceWriteReceipt } from "./editor-source-types.js";
 import {
@@ -475,11 +476,11 @@ let previewedLoadLabel: string | null = null;
 const homeStatus = document.querySelector<HTMLElement>("#home-status")!;
 const editorButton = document.querySelector<HTMLButtonElement>("#open-editor");
 const timingReport = document.querySelector<HTMLElement>("#launch-timings");
-function showLaunchTiming(timing?: LaunchTiming): void {
+function showLaunchTiming(timing?: LaunchTiming, current?: string): void {
   if (!timingReport) return;
   const text = launchTimings?.checked ? timing?.report() : undefined;
   timingReport.hidden = !text;
-  timingReport.textContent = text ?? "";
+  timingReport.textContent = text && current ? text + "\n" + current : text ?? "";
 }
 
 const loadReport = document.querySelector<HTMLElement>("#load-report");
@@ -2538,7 +2539,7 @@ interface ReloadRevision {
 }
 
 interface ReloadWatch {
-  revision(options?: ProviderRequestOptions, candidate?: ReloadBuild, localResourceMaxAgeMs?: number): Promise<ReloadRevision>;
+  revision(options?: RevisionOptions, candidate?: ReloadBuild, localResourceMaxAgeMs?: number): Promise<ReloadRevision>;
   rebuild(options?: ProjectScanOptions): Promise<ReloadBuild>;
   accept(build: ReloadBuild, revision: ReloadRevision): void;
   acceptResources(revision: ReloadRevision): void;
@@ -2590,7 +2591,7 @@ function createReloadWatch(
     localResourceChecks.set(resourceProvider, { inventory, checkedAt });
     return inventory;
   };
-  const revision = async (options: ProviderRequestOptions = {}, candidate?: ReloadBuild, localResourceMaxAgeMs = 0) => {
+  const revision = async (options: RevisionOptions = {}, candidate?: ReloadBuild, localResourceMaxAgeMs = 0) => {
     const selectedProject = candidate?.project ?? project;
     const selectedExtension = candidate ? candidate.extension : loadedExtension;
     options.signal?.throwIfAborted();
@@ -2609,15 +2610,19 @@ function createReloadWatch(
       }
     }
     const projectPaths = bundlePaths(selectedProject, candidate?.scanReceipt ?? projectReceipt);
+    options.onPhase?.("sources");
     const projectSource = await captureProviderSourceRevision(provider, projectPaths, options);
     const values = [projectSource.revision];
     const receipts = [projectSource.receipt];
     const manifests: ProviderScanReceipt[] = [];
+    options.onPhase?.("folders");
     const inventories = [await providerInventoryRevision(provider, projectPaths, options, projectSource.receipt)];
+    options.onPhase?.("resources");
     const projectResources = await readResources(provider, options, localResourceMaxAgeMs);
     const resources = [projectResources.revision];
     const extensionResources: ResourceInventory[] = [];
     if (selectedExtension) {
+      options.onPhase?.("extensions");
       for (const source of selectedExtension.sources) {
         const manifestPaths = source.automatic ? [] : ["extension.json"];
         if (source.collection) {
@@ -3428,38 +3433,12 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
   operation.signal.addEventListener("abort", cancelScan, { once: true });
   projectScanController?.abort(new DOMException("Project scan superseded", "AbortError"));
   projectScanController = scanController;
-  let nextProgress = 0;
-  const progressDue = () => {
-    const now = performance.now();
-    if (now < nextProgress) return false;
-    nextProgress = now + 50;
-    return true;
-  };
-  const scanOptions: ProjectScanOptions = {
-    signal: scanController.signal,
-    onProgress: (progress) => {
-      if (!selectionCurrent() || scanController.signal.aborted) return;
-      if (progress.stage !== "complete" && !progressDue()) return;
-      setStatus(`Scanning project (${progress.completedFiles} files; ${progress.completedDirectories} dirs; ${progress.stage})`);
-      if (status) status.dataset.scanProgress = JSON.stringify(progress);
-    },
-  };
-  const revisionOptions = (): ProviderRequestOptions => {
-    let updates = 0;
-    let bytes = 0;
-    setStatus("Verifying project");
-    return {
-      signal: scanController.signal,
-      onProgress: (transferred) => {
-        if (!selectionCurrent() || scanController.signal.aborted) return;
-        updates += 1;
-        bytes += transferred;
-        if (!progressDue()) return;
-        setStatus(`Verifying project (${updates} updates; ${(bytes / 1024 / 1024).toFixed(1)} MiB)`);
-        if (status) status.dataset.scanProgress = JSON.stringify({ stage: "verify", updates, processedBytes: bytes });
-      },
-    };
-  };
+  const scan = createScanStatus(scanController.signal, selectionCurrent, (text, progress) => {
+    setStatus(text);
+    if (status) status.dataset.scanProgress = JSON.stringify(progress);
+    if (timing) showLaunchTiming(timing, text);
+  });
+  const scanOptions: ProjectScanOptions = { signal: scanController.signal, onProgress: scan.update };
   if (projectSelect) projectSelect.hidden = true;
   setProjectLoading(true);
   let pendingWorkspace: EditorSourceWorkspace | null = null;
@@ -3481,9 +3460,8 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
       provider.invalidate?.();
       for (const source of sources) source.root.invalidate?.();
       const resourceScan = timing?.start("Resource scan");
-      const baseResources = await providerResourceRevision(provider, revisionOptions());
+      const baseResources = await providerResourceRevision(provider, scan.verification());
       resourceScan?.();
-      setStatus("Scanning project");
       const sourceScan = timing?.start("Source scan");
       const scannedProject = await scanProviderBundleSnapshot(provider, scanOptions);
       sourceScan?.(scannedProject.receipt.kind === "artifact"
@@ -3500,6 +3478,7 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
       } catch (error) {
         assertSelectionCurrent();
         if (!(error instanceof ExtensionConfigurationError)) throw error;
+        scan.stop();
         const revised = await manageExtensions(sources, scanController.signal,
           manifests => assertExtensionTargets(manifests, project, projectName), error.message);
         assertSelectionCurrent();
@@ -3509,11 +3488,13 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
       }
       assertSelectionCurrent();
       if (sourceRevision !== persistentSourceRevision) continue;
-      const resourcesBeforeScan = await resourceRevisionForSelection(provider, loadedExtension, revisionOptions(), baseResources);
+      const resourcesBeforeScan = await resourceRevisionForSelection(provider, loadedExtension, scan.verification(), baseResources);
       const watch = createReloadWatch(provider, project, scannedProject.receipt, loadedExtension, projectName, sources);
       const verify = timing?.start("Revision check");
-      const baseline = await abortable(watch.revision(revisionOptions()), scanController.signal);
+      const baseline = await abortable(watch.revision(scan.verification()), scanController.signal);
+      scan.stop();
       verify?.(`${baseline.projectResources.files.length} resources`);
+      showLaunchTiming(timing);
       assertSelectionCurrent();
       const sourcesCurrent = reloadSourcesCurrent(scannedProject.receipt, loadedExtension, baseline);
       const scannedInventory = await scanInventoryFingerprint(scannedProject.inventory, loadedExtension);
@@ -3540,7 +3521,8 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
         stable = await watch.rebuild(scanOptions);
         pendingWorkspace = stable.workspace;
         assertSelectionCurrent();
-        acceptedRevision = await abortable(watch.revision(revisionOptions(), stable), scanController.signal);
+        acceptedRevision = await abortable(watch.revision(scan.verification(), stable), scanController.signal);
+        scan.stop();
         assertSelectionCurrent();
         if (!reloadBuildCurrent(stable, acceptedRevision)) continue;
       }
@@ -3555,7 +3537,8 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
           throw new Error("Extension review cancelled");
         }
         assertSelectionCurrent();
-        const checked = await watch.revision(revisionOptions(), stable);
+        const checked = await watch.revision(scan.verification(), stable);
+        scan.stop();
         assertSelectionCurrent();
         if (!sameReloadRevision(checked, acceptedRevision)) throw new Error("Project changed during review. Select it again.");
       }
@@ -3643,6 +3626,7 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
     }
     throw error;
   } finally {
+    scan.stop();
     operation.signal.removeEventListener("abort", cancelScan);
     await closeSourceWorkspace(pendingWorkspace);
     if (projectScanController === scanController) projectScanController = null;

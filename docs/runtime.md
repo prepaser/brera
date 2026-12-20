@@ -288,6 +288,8 @@ The report includes source size and count, callable and total functions, instruc
 
 The toolbar clears the report at the next status change. A successful hot reload updates the stored report. A rejected reload keeps the previous data.
 
+During a local scan, Brera uses the handles returned by folder enumeration for nested listings and source reads. It discards them between passes. Verification resolves the current files again and checks the folder inventory independently. Counts refer to the scan in progress and restart for extensions and retries.
+
 **Launch timings** is off by default. When enabled, Settings shows a local report for the latest launch. Only the preference is saved. The report contains timings, counts, sizes, provider type and cache status. It omits project paths, URLs and game text.
 
 The first number on each line is elapsed time in milliseconds since launch began. Durations follow the stage name. Stages overlap, so their durations do not add up to the total. A project switch validates the new program before disposing the current one. On a fresh launch, compilation or cache restoration can run alongside the replay fingerprint and console font preparation.

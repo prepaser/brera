@@ -302,7 +302,7 @@ button.toggle-off {
   max-width: 100%;
 }
 
-.app.running.loading #status, #load-report {
+.app.running.loading #status:not([data-scan-progress]), #load-report {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -321,6 +321,19 @@ button.toggle-off {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 4px;
+}
+
+#status[data-scan-progress] {
+  text-wrap: balance;
+}
+
+@media (max-width: 500px) {
+  .app.idle.loading .toolbar { align-items: flex-start; }
+  .app.idle.loading .toolbar-actions {
+    display: grid;
+    justify-items: end;
+    flex-shrink: 0;
+  }
 }
 
 .toolbar-actions button {

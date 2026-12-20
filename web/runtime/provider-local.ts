@@ -3,6 +3,7 @@ import {
   type FileProvider,
   type ProviderEntry,
   type ProviderReader,
+  type ScanBatch,
   type ProviderProgressObserver,
 } from "./provider-types.js";
 import {
@@ -15,6 +16,8 @@ import {
   fileReadLimit,
   assertFileWriteSize,
 } from "./provider-http.js";
+import { isProjectFile } from "./provider-project.js";
+import { MAX_PROJECT_DIRECTORIES, MAX_PROJECT_FILES } from "./project-scan-policy.js";
 import {
   providerPhysicalLockIdentity,
   registerLocalIdentity,
@@ -30,6 +33,15 @@ import {
   writeLocalFileHandleIfUnchanged,
 } from "./provider-internals.js";
 
+interface LocalHandles {
+  directories: Map<string, Promise<FileSystemDirectoryHandle>>;
+  files?: Map<string, FileSystemFileHandle>;
+}
+
+type LocalDirectory = FileSystemDirectoryHandle & {
+  entries(): AsyncIterableIterator<[string, LocalDirectory | FileSystemFileHandle]>;
+};
+
 export class LocalFileProvider implements FileProvider {
   readonly kind = "local";
   readonly capabilities = READ_WRITE_CAPABILITIES;
@@ -42,22 +54,36 @@ export class LocalFileProvider implements FileProvider {
     this.identity = registerLocalIdentity(root);
   }
 
-  async list(path: string, signal?: AbortSignal, _onProgress?: ProviderProgressObserver): Promise<ProviderEntry[]> {
+  list(path: string, signal?: AbortSignal, _onProgress?: ProviderProgressObserver): Promise<ProviderEntry[]> {
+    return this.listLocal(path, signal);
+  }
+
+  private async listLocal(
+    path: string,
+    signal?: AbortSignal,
+    handles?: LocalHandles,
+    onEntry?: () => void,
+  ): Promise<ProviderEntry[]> {
     signal?.throwIfAborted();
     try {
-      const directory = await this.directory(pathParts(path, true));
-      const iterable = directory as FileSystemDirectoryHandle & {
-        entries(): AsyncIterableIterator<[string, FileSystemHandle]>;
-      };
+      const directory = await this.directory(pathParts(path, true), handles);
+      signal?.throwIfAborted();
       const entries: ProviderEntry[] = [];
-      for await (const [name, handle] of iterable.entries()) {
+      for await (const [name, handle] of (directory as LocalDirectory).entries()) {
         signal?.throwIfAborted();
         const literalBackslash = name.includes("\\");
-        entries.push({
-          path: literalBackslash ? (path ? `${path}/${name}` : name) : joinPath(path, name),
-          directory: handle.kind === "directory",
-          ...(literalBackslash ? { literalBackslash: true } : {}),
-        });
+        const child = literalBackslash ? (path ? `${path}/${name}` : name) : joinPath(path, name);
+        entries.push({ path: child, directory: handle.kind === "directory", ...(literalBackslash ? { literalBackslash: true } : {}) });
+        if (handles && !literalBackslash) {
+          if (handle.kind === "directory") {
+            if (handles.directories.size < MAX_PROJECT_DIRECTORIES && typeof handle.entries === "function") {
+              handles.directories.set(child, Promise.resolve(handle));
+            }
+          } else if (handles.files && handles.files.size < MAX_PROJECT_FILES && isProjectFile(child) && typeof handle.getFile === "function") {
+            handles.files.set(child, handle);
+          }
+        }
+        onEntry?.();
       }
       return entries.sort(compareEntries);
     } catch (error) {
@@ -66,24 +92,46 @@ export class LocalFileProvider implements FileProvider {
     }
   }
 
-  private async directory(parts: readonly string[]): Promise<FileSystemDirectoryHandle> {
-    let directory = this.#root;
-    for (const part of parts) directory = await directory.getDirectoryHandle(part);
-    return directory;
+  private directory(parts: readonly string[], handles?: LocalHandles): Promise<FileSystemDirectoryHandle> {
+    const cached = handles?.directories.get(parts.join("/"));
+    if (cached) return cached;
+    let pending = Promise.resolve(this.#root);
+    let path = "";
+    for (const part of parts) {
+      path = path ? `${path}/${part}` : part;
+      const next = handles?.directories.get(path);
+      if (next) {
+        pending = next;
+      } else {
+        pending = pending.then(parent => parent.getDirectoryHandle(part));
+        if (handles && handles.directories.size < MAX_PROJECT_DIRECTORIES) handles.directories.set(path, pending);
+      }
+    }
+    return pending;
   }
 
   createReadBatch(): ProviderReader {
-    // A fresh map for each scan or verification keeps replaced directories visible on the next pass.
-    const parents = new Map<string, Promise<FileSystemDirectoryHandle>>();
-    return { readFile: (path, signal) => this.readLocalFile(path, signal, parents) };
+    // Verification must resolve replacements independently of the scanned tree.
+    const handles: LocalHandles = { directories: new Map() };
+    return { readFile: (path, signal) => this.readLocalFile(path, signal, handles) };
+  }
+
+  createScanBatch(onEntry?: () => void, includeFiles = true): ScanBatch {
+    // Verification must resolve replacements independently of the scanned tree.
+    const handles: LocalHandles = { directories: new Map() };
+    if (includeFiles) handles.files = new Map();
+    return {
+      list: (path, signal) => this.listLocal(path, signal, handles, onEntry),
+      readFile: (path, signal) => this.readLocalFile(path, signal, handles),
+    };
   }
 
   readFile(path: string, signal?: AbortSignal, _onProgress?: ProviderProgressObserver): Promise<Uint8Array | null> {
     return this.readLocalFile(path, signal);
   }
 
-  private readLocalFile(path: string, signal?: AbortSignal, parents?: Map<string, Promise<FileSystemDirectoryHandle>>) {
-    return this.withLocalFile(path, signal, file => readBoundedFile(file, path, fileReadLimit(path)), parents);
+  private readLocalFile(path: string, signal?: AbortSignal, handles?: LocalHandles) {
+    return this.withLocalFile(path, signal, file => readBoundedFile(file, path, fileReadLimit(path)), handles);
   }
 
   openFile(path: string, signal?: AbortSignal): Promise<File | null> {
@@ -97,21 +145,19 @@ export class LocalFileProvider implements FileProvider {
     path: string,
     signal: AbortSignal | undefined,
     read: (file: File) => T | Promise<T>,
-    parents?: Map<string, Promise<FileSystemDirectoryHandle>>,
+    handles?: LocalHandles,
   ): Promise<T | null> {
     signal?.throwIfAborted();
-    const parts = pathParts(path);
-    const name = parts.pop()!;
     try {
-      const parent = parts.join("/");
-      let pending = parents?.get(parent);
-      if (!pending) {
-        pending = this.directory(parts);
-        parents?.set(parent, pending);
+      let handle = handles?.files?.get(path);
+      if (!handle) {
+        const parts = pathParts(path);
+        const name = parts.pop()!;
+        const directory = await this.directory(parts, handles);
+        signal?.throwIfAborted();
+        handle = await directory.getFileHandle(name);
       }
-      const directory = await pending;
-      signal?.throwIfAborted();
-      const file = await (await directory.getFileHandle(name)).getFile();
+      const file = await handle.getFile();
       signal?.throwIfAborted();
       const result = await read(file);
       signal?.throwIfAborted();

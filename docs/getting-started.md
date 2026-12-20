@@ -218,7 +218,9 @@ With **Keyboard macros** enabled, type `1\n2` to submit `1` and `2` at successiv
 
 ### Starting a game takes a long time
 
-Enable **Settings → Runtime → Launch timings** before starting the game. Open Settings again after the first prompt to see the latest [timing report](runtime.md#load-reporting). The toolbar only shows the runtime load phase.
+The toolbar shows the current scan phase. During **listing**, Brera counts entries as the browser returns them. **Pending** counts active requests. **Idle** shows how long the scan has gone without an update. A folder can take time to open before its first entry appears. **Cancel loading** stops the launch.
+
+Enable **Settings → Runtime → Launch timings** before starting the game for more detail. Open Settings during the scan or after the first prompt to see the [timing report](runtime.md#load-reporting). The final toolbar time covers the runtime load phase only.
 
 Try launching again through **Home** without reloading the page. For a cache comparison, leave the first prompt open for a few seconds to allow the compiled program to be saved. Check for **Cache hit** on the next launch.
 
