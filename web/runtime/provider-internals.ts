@@ -14,6 +14,7 @@ import {
   type ProviderScanReceipt,
   type ProviderSourceRevision,
   type ScanBatch,
+  type ScanBatchOptions,
 } from "./provider-types.js";
 import {
   foldPath,
@@ -37,7 +38,7 @@ import {
 import { openIdbDatabase, runIdbTransaction } from "./idb.js";
 import { mapProviderTasks, sourceReceiptEntries } from "./provider-revision.js";
 import { isProjectFile } from "./provider-project.js";
-import { MAX_PROJECT_DIRECTORIES, isProjectExtensionPath, runtimeConfigPaths, scanIncludesFile, scanPolicyFromFiles } from "./project-scan-policy.js";
+import { MAX_PROJECT_DIRECTORIES, SCAN_READ_CONCURRENCY, isProjectExtensionPath, runtimeConfigPaths, scanIncludesFile, scanPolicyFromFiles } from "./project-scan-policy.js";
 import {
   MAX_RESOURCE_DIRECTORIES,
   MAX_RESOURCE_FILES,
@@ -233,7 +234,7 @@ export async function captureProviderSourceRevision(
 export async function captureProjectRevision(
   provider: FileProvider,
   paths: readonly string[],
-  options: ProviderRequestOptions = {},
+  options: ProviderRequestOptions & Pick<ScanBatchOptions, "localSources"> = {},
   onPhase?: (phase: "sources" | "folders") => void,
 ): Promise<{ source: ProviderSourceRevision; inventory: string }> {
   options.signal?.throwIfAborted();
@@ -244,12 +245,15 @@ export async function captureProjectRevision(
     const inventory = await providerInventoryRevision(provider, paths, options, source.receipt);
     return { source, inventory };
   }
-  const reader = provider.createScanBatch(options.onProgress ? { onEntry: () => options.onProgress?.(0) } : {});
+  const reader = provider.createScanBatch({
+    ...(options.onProgress && { onEntry: () => options.onProgress?.(0) }),
+    ...(options.localSources && { localSources: options.localSources }),
+  });
   const files = new Map<string, Uint8Array>();
   onPhase?.("folders");
   const inventory = await providerInventoryRevision(provider, paths, options, undefined, { reader, files });
   onPhase?.("sources");
-  const source = await captureReaderRevision(reader, paths, options, files);
+  const source = await captureReaderRevision(reader, paths, options, files, options.localSources ? SCAN_READ_CONCURRENCY : undefined);
   return { source, inventory };
 }
 
@@ -258,10 +262,11 @@ async function captureReaderRevision(
   paths: readonly string[],
   options: ProviderRequestOptions,
   cached?: ReadonlyMap<string, Uint8Array>,
+  concurrency = 8,
 ): Promise<ProviderSourceRevision> {
   const files = await mapProviderTasks(
     normalizedRevisionPaths(paths),
-    8,
+    concurrency,
     options.signal,
     async (path, signal): Promise<ProviderScanFileReceipt> => {
       const data = cached?.get(path);

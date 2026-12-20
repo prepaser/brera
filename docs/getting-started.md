@@ -222,6 +222,10 @@ The toolbar shows the current scan phase. During **listing**, Brera counts entri
 
 If a local scan takes more than five seconds, **reading** also shows the average time to open a file (**open**) and get its contents (**data**). These times overlap across files. Brera automatically switches to individual parallel reads when small files take too long to open or read.
 
+Brera caches local game and extension sources in browser storage. It still opens each file to check its size and modification time. Unchanged files can skip the second read during launch and the content read on later launches.
+
+If you replace files while preserving both size and modification time, use **Settings → Runtime → Local source cache → Clear** and start the game again. This clears cached sources for all local folders and leaves your saves and original files intact.
+
 Enable **Settings → Runtime → Launch timings** before starting the game for more detail. Open Settings during the scan or after the first prompt to see the [timing report](runtime.md#load-reporting). The final toolbar time covers the runtime load phase only.
 
 Try launching again through **Home** without reloading the page. For a cache comparison, leave the first prompt open for a few seconds to allow the compiled program to be saved. Check for **Cache hit** on the next launch.

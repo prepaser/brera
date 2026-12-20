@@ -14,6 +14,8 @@ const bundle = await build({
       import { ProjectFileStore } from ${JSON.stringify("./web/runtime/project-file.ts")};
       import { sourceTarget } from ${JSON.stringify("./web/runtime/source-persistence.ts")};
       import { scanProviderBundle } from ${JSON.stringify("./web/runtime/project-scan.ts")};
+      export { LocalSourceCache } from "./web/runtime/local-source-cache.ts";
+      export { captureProjectRevision } from "./web/runtime/provider-internals.ts";
       export { HttpFileProvider, WebDavFileProvider, LocalFileProvider, ScopedFileProvider, ProjectFileStore, sourceTarget, scanProviderBundle };
     `,
     resolveDir: process.cwd(),
@@ -242,6 +244,44 @@ try {
       assert.deepEqual(result.sources, [result.mode === "standard" ? "ERB/MAIN.ERB" : "MAIN.ERB"]);
     }
   }
+
+  const cache = await page.evaluate(async () => {
+    const { LocalSourceCache, LocalFileProvider, captureProjectRevision, scanProviderBundle } = BreraProviderListTest;
+    const root = await navigator.storage.getDirectory();
+    const dir = await root.getDirectoryHandle("cache", { create: true });
+    const file = await dir.getFileHandle("MAIN.ERB", { create: true });
+    const write = async text => {
+      const stream = await file.createWritable();
+      await stream.write(text);
+      await stream.close();
+    };
+    const reads = [];
+    const original = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = function () {
+      reads.push(this.name);
+      return original.call(this);
+    };
+    try {
+      const launch = async () => {
+        const provider = new LocalFileProvider(await root.getDirectoryHandle("cache"));
+        const localSources = new LocalSourceCache(new AbortController().signal);
+        const bundle = await scanProviderBundle(provider, { localSources });
+        await captureProjectRevision(provider, ["MAIN.ERB"], { localSources });
+        await localSources.save();
+        return [bundle.sources[0].text, reads.splice(0).length];
+      };
+      await write("@ONE");
+      const cold = await launch();
+      const warm = await launch();
+      await write("@CHANGED");
+      const edited = await launch();
+      await LocalSourceCache.clear();
+      return [cold, warm, edited, await launch()];
+    } finally {
+      File.prototype.arrayBuffer = original;
+    }
+  });
+  assert.deepEqual(cache, [["@ONE", 1], ["@ONE", 0], ["@CHANGED", 1], ["@CHANGED", 1]]);
 
   const local = await page.evaluate(async () => {
     const root = await navigator.storage.getDirectory();

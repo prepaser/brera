@@ -1,8 +1,8 @@
 import type { ScanProgress } from "./project-scan.js";
-import type { ProviderRequestOptions } from "./provider-types.js";
+import type { ProviderRequestOptions, ScanBatchOptions } from "./provider-types.js";
 import type { LocalReadTiming } from "./launch-timing.js";
 
-export interface RevisionOptions extends ProviderRequestOptions {
+export interface RevisionOptions extends ProviderRequestOptions, Pick<ScanBatchOptions, "localSources"> {
   onPhase?: (phase: "sources" | "folders" | "resources" | "extensions") => void;
 }
 

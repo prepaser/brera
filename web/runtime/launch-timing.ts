@@ -2,14 +2,18 @@ import type { ProviderKind } from "./provider-types.js";
 
 export class LocalReadTiming {
   #files = 0;
+  #cached = 0;
   #openMs = 0;
   #dataMs = 0;
 
-  readonly record = (openMs: number, dataMs: number): void => {
+  readonly record = (openMs: number, dataMs: number, cached: boolean): void => {
     this.#files++;
+    if (cached) this.#cached++;
     this.#openMs += openMs;
     this.#dataMs += dataMs;
   };
+
+  get cached(): number { return this.#cached; }
 
   mean(): { open: number; data: number } | undefined {
     if (!this.#files) return;
@@ -50,6 +54,6 @@ export class LaunchTiming {
     const lines = this.#lines.join("\n");
     const mean = this.localReads.mean();
     if (!mean) return lines;
-    return lines + `\nMean per file · open ${mean.open.toFixed(1)} ms · data ${mean.data.toFixed(1)} ms`;
+    return lines + `\nMean per file · open ${mean.open.toFixed(1)} ms · data ${mean.data.toFixed(1)} ms\nLocal files reused · ${this.localReads.cached}`;
   }
 }

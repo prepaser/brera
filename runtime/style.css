@@ -348,6 +348,13 @@ button.toggle-off {
   }
 }
 
+@media (min-width: 1480px) {
+  .app.idle #status[data-scan-progress] {
+    grid-template-columns: repeat(8, 19ch);
+    grid-auto-rows: 1.2em;
+  }
+}
+
 @media (max-width: 620px) {
   .app.idle.loading:not(.project-switch-open) .toolbar {
     display: grid;

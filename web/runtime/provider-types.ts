@@ -1,3 +1,5 @@
+import type { LocalSourceCache } from "./local-source-cache.js";
+
 export interface ProviderEntry {
   path: string;
   directory: boolean;
@@ -87,7 +89,8 @@ export type ScanBatch = ProviderReader & Pick<FileProvider, "list">;
 export interface ScanBatchOptions {
   onEntry?: () => void;
   includeFiles?: boolean;
-  onRead?: (openMs: number, dataMs: number) => void;
+  onRead?: (openMs: number, dataMs: number, cached: boolean) => void;
+  localSources?: LocalSourceCache;
 }
 
 export interface FileProvider {

@@ -18,7 +18,7 @@ import {
   type ProviderScanReceipt,
 } from "./provider.js";
 import { decodeProjectText } from "./text-codec.js";
-import { DEFAULT_SCAN_POLICY, MAX_PROJECT_DIRECTORIES, MAX_PROJECT_FILES, isProjectExtensionPath, runtimeConfigPaths, scanIncludesFile, scanPolicyFromFiles, type ScanPolicy } from "./project-scan-policy.js";
+import { DEFAULT_SCAN_POLICY, MAX_PROJECT_DIRECTORIES, MAX_PROJECT_FILES, SCAN_READ_CONCURRENCY, isProjectExtensionPath, runtimeConfigPaths, scanIncludesFile, scanPolicyFromFiles, type ScanPolicy } from "./project-scan-policy.js";
 import { mapProviderTasks } from "./provider-revision.js";
 import { digestBytes } from "./provider-http.js";
 import type { ProviderReader, ScanBatch, ScanBatchOptions } from "./provider-types.js";
@@ -35,7 +35,6 @@ import {
 
 const SKIPPED_DIRECTORIES = new Set([".git", ".svn", "node_modules", "sav", ".brera-generator"]);
 const SCAN_LIST_CONCURRENCY = 4;
-const SCAN_READ_CONCURRENCY = 16;
 
 export { MAX_PROJECT_DIRECTORIES, MAX_PROJECT_FILES } from "./project-scan-policy.js";
 export const MAX_PROJECT_SCAN_ENTRIES = 100_000;
@@ -54,7 +53,7 @@ export interface ScanProgress {
   readonly processedBytes: number;
 }
 
-export interface ProjectScanOptions {
+export interface ProjectScanOptions extends Pick<ScanBatchOptions, "localSources"> {
   readonly signal?: AbortSignal;
   readonly onProgress?: (progress: ScanProgress) => void;
   readonly captureInventory?: boolean;
@@ -107,6 +106,7 @@ export async function scanProviderBundleSnapshot(
   const signal = options.signal;
   const progress = new ScanProgressReporter(options.onProgress, signal);
   const batch = provider.createScanBatch?.({
+    ...(options.localSources && { localSources: options.localSources }),
     ...(options.onProgress && { onEntry: () => progress.entries(1) }),
     ...(options.onLocalRead && { onRead: options.onLocalRead }),
   });

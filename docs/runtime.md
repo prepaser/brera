@@ -288,13 +288,13 @@ The report includes source size and count, callable and total functions, instruc
 
 The toolbar clears the report at the next status change. A successful hot reload updates the stored report. A rejected reload keeps the previous data.
 
-During a local scan, Brera uses the handles returned by folder enumeration for nested listings and source reads. It reads up to eight small files (128 KiB each or less) together. A slow open or slow small-file read disables grouping for the rest of that pass so individual reads can proceed in parallel. Verification lists the folders again and uses the fresh handles to reread the sources. Counts refer to the scan in progress and restart for extensions and retries.
+During a local scan, Brera uses the handles returned by folder enumeration for nested listings and source reads. It reads up to eight small files (128 KiB each or less) together. A slow open or slow small-file read disables grouping for the rest of that pass so individual reads can proceed in parallel. Verification lists the folders again and opens each file through the fresh handles. Counts refer to the scan in progress and restart for extensions and retries.
 
 **Launch timings** is off by default. When enabled, Settings shows a local report for the latest launch. Only the preference is saved. The report contains timings, counts, sizes, provider type and cache status. It omits project paths, URLs and game text.
 
 The first number on each stage line is elapsed time in milliseconds since launch began. Durations follow the stage name. Stages overlap, so their durations do not add up to the total. A project switch validates the new program before disposing the current one. On a fresh launch, compilation or cache restoration can run alongside the replay fingerprint and console font preparation.
 
-For local folders, **Mean per file** shows the average time spent opening a file (**open**) and waiting for its bytes, including time waiting for a group to fill (**data**). These measurements cover completed scan reads and exclude decoding, hashing and the separate verification pass. Multiple reads can overlap.
+For local folders, **Mean per file** shows the average time spent opening a file (**open**) and waiting for its bytes, including time waiting for a group to fill (**data**). **Local files reused** counts cache hits, which contribute zero to the data wait. These measurements cover completed scan reads and exclude decoding, hashing, loading the cache and the separate verification pass. Multiple reads can overlap.
 
 **Worker send** shows the request packet size. Streamed sources travel separately. Cached loads break down the Worker time into request decoding, program decoding, verification and installation. The round trip also includes scheduling and transfer. **First input** marks the first VM input request. **Rendered** samples a subsequent animation frame after font readiness. A hidden tab can delay that frame.
 
@@ -303,6 +303,14 @@ For local folders, **Mean per file** shows the average time spent opening a file
 Global declarations, ERH syntax, and preprocessor failures remain load-fatal. With `CompatiErrorLine` disabled, an error confined to a function body excludes that complete function and emits `W_FUNCTION_SKIPPED`. When enabled, supported invalid statements remain as execution-time faults; invalid declarations and structural errors still isolate the function. Excluded event handlers do not enter dispatch chains, and direct or formed calls to an excluded function follow ordinary missing-target semantics. Diagnostics and `inspect()` retain the original errors and source spans.
 
 Expression calls also reject excluded functions with `E_CALL_SKIPPED`, before evaluating their arguments. Target validation is shared with statement calls; expression return-type checks remain specific to expression calls.
+
+## Local Source Cache
+
+During launch, Brera reuses local source and configuration bytes when the folder, relative path, byte length and positive modification timestamp match. This applies to the initial scan and its verification. Hot Reload, Editor reads and save checks still read the original files. Resources and saves stay outside the source cache.
+
+IndexedDB stores up to four folder snapshots with up to 64 MiB of source bytes each. Multiple packages under a shared root use the same snapshot. Files beyond the limit and files without a usable timestamp are read directly. Without durable folder identity or browser storage, reuse is limited to the current launch.
+
+An external edit that preserves both size and modification time can leave cached content stale. **Settings → Runtime → Local source cache → Clear** removes the stored snapshots. Start the game again to read the original files.
 
 ## Compiled Program Cache
 

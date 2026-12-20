@@ -17,6 +17,7 @@ import { ProjectSelectionLease, SelectionOperation } from "./selection-operation
 import { HotReloadTransaction } from "./hot-reload-transaction.js";
 import { coordinateSessionOperation } from "./session-operations.js";
 import { LaunchTiming, LocalReadTiming } from "./launch-timing.js";
+import { LocalSourceCache } from "./local-source-cache.js";
 import { createLaunchTransaction } from "./launch-transaction.js";
 import type { RuntimeLoadReport } from "./runtime-types.js";
 import type { WorkerCompileProgress } from "./transport.js";
@@ -475,6 +476,7 @@ let previewedLoadLabel: string | null = null;
 const homeStatus = document.querySelector<HTMLElement>("#home-status")!;
 const editorButton = document.querySelector<HTMLButtonElement>("#open-editor");
 const timingReport = document.querySelector<HTMLElement>("#launch-timings");
+const clearLocalSources = document.querySelector<HTMLButtonElement>("#clear-local-sources")!;
 function showLaunchTiming(timing?: LaunchTiming, current?: string): void {
   if (!timingReport) return;
   const text = launchTimings?.checked ? timing?.report() : undefined;
@@ -1013,6 +1015,17 @@ settingsForm?.addEventListener("change", (event) => {
 });
 
 resetConsoleSize?.addEventListener("click", resetConsoleDimensions);
+clearLocalSources.addEventListener("click", async () => {
+  clearLocalSources.disabled = true;
+  try {
+    await LocalSourceCache.clear();
+    clearLocalSources.textContent = "Cleared";
+  } catch {
+    clearLocalSources.textContent = "Failed";
+  } finally {
+    clearLocalSources.disabled = false;
+  }
+});
 
 hotReloadToggle?.addEventListener("click", () => {
   if (!hotReloadSetting) return;
@@ -3209,6 +3222,8 @@ function setProjectLoading(value: boolean, epoch = launchEpoch): void {
     loadingRuntime = null;
   }
   app?.classList.toggle("loading", value);
+  clearLocalSources.disabled = value;
+  if (value) clearLocalSources.textContent = "Clear";
   app?.setAttribute("aria-busy", String(value));
   quickUi.updateButtons();
   for (const control of [
@@ -3443,6 +3458,7 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
   projectScanController?.abort(new DOMException("Project scan superseded", "AbortError"));
   projectScanController = scanController;
   const localReads = timing?.localReads ?? new LocalReadTiming();
+  const localSources = new LocalSourceCache(scanController.signal);
   const scan = createScanStatus(scanController.signal, selectionCurrent, (fields, progress) => {
     setStatus(fields);
     if (status) status.dataset.scanProgress = JSON.stringify(progress);
@@ -3450,9 +3466,11 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
   }, localReads);
   const scanOptions: ProjectScanOptions = {
     signal: scanController.signal,
+    localSources,
     onProgress: scan.update,
     onLocalRead: localReads.record,
   };
+  const verification = (): RevisionOptions => ({ ...scan.verification(), localSources });
   if (projectSelect) projectSelect.hidden = true;
   setProjectLoading(true);
   let pendingWorkspace: EditorSourceWorkspace | null = null;
@@ -3505,7 +3523,7 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
       const resourcesBeforeScan = await resourceRevisionForSelection(provider, loadedExtension, scan.verification(), baseResources);
       const watch = createReloadWatch(provider, project, scannedProject.receipt, loadedExtension, projectName, sources);
       const verify = timing?.start("Revision check");
-      const baseline = await abortable(watch.revision(scan.verification()), scanController.signal);
+      const baseline = await abortable(watch.revision(verification()), scanController.signal);
       scan.stop();
       verify?.(`${baseline.projectResources.files.length} resources`);
       showLaunchTiming(timing);
@@ -3535,7 +3553,7 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
         stable = await watch.rebuild(scanOptions);
         pendingWorkspace = stable.workspace;
         assertSelectionCurrent();
-        acceptedRevision = await abortable(watch.revision(scan.verification(), stable), scanController.signal);
+        acceptedRevision = await abortable(watch.revision(verification(), stable), scanController.signal);
         scan.stop();
         assertSelectionCurrent();
         if (!reloadBuildCurrent(stable, acceptedRevision)) continue;
@@ -3551,11 +3569,13 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
           throw new Error("Extension review cancelled");
         }
         assertSelectionCurrent();
-        const checked = await watch.revision(scan.verification(), stable);
+        const checked = await watch.revision(verification(), stable);
         scan.stop();
         assertSelectionCurrent();
         if (!sameReloadRevision(checked, acceptedRevision)) throw new Error("Project changed during review. Select it again.");
       }
+      await localSources.save();
+      assertSelectionCurrent();
       watch.accept(stable, acceptedRevision);
       const hostProvider = extensionProvider(provider, stable.extension);
       watch.setFingerprintProvider(hostProvider);

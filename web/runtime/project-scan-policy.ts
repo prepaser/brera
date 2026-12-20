@@ -5,6 +5,7 @@ import { decodeProjectText } from "./text-codec.js";
 
 export const MAX_PROJECT_DIRECTORIES = 2048;
 export const MAX_PROJECT_FILES = 20_000;
+export const SCAN_READ_CONCURRENCY = 16;
 
 export function isProjectExtensionPath(path: string): boolean {
   return normalizeScanPath(path).split("/", 1)[0]?.toLowerCase() === "extensions";

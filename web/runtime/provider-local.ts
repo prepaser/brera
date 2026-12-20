@@ -56,24 +56,33 @@ interface PendingFile {
 
 function scanReads(
   open: (path: string, signal?: AbortSignal) => Promise<File | null>,
-  onRead: ScanBatchOptions["onRead"],
+  identity: string,
+  { onRead, localSources }: ScanBatchOptions,
 ): ProviderReader["readFile"] {
+  const cache = localSources?.folder(identity);
   let opening = 0;
   let groupFiles = true;
   let pending: PendingFile[] = [];
   return async (path, signal) => {
+    const folder = cache && await cache;
     const start = performance.now();
     let opened: number;
-    let size: number;
+    let source: File;
     let data: Promise<Uint8Array>;
     opening++;
     try {
       const file = await open(path, signal);
       if (!file) return null;
       opened = performance.now();
-      size = file.size;
-      // A composite Blob can serialize slow file reads within each group.
       if (opened - start >= SLOW_READ_MS) groupFiles = false;
+      const cached = folder?.lookup(path, file);
+      if (cached) {
+        onRead?.(opened - start, 0, true);
+        return cached;
+      }
+      source = file;
+      const size = file.size;
+      // A composite Blob can serialize slow file reads within each group.
       data = groupFiles && size <= SMALL_FILE_BYTES && file instanceof Blob
         ? new Promise((resolve, reject) => pending.push({ file, size, resolve, reject }))
         : readBoundedFile(file, path, fileReadLimit(path));
@@ -89,8 +98,9 @@ function scanReads(
     const result = await data;
     signal?.throwIfAborted();
     const dataMs = performance.now() - opened;
-    if (size <= SMALL_FILE_BYTES && dataMs >= SLOW_READ_MS) groupFiles = false;
-    onRead?.(opened - start, dataMs);
+    if (source.size <= SMALL_FILE_BYTES && dataMs >= SLOW_READ_MS) groupFiles = false;
+    folder?.remember(path, source, result);
+    onRead?.(opened - start, dataMs, false);
     return result;
   };
 }
@@ -184,13 +194,13 @@ export class LocalFileProvider implements FileProvider {
     return { readFile: (path, signal) => this.readLocalFile(path, signal, handles) };
   }
 
-  createScanBatch({ onEntry, includeFiles = true, onRead }: ScanBatchOptions = {}): ScanBatch {
+  createScanBatch(options: ScanBatchOptions = {}): ScanBatch {
     // Verification must resolve replacements independently of the scanned tree.
     const handles: LocalHandles = { directories: new Map() };
-    if (includeFiles) handles.files = new Map();
+    if (options.includeFiles !== false) handles.files = new Map();
     return {
-      list: (path, signal) => this.listLocal(path, signal, handles, onEntry),
-      readFile: scanReads((path, signal) => this.withLocalFile(path, signal, file => file, handles), onRead),
+      list: (path, signal) => this.listLocal(path, signal, handles, options.onEntry),
+      readFile: scanReads((path, signal) => this.withLocalFile(path, signal, file => file, handles), this.identity, options),
     };
   }
 
