@@ -24,24 +24,22 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-func TestEmbedFont(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "font.woff2")
-	if err := os.WriteFile(path, []byte("woff2"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	css, err := embedFont([]byte(`src:url("./fonts/brera-era-mono.woff2")`), path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := string(css); !strings.Contains(got, "data:font/woff2;base64,d29mZjI=") {
-		t.Fatalf("font was not embedded: %s", got)
+func TestEmbedFontRequiresReference(t *testing.T) {
+	if _, err := embedFonts([]byte("body{}"), "missing"); err == nil {
+		t.Fatal("expected missing font reference error")
 	}
 }
 
-func TestEmbedFontRequiresReference(t *testing.T) {
-	if _, err := embedFont([]byte("body{}"), "missing.woff2"); err == nil {
-		t.Fatal("expected missing font reference error")
+func TestEmbedFonts(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"core", "ko"} {
+		if err := os.WriteFile(filepath.Join(dir, "brera-era-mono-"+name+".woff2"), []byte(name), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	css, err := embedFonts([]byte(`url("./fonts/brera-era-mono-core.woff2") url("./fonts/brera-era-mono-ko.woff2")`), dir)
+	if err != nil || string(css) != `url("data:font/woff2;base64,Y29yZQ==") url("data:font/woff2;base64,a28=")` {
+		t.Fatalf("embedding fonts: %s, %v", css, err)
 	}
 }
 
@@ -390,6 +388,7 @@ func TestRejectGeneratedOutputAlias(t *testing.T) {
 		filepath.Join(src, "index.html"),
 		filepath.Join(src, "style.css"),
 		filepath.Join(src, "fonts", "brera-era-mono.woff2"),
+		filepath.Join(src, "fonts", "brera-era-mono-core.woff2"),
 		filepath.Join(runtimeDir, "worker.js"),
 		filepath.Join(runtimeDir, "ui.js"),
 		filepath.Join(runtimeDir, "brera_wasm.opt.wasm"),

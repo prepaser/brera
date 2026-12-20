@@ -31,13 +31,14 @@ impl Vm {
         }
         let metadata = metadata.unwrap_or_else(|| Arc::new(RuntimeMetadata::new(&program)));
         let compatibility = &snapshot.continuation_compatibility;
-        if compatibility.version != metadata.continuation_compatibility.version {
+        let expected = metadata.compatibility(&program);
+        if compatibility.version != expected.version {
             return Err(SnapshotError::ContinuationFormat(compatibility.version));
         }
-        if compatibility.vm_abi != metadata.continuation_compatibility.vm_abi {
+        if compatibility.vm_abi != expected.vm_abi {
             return Err(SnapshotError::ContinuationAbi(compatibility.vm_abi));
         }
-        if compatibility.digest != metadata.continuation_compatibility.digest {
+        if compatibility.digest != expected.digest {
             return Err(SnapshotError::Program);
         }
         if let Some(base) = &snapshot.runtime_string_base {
@@ -790,7 +791,7 @@ impl Vm {
         snapshot.program_id = program.program_id;
         snapshot.runtime_strings.clone_from(&program.strings);
         let metadata = Arc::new(RuntimeMetadata::new(&program));
-        snapshot.continuation_compatibility = (*metadata.continuation_compatibility).clone();
+        snapshot.continuation_compatibility = metadata.compatibility(&program).clone();
         let mut restored = Self::restore_with_metadata(program, snapshot, Some(metadata))?;
         if !breakpoints.is_empty() {
             restored.configure_debugger(breakpoints);
@@ -880,7 +881,7 @@ impl Vm {
             } else {
                 self.program.program_id
             },
-            continuation_compatibility: (*self.metadata.continuation_compatibility).clone(),
+            continuation_compatibility: self.metadata.compatibility(&self.program).clone(),
             host_initial_values: {
                 let mut values = self
                     .host_initial_values

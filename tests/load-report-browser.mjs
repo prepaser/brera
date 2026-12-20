@@ -109,6 +109,7 @@ try {
   await page.locator("#start-project").click();
   await waitForInput(page);
   const firstReport = await readLoadReport(page);
+  assert.equal(await page.locator("#launch-timings").textContent(), "");
   assert.match(firstReport, /Loaded(?: from cache)? 1 sources /i);
   assert.match(firstReport, /1 skipped/i);
   const firstReportDetails = await page.locator("#load-report").getAttribute("title");
@@ -144,9 +145,16 @@ try {
   assert.equal(await page.locator("#load-report").textContent(), "");
   assert.equal(await page.locator("#load-report").getAttribute("aria-label"), null);
 
+  await page.locator("#open-settings").click();
+  await page.locator("#setting-launch-timings").check();
+  await page.locator("#open-settings").click();
   await chooseAnotherProject(page);
   await waitForInput(page);
   const replacementReport = await readLoadReport(page);
+  await page.waitForFunction(() => document.querySelector("#launch-timings").textContent.includes("Rendered"));
+  const timings = await page.locator("#launch-timings").textContent();
+  assert.match(timings, /Worker send · \d+ B[\s\S]*Worker reply[\s\S]*First input/);
+  assert.doesNotMatch(timings, /second-title|\.ERB|load-report-second/i);
   assert.notEqual(replacementReport, firstReport);
   assert.match(replacementReport, /Loaded(?: from cache)? 2 sources /i);
   assert.match(await page.locator("#console").innerText(), /second-title/);

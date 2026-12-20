@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
@@ -29,24 +30,16 @@ try {
     viewport: { width: 960, height: 640 },
     deviceScaleFactor: 1,
   });
-  const root = new URL("../runtime/", import.meta.url).href;
   const css = await readFile(new URL("../runtime/style.css", import.meta.url), "utf8");
-  const font = await readFile(new URL("../runtime/fonts/brera-era-mono.woff2", import.meta.url));
-  await page.route("https://visual.test/brera-era-mono.woff2", (route) => route.fulfill({
+  await page.route("https://visual.test/fonts/*.woff2", (route) => route.fulfill({
     contentType: "font/woff2",
     headers: { "access-control-allow-origin": "*" },
-    body: font,
+    path: fileURLToPath(new URL("../runtime" + new URL(route.request().url()).pathname, import.meta.url)),
   }));
-  const fixtureCss = css.replace(/@font-face\s*\{[^}]*\}/u, "");
   await page.setContent(`
     <!doctype html>
     <html lang="en">
-      <head><base href="${root}"><style>${fixtureCss}</style><style>
-        @font-face {
-          font-family: "Brera Era Mono";
-          src: url("https://visual.test/brera-era-mono.woff2") format("woff2");
-          font-display: block;
-        }
+      <head><base href="https://visual.test/"><style>${css}</style><style>
         *, *::before, *::after { animation: none !important; transition: none !important; }
       </style></head>
       <body>
@@ -83,7 +76,7 @@ try {
   await page.addScriptTag({ path: bundle });
   assert.equal(
     await page.evaluate(async () => {
-      await document.fonts.load('15px "Brera Era Mono"');
+      await document.fonts.load('15px "Brera Era Mono"', "A한漢");
       document.body.style.fontFamily = '"Brera Era Mono"';
       return document.fonts.check('15px "Brera Era Mono"');
     }),

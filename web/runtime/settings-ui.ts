@@ -3,6 +3,7 @@ import { flushSettingsWrites, nativeSettingsAvailable, readSettingsStrict, SKIP_
 interface SettingsElements {
   readonly quickMode: HTMLSelectElement | null;
   readonly memoryOnly: HTMLInputElement | null;
+  readonly launchTimings?: HTMLInputElement | null;
   readonly debugMode: HTMLInputElement | null;
   readonly maxConsoleLines: HTMLInputElement | null;
   readonly maximizeConsoleHeight: HTMLInputElement | null;
@@ -32,6 +33,7 @@ interface StoredSettings {
   acknowledgedLocal?: string;
   quickSaveMode?: string;
   memoryOnly?: boolean;
+  launchTimings?: boolean;
   debugMode?: boolean;
   maxConsoleLines?: number;
   rollingReplay?: boolean;
@@ -56,6 +58,7 @@ const SETTINGS_KEY = "brera.settings";
 const SETTINGS_FIELDS = [
   "quickSaveMode",
   "memoryOnly",
+  "launchTimings",
   "debugMode",
   "maxConsoleLines",
   "rollingReplay",
@@ -193,6 +196,9 @@ export function createSettingsController(
     if (elements.showConsoleSize && typeof stored.showConsoleSize === "boolean") {
       elements.showConsoleSize.checked = stored.showConsoleSize;
     }
+    if (elements.launchTimings && typeof stored.launchTimings === "boolean") {
+      elements.launchTimings.checked = stored.launchTimings;
+    }
     if (elements.debugMode && typeof stored.debugMode === "boolean") {
       elements.debugMode.checked = stored.debugMode;
     }
@@ -321,6 +327,7 @@ export function createSettingsController(
     return {
       quickSaveMode: elements.quickMode?.value ?? "auto",
       memoryOnly: elements.memoryOnly?.checked ?? false,
+      launchTimings: elements.launchTimings?.checked ?? false,
       debugMode: elements.debugMode?.checked ?? false,
       maxConsoleLines: callbacks.consoleLimit(),
       rollingReplay: elements.rollingReplay?.checked ?? false,

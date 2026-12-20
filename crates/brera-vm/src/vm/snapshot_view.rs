@@ -53,7 +53,7 @@ impl Serialize for SnapshotView<'_> {
         let vm = self.0;
         let version = SNAPSHOT_VERSION;
         let variable_count = vm.data.variables.len();
-        let compatibility = vm.metadata.continuation_compatibility.as_ref();
+        let compatibility = vm.metadata.compatibility(&vm.program);
         let output_valid = vm.output.within_snapshot_budget(
             super::super::MAX_SNAPSHOT_OUTPUT_OPS,
             super::super::MAX_SNAPSHOT_BUTTON_VALUES,

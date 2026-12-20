@@ -9,7 +9,7 @@ await build({
   stdin: { contents: 'export {ConsoleModel,ConsoleRenderer} from "./web/runtime/console-model.ts";', resolveDir: process.cwd() },
   bundle: true, format: "iife", globalName: "TextTest", outfile: bundle,
 });
-const css = (await readFile("runtime/style.css", "utf8")).replace(/@font-face\s*\{[^}]*\}/u, "");
+const css = (await readFile("runtime/style.css", "utf8")).replace(/@font-face\s*\{[^}]*\}/gu, "");
 const font = await readFile("runtime/fonts/brera-era-mono.woff2", "base64");
 const browser = await launchChromium();
 try {

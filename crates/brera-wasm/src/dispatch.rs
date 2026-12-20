@@ -274,7 +274,73 @@ fn finish_streamed_compile(runtime: &mut super::Runtime) -> Response {
     loaded_response(runtime, program, artifact, false)
 }
 
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+unsafe extern "C" {
+    #[wasm_bindgen(js_namespace = performance, js_name = now)]
+    fn performance_now() -> f64;
+}
+
+fn timing_now(enabled: bool) -> f64 {
+    if !enabled {
+        return 0.0;
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        performance_now()
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        0.0
+    }
+}
+
+fn load_artifact(
+    runtime: &mut super::Runtime,
+    identity: &str,
+    artifact: &[u8],
+    reload: bool,
+) -> Response {
+    let start = timing_now(runtime.artifact_timing_enabled);
+    let result = decode_compile_artifact(artifact, Some(identity));
+    let decoded = timing_now(runtime.artifact_timing_enabled);
+    match result {
+        Ok(program) => {
+            let valid = verify_program(&program).is_empty();
+            let verified = timing_now(runtime.artifact_timing_enabled);
+            let response = if !valid {
+                Response::Error {
+                    message: "cached program failed bytecode verification".into(),
+                }
+            } else if reload {
+                reloaded_response(runtime, program, None, true)
+            } else {
+                loaded_response(runtime, program, None, true)
+            };
+            let installed = timing_now(runtime.artifact_timing_enabled);
+            if runtime.artifact_timing_enabled {
+                runtime.artifact_timing.extend([
+                    decoded - start,
+                    verified - decoded,
+                    installed - verified,
+                ]);
+            }
+            response
+        }
+        Err(error) => {
+            if runtime.artifact_timing_enabled {
+                runtime.artifact_timing.extend([decoded - start, 0.0, 0.0]);
+            }
+            Response::Error {
+                message: error.to_string(),
+            }
+        }
+    }
+}
+
 pub(crate) fn dispatch(runtime: &mut super::Runtime, bytes: &[u8]) -> Vec<u8> {
+    runtime.artifact_timing.clear();
+    let started = timing_now(runtime.artifact_timing_enabled);
     let packet = match decode_packet::<RequestPacket>(bytes) {
         Ok(packet) => packet,
         Err(error) => {
@@ -283,6 +349,9 @@ pub(crate) fn dispatch(runtime: &mut super::Runtime, bytes: &[u8]) -> Vec<u8> {
             });
         }
     };
+    if runtime.artifact_timing_enabled {
+        runtime.artifact_timing.push(timing_now(true) - started);
+    }
     if packet.protocol != PROTOCOL_VERSION {
         return encode(&Response::Error {
             message: format!(
@@ -364,17 +433,7 @@ pub(crate) fn dispatch(runtime: &mut super::Runtime, bytes: &[u8]) -> Vec<u8> {
         Request::LoadArtifact {
             cache_identity,
             artifact,
-        } => match decode_compile_artifact(artifact.as_ref(), Some(&cache_identity)) {
-            Ok(program) if verify_program(&program).is_empty() => {
-                loaded_response(runtime, program, None, true)
-            }
-            Ok(_) => Response::Error {
-                message: "cached program failed bytecode verification".into(),
-            },
-            Err(error) => Response::Error {
-                message: error.to_string(),
-            },
-        },
+        } => load_artifact(runtime, &cache_identity, artifact.as_ref(), false),
         Request::Reload {
             bundle,
             data_files,
@@ -403,17 +462,7 @@ pub(crate) fn dispatch(runtime: &mut super::Runtime, bytes: &[u8]) -> Vec<u8> {
         Request::ReloadArtifact {
             cache_identity,
             artifact,
-        } => match decode_compile_artifact(artifact.as_ref(), Some(&cache_identity)) {
-            Ok(program) if verify_program(&program).is_empty() => {
-                reloaded_response(runtime, program, None, true)
-            }
-            Ok(_) => Response::Error {
-                message: "cached program failed bytecode verification".into(),
-            },
-            Err(error) => Response::Error {
-                message: error.to_string(),
-            },
-        },
+        } => load_artifact(runtime, &cache_identity, artifact.as_ref(), true),
         Request::Run { budget } => runtime.vm.as_mut().map_or_else(
             || Response::Error {
                 message: "runtime is not loaded".into(),

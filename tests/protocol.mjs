@@ -98,6 +98,8 @@ async function collectChunks(iterator) {
 }
 
 const chunkValues = [
+  "한".repeat(90_000) + "😀",
+  "a".repeat(1_048_575) + "😀끝",
   "x".repeat(1_048_577),
   `A${String.fromCharCode(0xd83d)}B${String.fromCharCode(0xdc00)}C`,
   { [`key${String.fromCharCode(0xd800)}`]: "value", nested: [1n << 62n, -0.5, true] },

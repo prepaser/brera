@@ -1,3 +1,4 @@
+import type { LaunchTiming } from "./launch-timing.js";
 import type {
   RuntimePacket,
   RuntimeRequest,
@@ -67,6 +68,8 @@ const bootstrapAssets = new WeakMap<object, Uint8Array>();
 export class SharedMemoryRevisionError extends Error {}
 
 export interface PreparedRequest {
+  readonly timing?: LaunchTiming;
+  readonly measureArtifact?: boolean;
   readonly packet: Uint8Array;
   readonly [PREPARED_REQUEST]: true;
 }
@@ -81,6 +84,7 @@ export class WorkerTransport {
       resolve: (response: RuntimeResponse) => void;
       reject: (error: Error) => void;
       timer: number | null;
+      onReply?: (timing?: Float64Array) => void;
       onExchanges?: (exchanges: [HostRequest, HostResponse][]) => void | Promise<void>;
     }
   >();
@@ -204,6 +208,7 @@ export class WorkerTransport {
         const message = assertWorkerMessage(event.data);
         const pending = this.#pending.get(message.id);
         if (!pending) return;
+        pending.onReply?.(message.artifactTiming);
         const response = assertResponse(decodePacket(message.packet));
         if (pending.timer !== null) globalThis.clearTimeout(pending.timer);
         pending.timer = null;
@@ -234,18 +239,19 @@ export class WorkerTransport {
     return this.#failure !== null;
   }
 
-  async request(request: RuntimeRequest, graphics?: GraphicsExecutionOptions): Promise<RuntimeResponse> {
-    return this.requestStored(this.prepare(request), undefined, undefined, undefined, graphics);
+  async request(request: RuntimeRequest, graphics?: GraphicsExecutionOptions, timing?: LaunchTiming): Promise<RuntimeResponse> {
+    return this.requestStored(this.prepare(request, timing), undefined, undefined, undefined, graphics);
   }
 
   async requestStreamed(
     request: RuntimeRequest,
     sources: readonly string[],
+    timing?: LaunchTiming,
   ): Promise<RuntimeResponse> {
     if (!Array.isArray(sources) || sources.some((source) => typeof source !== "string")) {
       throw new Error("streamed compile sources must be strings");
     }
-    return this.requestPrepared(this.prepare(request), sources);
+    return this.requestPrepared(this.prepare(request, timing), sources);
   }
 
   cancelCompile(): void {
@@ -266,7 +272,7 @@ export class WorkerTransport {
     }
   }
 
-  prepare(request: RuntimeRequest): PreparedRequest {
+  prepare(request: RuntimeRequest, timing?: LaunchTiming): PreparedRequest {
     assertRequest(request);
     return {
       packet: new Uint8Array(takePacketBuffer(encodePacket({
@@ -274,6 +280,7 @@ export class WorkerTransport {
         request,
       } satisfies RuntimePacket))),
       [PREPARED_REQUEST]: true,
+      ...(timing ? { timing, measureArtifact: request.type === "loadArtifact" } : {}),
     };
   }
 
@@ -336,6 +343,7 @@ export class WorkerTransport {
         ? this.#workerRequestTimeoutMs
         : Math.max(1, compileDeadline - performance.now());
       const pending = { resolve, reject, timer: null as number | null,
+        ...(prepared.timing ? { onReply: prepared.timing.worker(packet.byteLength) } : {}),
         ...(graphics?.onExchanges ? { onExchanges: graphics.onExchanges } : {}) };
       this.#pending.set(id, pending);
       if (sources) this.#sourceSessions.set(id, { session: sources, reading: false });
@@ -343,6 +351,7 @@ export class WorkerTransport {
         this.#worker.postMessage({
           id,
           packet,
+          ...(prepared.measureArtifact ? { measureArtifact: true } : {}),
           ...(sources ? { compileSourceCount: sources.length } : {}),
           ...(graphics?.enabled ? { cacheGraphics: true } : {}),
           ...(graphics?.read ? { graphicsRead: graphics.read } : {}),

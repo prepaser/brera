@@ -304,6 +304,8 @@ export interface WorkerMessage {
   id: number;
   packet: ArrayBuffer;
   compileSources?: string[];
+  measureArtifact?: boolean;
+  artifactTiming?: Float64Array;
   cacheGraphics?: boolean;
   graphicsRead?: GraphicsReadCache;
   graphicsExchanges?: [HostRequest, HostResponse][];
@@ -363,19 +365,8 @@ extensionCodec.register({
 });
 
 export function hasIsolatedSurrogate(value: string): boolean {
-  for (let index = 0; index < value.length; index += 1) {
-    const unit = value.charCodeAt(index);
-    if (unit < 0xd800 || unit > 0xdfff) continue;
-    if (unit <= 0xdbff && index + 1 < value.length) {
-      const next = value.charCodeAt(index + 1);
-      if (next >= 0xdc00 && next <= 0xdfff) {
-        index += 1;
-        continue;
-      }
-    }
-    return true;
-  }
-  return false;
+  // Scan code units cheaply first. In Unicode mode only unpaired surrogates match.
+  return /[\uD800-\uDFFF]/.test(value) && /[\uD800-\uDFFF]/u.test(value);
 }
 
 function preparePacket(value: unknown, depth = 1): unknown {
@@ -550,6 +541,17 @@ function* encodeStringChunks(
     yield state.encoder.encodeSharedRef(preserveUtf16 && hasIsolatedSurrogate(value) ? new RawUtf16(value) : value);
     return;
   }
+  if (value.length * 3 <= PACKET_CHUNK_BYTES) {
+    if (preserveUtf16 && hasIsolatedSurrogate(value)) {
+      yield* encodeRawUtf16Chunks(value, state);
+      return;
+    }
+    const buffer = scratch(state);
+    const { written } = state.textEncoder.encodeInto(value, buffer);
+    yield encodeStringHeader(written);
+    yield buffer.subarray(0, written);
+    return;
+  }
   let bytes = 0;
   let checkpoint = 65_536;
   for (let index = 0; index < value.length; index += 1) {
@@ -579,20 +581,10 @@ function* encodeStringChunks(
       yield null;
       state.deadline = performance.now() + 8;
     }
-    let end = offset;
-    let size = 0;
-    while (end < value.length) {
-      const unit = value.charCodeAt(end);
-      const next = end + 1 < value.length ? value.charCodeAt(end + 1) : 0;
-      const width = utf8UnitWidth(unit, next);
-      if (size !== 0 && size + width > PACKET_CHUNK_BYTES) break;
-      size += width;
-      end += unit >= 0xd800 && unit <= 0xdbff && next >= 0xdc00 && next <= 0xdfff ? 2 : 1;
-    }
-    const chunk = scratch(state).subarray(0, size);
-    state.textEncoder.encodeInto(value.slice(offset, end), chunk);
-    yield chunk;
-    offset = end;
+    const buffer = scratch(state);
+    const { read, written } = state.textEncoder.encodeInto(value.slice(offset), buffer);
+    yield buffer.subarray(0, written);
+    offset += read;
   }
 }
 
@@ -838,6 +830,8 @@ export function assertWorkerMessage(value: unknown): WorkerMessage {
     !Number.isSafeInteger(value.id) ||
     Number(value.id) < 1 ||
     !(value.packet instanceof ArrayBuffer) ||
+    (value.measureArtifact !== undefined && typeof value.measureArtifact !== "boolean") ||
+    (value.artifactTiming !== undefined && (!(value.artifactTiming instanceof Float64Array) || value.artifactTiming.length !== 4)) ||
     (value.cacheGraphics !== undefined && typeof value.cacheGraphics !== "boolean") ||
     (value.graphicsRead !== undefined && !isGraphicsReadCache(value.graphicsRead)) ||
     (value.graphicsExchanges !== undefined &&

@@ -17,6 +17,7 @@ export class SelectionOperation {
 }
 
 export class ProjectSelectionLease extends SelectionOperation {
+  readonly startedAt = performance.now();
   #committed = false;
   #pause: RuntimeSelectionPause | null;
 

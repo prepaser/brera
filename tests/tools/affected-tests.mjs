@@ -85,7 +85,7 @@ for (const path of ["project-scan-policy", "provider-paths", "provider-project",
 }
 assert.deepEqual(suites("tests/continuation.mjs"), ["browser-runtime", "protocol"]);
 assert.deepEqual(suites("tests/runtime-timers.mjs"), ["browser-runtime", "protocol"]);
-assert.deepEqual(suites("runtime/fonts/brera-era-mono.woff2"), ["browser-single-html", "console-choices", "go", "visual"]);
+assert.deepEqual(suites("runtime/fonts/brera-era-mono-core.woff2"), ["browser-single-html", "console-choices", "go", "visual"]);
 assert.deepEqual(suites("tests/tools/brera-html-freshness.mjs"), ["html-freshness"]);
 assert.deepEqual(suites("tools/gen-builtin-registry.mjs"), ["builtin-registry", "generator-output", "rust-core", "rust-model", "rust-vm"]);
 assert.deepEqual(suites("tools/builtin-behavior-overrides.mjs"), ["builtin-registry", "runtime-exit"]);

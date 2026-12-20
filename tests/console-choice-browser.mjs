@@ -20,7 +20,7 @@ await build({
 });
 
 const css = await readFile("runtime/style.css", "utf8");
-const cssWithoutFont = css.replace(/@font-face\s*\{[^}]*\}/u, "");
+const cssWithoutFont = css.replace(/@font-face\s*\{[^}]*\}/gu, "");
 const font = await readFile("runtime/fonts/brera-era-mono.woff2", "base64");
 const browser = await launchChromium();
 try {

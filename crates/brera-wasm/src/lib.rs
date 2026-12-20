@@ -71,6 +71,8 @@ pub struct Runtime {
     restore_transaction: Option<RestoreTransaction>,
     next_restore_transaction_id: u64,
     streamed_compile: Option<dispatch::StreamedCompileState>,
+    artifact_timing_enabled: bool,
+    artifact_timing: Vec<f64>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -100,6 +102,8 @@ impl Runtime {
             restore_transaction: None,
             next_restore_transaction_id: 1,
             streamed_compile: None,
+            artifact_timing_enabled: false,
+            artifact_timing: Vec::new(),
         }
     }
 
@@ -111,6 +115,15 @@ impl Runtime {
 
     pub fn dispatch(&mut self, bytes: &[u8]) -> Vec<u8> {
         dispatch::dispatch(self, bytes)
+    }
+
+    pub fn set_artifact_timing(&mut self, enabled: bool) {
+        self.artifact_timing_enabled = enabled;
+        self.artifact_timing.clear();
+    }
+
+    pub fn take_artifact_timing(&mut self) -> Vec<f64> {
+        std::mem::take(&mut self.artifact_timing)
     }
 
     pub fn compile_source(&mut self, index: usize, text: &str) -> Vec<u8> {
@@ -504,6 +517,7 @@ mod tests {
         let program = decode_compile_artifact(data.as_ref(), Some("test-source")).unwrap();
         assert!(brera_core::verify_program(&program).is_empty());
 
+        runtime.set_artifact_timing(true);
         let TestResponse::Error { message } = dispatch(
             &mut runtime,
             TestRequest::LoadArtifact {
@@ -514,6 +528,7 @@ mod tests {
             panic!("expected source identity rejection");
         };
         assert!(message.contains("source identity mismatch"));
+        assert_eq!(runtime.take_artifact_timing().len(), 4);
 
         let TestResponse::Loaded { cache_hit, .. } = dispatch(
             &mut runtime,
@@ -525,6 +540,9 @@ mod tests {
             panic!("expected cached artifact load");
         };
         assert!(cache_hit);
+        assert_eq!(runtime.take_artifact_timing().len(), 4);
+        runtime.set_artifact_timing(false);
+        assert!(runtime.take_artifact_timing().is_empty());
     }
 
     #[test]

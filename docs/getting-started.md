@@ -39,7 +39,7 @@ Browsers can remember folder handles in IndexedDB and may ask for permission aga
 
 Under **Project**, choose **URL**, enter the URL of the game's root directory and choose **Select**. Check the selected project and extensions, then choose **Start game**. Server detection times out after 30 seconds. You can retry the connection.
 
-Static HTTP provides read-only access through directory listings. A [source pack or index](development.md#project-source-indexes) speeds up large projects by replacing recursive source discovery. Resources still need to be discoverable. Remote writes require WebDAV. Brera reads WebDAV sources directly so edits take effect even when an older pack or index exists. Cross-origin servers must allow CORS.
+Static HTTP provides read-only access through directory listings. For large projects, publish a [source pack](development.md#project-source-indexes) to read and validate sources as a group. An index speeds up discovery but still requires individual file reads. Both modes check resources separately. Remote writes require WebDAV. Brera reads WebDAV sources directly so edits take effect even when an older pack or index exists. Cross-origin servers must allow CORS.
 
 ### Try a local server
 
@@ -215,6 +215,12 @@ You can use variables, named indices, pure builtins and expression functions tha
 With **Keyboard macros** enabled, type `1\n2` to submit `1` and `2` at successive prompts. See [Keyboard macros](macros.md) for repetition, cancellation and [system commands](macros.md#system-commands).
 
 ## 11. Troubleshooting
+
+### Starting a game takes a long time
+
+Enable **Settings → Runtime → Launch timings** before starting the game. Open Settings again after the first prompt to see the latest [timing report](runtime.md#load-reporting). The toolbar only shows the runtime load phase.
+
+Try launching again through **Home** without reloading the page. For a cache comparison, leave the first prompt open for a few seconds to allow the compiled program to be saved. Check for **Cache hit** on the next launch.
 
 ### Folder selection does not open
 

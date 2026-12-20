@@ -20,7 +20,6 @@ func rejectGeneratedOutputAlias(src, out string) error {
 		filepath.Join("runtime", "fonts", "OFL-1.1.txt"),
 		filepath.Join(src, "index.html"),
 		filepath.Join(src, "style.css"),
-		filepath.Join(src, "fonts", "brera-era-mono.woff2"),
 	}
 	runtimeDir := filepath.Join("build", "runtime")
 	for _, name := range []string{
@@ -39,7 +38,7 @@ func rejectGeneratedOutputAlias(src, out string) error {
 		cargoTargetDir = "target"
 	}
 	protectedFiles = append(protectedFiles, filepath.Join(cargoTargetDir, "wasm32-unknown-unknown", "release", "brera_wasm.wasm"))
-	protectedTrees := []string{filepath.Join(runtimeDir, "wasm")}
+	protectedTrees := []string{filepath.Join(runtimeDir, "wasm"), filepath.Join(src, "fonts")}
 	canonicalOutput, err := canonicalGeneratedPath(out)
 	if err != nil {
 		return fmt.Errorf("canonicalize output path: %w", err)

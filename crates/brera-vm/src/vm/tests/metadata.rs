@@ -7,10 +7,12 @@ use std::sync::Arc;
 fn prepared_snapshots_and_async_tasks_share_static_metadata() {
     let runtime = vm("@TASK(ARG:0)\n#FUNCTION\nRETURNF ARG:0 + 2\n");
     let metadata = runtime.metadata.clone();
+    assert!(metadata.continuation_compatibility.get().is_none());
     let restored = runtime
         .prepare_snapshot(runtime.snapshot())
         .expect("prepare snapshot");
     assert!(Arc::ptr_eq(&metadata, &restored.metadata));
+    assert!(metadata.continuation_compatibility.get().is_some());
 
     let task = runtime
         .fork_async_task("TASK", vec![Value::Int(40)])

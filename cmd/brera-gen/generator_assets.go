@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"golang.org/x/net/html"
@@ -28,8 +29,30 @@ func loadPageAssets(src string) ([]byte, []byte, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	cssBytes, err = embedFont(cssBytes, filepath.Join(src, "fonts", "brera-era-mono.woff2"))
+	cssBytes, err = embedFonts(cssBytes, filepath.Join(src, "fonts"))
 	return htmlBytes, cssBytes, err
+}
+
+var fontReference = regexp.MustCompile(`\./fonts/(brera-era-mono(?:-[a-z0-9]+)?\.woff2)`)
+
+func embedFonts(css []byte, dir string) ([]byte, error) {
+	refs := fontReference.FindAllSubmatchIndex(css, -1)
+	if len(refs) == 0 {
+		return nil, fmt.Errorf("font reference not found in CSS")
+	}
+	var result []byte
+	offset := 0
+	for _, ref := range refs {
+		font, err := readAsset(filepath.Join(dir, string(css[ref[2]:ref[3]])))
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, css[offset:ref[0]]...)
+		result = append(result, "data:font/woff2;base64,"...)
+		result = base64.StdEncoding.AppendEncode(result, font)
+		offset = ref[1]
+	}
+	return append(result, css[offset:]...), nil
 }
 
 func readAsset(path string) ([]byte, error) {
@@ -267,19 +290,6 @@ func escapeRawTextEndTag(data []byte, endTag, replacement string) []byte {
 	}
 	out.Write(data)
 	return out.Bytes()
-}
-
-func embedFont(css []byte, path string) ([]byte, error) {
-	const ref = "./fonts/brera-era-mono.woff2"
-	if !bytes.Contains(css, []byte(ref)) {
-		return nil, fmt.Errorf("font reference %q not found in CSS", ref)
-	}
-	font, err := readAsset(path)
-	if err != nil {
-		return nil, err
-	}
-	dataURL := "data:font/woff2;base64," + base64.StdEncoding.EncodeToString(font)
-	return bytes.ReplaceAll(css, []byte(ref), []byte(dataURL)), nil
 }
 
 func minifyAsset(loader string, input []byte) ([]byte, error) {

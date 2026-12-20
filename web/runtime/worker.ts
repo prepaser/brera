@@ -132,6 +132,7 @@ async function boot(): Promise<void> {
 
   async function handleMessage(value: unknown): Promise<void> {
     let id = 0;
+    let measured = false;
     try {
       if (isSharedMemorySync(value)) {
         try {
@@ -198,10 +199,13 @@ async function boot(): Promise<void> {
       const graphicsBudget = request?.type === "run" && request.budget > 1 && graphicsRead
         ? Math.floor(request.budget / 2) : 0;
       let remainingGraphicsBudget = graphicsBudget;
+      measured = message.measureArtifact === true;
+      if (measured) runtime.set_artifact_timing(true);
       let encodedResponse = graphicsBudget && request?.type === "run"
         ? runtime.dispatch(encodePacket({ protocol: PROTOCOL_VERSION,
           request: { type: "run", budget: request.budget - graphicsBudget } } satisfies RuntimePacket))
         : runtime.dispatch(new Uint8Array(packet));
+      const timing = measured ? runtime.take_artifact_timing() : undefined;
       let response = assertResponse(decodePacket<unknown>(encodedResponse));
       const graphicsExchanges: [HostRequest, HostResponse][] = [];
       const graphicsStarted = graphicsBudget ? performance.now() : 0;
@@ -274,6 +278,7 @@ async function boot(): Promise<void> {
       }
       const transfer = takePacketBuffer(encodedResponse);
       scope.postMessage({ id, packet: transfer,
+        ...(timing?.length === 4 ? { artifactTiming: timing } : {}),
         ...(graphicsExchanges.length ? { graphicsExchanges } : {}) } satisfies WorkerMessage, [transfer]);
     } catch (error) {
       if (id < 1) return;
@@ -290,6 +295,7 @@ async function boot(): Promise<void> {
       const transfer = takePacketBuffer(packet);
       scope.postMessage({ id, packet: transfer } satisfies WorkerMessage, [transfer]);
     } finally {
+      if (measured) runtime.set_artifact_timing(false);
       sourceReader?.close();
       sourceReader = null;
       activeCompileSources = null;

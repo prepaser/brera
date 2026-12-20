@@ -288,6 +288,12 @@ The report includes source size and count, callable and total functions, instruc
 
 The toolbar clears the report at the next status change. A successful hot reload updates the stored report. A rejected reload keeps the previous data.
 
+**Launch timings** is off by default. When enabled, Settings shows a local report for the latest launch. Only the preference is saved. The report contains timings, counts, sizes, provider type and cache status. It omits project paths, URLs and game text.
+
+The first number on each line is elapsed time in milliseconds since launch began. Durations follow the stage name. Stages overlap, so their durations do not add up to the total. A project switch validates the new program before disposing the current one. On a fresh launch, compilation or cache restoration can run alongside the replay fingerprint and console font preparation.
+
+**Worker send** shows the request packet size. Streamed sources travel separately. Cached loads break down the Worker time into request decoding, program decoding, verification and installation. The round trip also includes scheduling and transfer. **First input** marks the first VM input request. **Rendered** samples a subsequent animation frame after font readiness. A hidden tab can delay that frame.
+
 ### Partial Compilation
 
 Global declarations, ERH syntax, and preprocessor failures remain load-fatal. With `CompatiErrorLine` disabled, an error confined to a function body excludes that complete function and emits `W_FUNCTION_SKIPPED`. When enabled, supported invalid statements remain as execution-time faults; invalid declarations and structural errors still isolate the function. Excluded event handlers do not enter dispatch chains, and direct or formed calls to an excluded function follow ordinary missing-target semantics. Diagnostics and `inspect()` retain the original errors and source spans.

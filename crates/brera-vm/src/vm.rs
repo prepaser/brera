@@ -1627,7 +1627,7 @@ impl Index<&str> for VariableIds {
 
 struct RuntimeMetadata {
     translation_indices: HashMap<String, Vec<usize>>,
-    continuation_compatibility: Arc<ContinuationCompatibility>,
+    continuation_compatibility: OnceLock<ContinuationCompatibility>,
     function_ids: Arc<NameMap<String, u32>>,
     dynamic_variables: Interner,
     dynamic_strings: Interner,
@@ -1728,6 +1728,11 @@ fn static_string_digest(strings: &[String]) -> [u8; 32] {
 }
 
 impl RuntimeMetadata {
+    fn compatibility(&self, program: &Program) -> &ContinuationCompatibility {
+        self.continuation_compatibility
+            .get_or_init(|| compatibility::continuation_compatibility(program))
+    }
+
     fn new(program: &Arc<Program>) -> Self {
         let (dynamic_variables, dynamic_strings, dynamic_index_names) =
             dynamic_compiler_context(program);
@@ -1770,9 +1775,7 @@ impl RuntimeMetadata {
                     Some((name.clone(), indices))
                 })
                 .collect(),
-            continuation_compatibility: Arc::new(compatibility::continuation_compatibility(
-                program,
-            )),
+            continuation_compatibility: OnceLock::new(),
             function_ids: Arc::new(function_ids(program)),
             dynamic_variables,
             dynamic_strings,

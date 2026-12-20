@@ -16,6 +16,7 @@ import { chooseGame } from "./game-picker.js";
 import { ProjectSelectionLease, SelectionOperation } from "./selection-operation.js";
 import { HotReloadTransaction } from "./hot-reload-transaction.js";
 import { coordinateSessionOperation } from "./session-operations.js";
+import { LaunchTiming } from "./launch-timing.js";
 import { createLaunchTransaction } from "./launch-transaction.js";
 import type { RuntimeLoadReport } from "./runtime-types.js";
 import type { WorkerCompileProgress } from "./transport.js";
@@ -182,6 +183,7 @@ import {
   consoleSize,
   copyConsole,
   debugMode,
+  launchTimings,
   debugOutput,
   debugPanel,
   extensionLabel,
@@ -472,6 +474,14 @@ let reloadBusyToken = 0;
 let previewedLoadLabel: string | null = null;
 const homeStatus = document.querySelector<HTMLElement>("#home-status")!;
 const editorButton = document.querySelector<HTMLButtonElement>("#open-editor");
+const timingReport = document.querySelector<HTMLElement>("#launch-timings");
+function showLaunchTiming(timing?: LaunchTiming): void {
+  if (!timingReport) return;
+  const text = launchTimings?.checked ? timing?.report() : undefined;
+  timingReport.hidden = !text;
+  timingReport.textContent = text ?? "";
+}
+
 const loadReport = document.querySelector<HTMLElement>("#load-report");
 let statusRevision = 0;
 let reloadProgressStatusRevision: number | null = null;
@@ -483,6 +493,7 @@ const settingsController = createSettingsController(
     quickMode,
     memoryOnly,
     debugMode,
+    launchTimings,
     maxConsoleLines,
     maximizeConsoleHeight,
     showConsoleSize,
@@ -986,6 +997,7 @@ function positionSettingsPanel(): void {
 }
 
 settingsForm?.addEventListener("change", (event) => {
+  if (event.target === launchTimings) showLaunchTiming();
   if (event.target === maximizeConsoleHeight) resetConsoleDimensions();
   applyConsoleHeightMode();
   applyConsoleSizeVisibility();
@@ -3396,6 +3408,8 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
     await operation.wait(operation.ready);
     if (epoch !== launchEpoch) return;
   }
+  const timing = launchTimings?.checked ? new LaunchTiming(provider.kind, operation.startedAt) : undefined;
+  showLaunchTiming();
   const selectedExtensionEpoch = extensionEpoch;
   const selectedDesktopPageGeneration = desktopPage.generation;
   const external = (selectedOverride ?? extensionSources).filter(source => !source.automatic);
@@ -3466,9 +3480,15 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
       const sourceRevision = persistentSourceRevision;
       provider.invalidate?.();
       for (const source of sources) source.root.invalidate?.();
+      const resourceScan = timing?.start("Resource scan");
       const baseResources = await providerResourceRevision(provider, revisionOptions());
+      resourceScan?.();
       setStatus("Scanning project");
+      const sourceScan = timing?.start("Source scan");
       const scannedProject = await scanProviderBundleSnapshot(provider, scanOptions);
+      sourceScan?.(scannedProject.receipt.kind === "artifact"
+        ? (scannedProject.receipt.path.endsWith(".msgpack") ? "pack" : "index")
+        : "files");
       const project = scannedProject.bundle;
       assertSelectionCurrent();
       if (sourceRevision !== persistentSourceRevision) continue;
@@ -3491,7 +3511,9 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
       if (sourceRevision !== persistentSourceRevision) continue;
       const resourcesBeforeScan = await resourceRevisionForSelection(provider, loadedExtension, revisionOptions(), baseResources);
       const watch = createReloadWatch(provider, project, scannedProject.receipt, loadedExtension, projectName, sources);
+      const verify = timing?.start("Revision check");
       const baseline = await abortable(watch.revision(revisionOptions()), scanController.signal);
+      verify?.(`${baseline.projectResources.files.length} resources`);
       assertSelectionCurrent();
       const sourcesCurrent = reloadSourcesCurrent(scannedProject.receipt, loadedExtension, baseline);
       const scannedInventory = await scanInventoryFingerprint(scannedProject.inventory, loadedExtension);
@@ -3547,6 +3569,7 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
           stale = true;
           return;
         }
+        timing?.mark("Admitted");
         const game = await launch(
           hostProvider,
           stable.bundle,
@@ -3566,6 +3589,7 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
           projectName,
           provider,
           freshOverlay,
+          timing,
         );
         if (!game && operation.replacementRevision !== replacementRevision) {
           stale = true;
@@ -3611,6 +3635,8 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
     }
   } catch (error) {
     if (epoch === launchEpoch) {
+      timing?.mark("Launch failed");
+      showLaunchTiming(timing);
       setProjectLoading(false);
       if (activeGame && (chosenProject || external.length)) setProjectSwitcherOpen(true);
       else if (projectSelect) projectSelect.hidden = activeGame !== null && currentRuntime() === projectSelection?.owner;
@@ -4286,6 +4312,7 @@ async function launch(
   projectName = projectFolderName(provider),
   quickProvider = provider,
   freshOverlay = false,
+  timing?: LaunchTiming,
 ): Promise<ActiveGameRecord | null> {
   if (epoch !== launchEpoch) return null;
   bundle.debugMode ??= debugMode?.checked ?? false;
@@ -4313,7 +4340,7 @@ async function launch(
           if (epoch === launchEpoch) showCompileProgress(progress);
         },
       });
-      await operation.wait(prepared.runtime.load(bundle));
+      await operation.wait(prepared.runtime.load(bundle, timing));
       if (epoch !== launchEpoch || activeGame !== previousGame) return null;
       if (!operation.canReplace()) {
         await operation.wait(operation.ready);
@@ -4472,6 +4499,20 @@ async function launch(
       adapter,
       onEvent: (event, owner, eventEpoch) => {
         onEvent(event, owner, eventEpoch);
+        if (timing && (event.type === "needInput" || event.type === "halt" || event.type === "fault")) {
+          const collected = timing;
+          timing = undefined;
+          collected.mark(event.type === "needInput" ? "First input" : event.type);
+          showLaunchTiming(collected);
+          requestAnimationFrame(async () => {
+            await document.fonts.ready;
+            requestAnimationFrame(() => {
+              if (!isCurrentVisible() || epoch !== launchEpoch) return;
+              collected.mark("Rendered");
+              showLaunchTiming(collected);
+            });
+          });
+        }
         if (operation.committed) return;
         launchBoundary = event.type;
         if (
@@ -4483,7 +4524,10 @@ async function launch(
         }
       },
       onDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
-      onLoadReport: (report) => { launchReport = report; },
+      onLoadReport: (report) => {
+        launchReport = report;
+        timing?.mark(`${report.cacheHit ? "Cache hit" : "Compiled"} · ${report.stats.sourceCount} sources · ${report.stats.sourceBytes} B`);
+      },
       beforeExecution: (lineString) => {
         if (replaySession.playing) return;
         recordReplayTimeout(activeInput);
@@ -4570,20 +4614,28 @@ async function launch(
       prepared?.publishMetadata();
       bindProjectLoading(session, epoch);
       setStatus("Preparing project");
+      const preview = timing?.start("Preview");
       const { loadLabel, consoleDisplay } = await transaction.wait(session.prepareProject(bundle));
+      preview?.();
+      const fontWait = timing?.start("Console fonts");
       showLoadingConsole(loadLabel, consoleDisplay, loadedExtension);
       setStatus("Fingerprinting project");
-      const fingerprint = await transaction.wait(watch.fingerprint(
-        bundle, { signal: operation.signal }, loadedExtension ? undefined : reloadBaseline?.projectResources,
-      ));
+      const identified = timing?.start("Fingerprint");
+      const [fingerprint] = await transaction.wait(Promise.all([
+        watch.fingerprint(bundle, { signal: operation.signal }, loadedExtension ? undefined : reloadBaseline?.projectResources)
+          .then(value => { identified?.(); return value; }),
+        prepared ? undefined : session.load(bundle, timing),
+        fontsReady.then(async () => {
+          operation.signal.throwIfAborted();
+          await loadConsoleFont(loadLabel);
+          fontWait?.();
+        }),
+      ]));
       replayFingerprint = fingerprint;
       rollingReplayRecorder.cancel();
-      setStatus("Compiling project");
-      await transaction.wait(Promise.all([prepared ? Promise.resolve() : session.load(bundle), fontsReady]));
       setStatus("Starting project");
       editor.attach(session, bundle, workspace, diagnostics, replayActions(session, watch));
       setReplayIdentity(bundle, fingerprint, epoch);
-      await transaction.wait(loadConsoleFont());
       viewport?.sync(true);
       if (copyConsole) copyConsole.disabled = false;
       if (resetConsoleSize) resetConsoleSize.hidden = false;
@@ -4593,6 +4645,7 @@ async function launch(
       quickUi.updateButtons();
       setStatus("Running");
       await transaction.wait(Promise.resolve(onReady?.()));
+      timing?.mark("Starting VM");
       await transaction.wait(session.start());
       transaction.commit();
       if (freshOverlay) memoryWriteOverlays.set(provider.identity, memoryWriteOverlay);
@@ -4654,13 +4707,14 @@ function showCompileProgress({ phase, completed, total, retainedSourceBytes, ins
   setStatus(`Compiling ${phase}${count}${memory}${instructions}`);
 }
 
-async function loadConsoleFont(): Promise<void> {
+async function loadConsoleFont(label: string | null): Promise<void> {
   if (!consoleElement) return;
   const style = getComputedStyle(consoleElement);
   await document.fonts.load(
     [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily]
       .filter(Boolean)
       .join(" "),
+    ` -あ日가${label ?? ""}`,
   );
 }
 

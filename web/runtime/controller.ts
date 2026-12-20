@@ -1,3 +1,4 @@
+import type { LaunchTiming } from "./launch-timing.js";
 import { isRuntimeConfigFile } from "./provider-project.js";
 import type {
   ProgramBundle,
@@ -471,7 +472,7 @@ export class RuntimeSession implements RuntimeController {
     return response;
   }
 
-  async load(bundle: ProgramBundle): Promise<void> {
+  async load(bundle: ProgramBundle, timing?: LaunchTiming): Promise<void> {
     this.ensureActive();
     const lifecycle = this.beginRuntimeOperation("reset");
     return this.finishLifecycleOperation(
@@ -480,7 +481,7 @@ export class RuntimeSession implements RuntimeController {
         lifecycle.operation,
         async () => {
           await lifecycle.drained;
-          await this.loadCandidate(bundle, lifecycle.operation, lifecycle.cacheSignal);
+          await this.loadCandidate(bundle, lifecycle.operation, lifecycle.cacheSignal, timing);
         },
         undefined,
       ),
@@ -492,7 +493,9 @@ export class RuntimeSession implements RuntimeController {
     mode: "load" | "reload",
     operation: number,
     cacheSignal: AbortSignal,
+    timing?: LaunchTiming,
   ): Promise<CompileCandidate | null> {
+    const prepared = timing?.start("Compile key");
     const { dataFiles = [], hotkeySource, ...program } = cloneBundle(bundle);
     const sources = program.sources;
     if (hotkeySource) sources.push(hotkeySource);
@@ -513,7 +516,10 @@ export class RuntimeSession implements RuntimeController {
       cacheSignal,
     );
     if (!this.ownsOperation(operation)) return null;
+    prepared?.();
+    const lookup = timing?.start("Cache lookup");
     const cachedProgram = await this.#compileCache.get(cacheKey, cacheSignal);
+    lookup?.(cachedProgram ? `${cachedProgram.byteLength} B` : "miss");
     if (!this.ownsOperation(operation)) return null;
     return {
       sources,
@@ -530,18 +536,20 @@ export class RuntimeSession implements RuntimeController {
     mode: "load" | "reload",
     operation: number,
     cacheSignal: AbortSignal,
+    timing?: LaunchTiming,
   ): Promise<RuntimeResponse | null> {
     const { cachedProgram, cacheKey, streamedRequest, sourceTexts } = candidate;
     let response = cachedProgram
-      ? await this.request({
+      ? await this.#transport.request({
           type: mode === "load" ? "loadArtifact" : "reloadArtifact",
           cacheIdentity: cacheKey,
           artifact: cachedProgram,
-        })
+        }, undefined, timing)
       : await this.requestStreamed(
           operation,
           { ...streamedRequest, cacheIdentity: cacheKey },
           sourceTexts,
+          timing,
         );
     if (!this.ownsOperation(operation)) return mode === "reload" ? response : null;
     if (cachedProgram && response.type === "error") {
@@ -551,6 +559,7 @@ export class RuntimeSession implements RuntimeController {
         operation,
         { ...streamedRequest, cacheIdentity: cacheKey },
         sourceTexts,
+        timing,
       );
       if (!this.ownsOperation(operation)) return mode === "reload" ? response : null;
     }
@@ -572,11 +581,12 @@ export class RuntimeSession implements RuntimeController {
     bundle: ProgramBundle,
     operation: number,
     cacheSignal: AbortSignal,
+    timing?: LaunchTiming,
   ): Promise<void> {
     const started = performance.now();
-    const candidate = await this.prepareCompileCandidate(bundle, "load", operation, cacheSignal);
+    const candidate = await this.prepareCompileCandidate(bundle, "load", operation, cacheSignal, timing);
     if (!candidate || !this.ownsOperation(operation)) return;
-    const response = await this.requestCompileCandidate(candidate, "load", operation, cacheSignal);
+    const response = await this.requestCompileCandidate(candidate, "load", operation, cacheSignal, timing);
     if (!response || !this.ownsOperation(operation)) return;
     const sourceOrder = responseSourceOrder(response, candidate.sources.length);
     if (response.type === "compileFailed") {
@@ -1632,10 +1642,11 @@ export class RuntimeSession implements RuntimeController {
     operation: number,
     request: RuntimeRequest,
     sources: readonly string[],
+    timing?: LaunchTiming,
   ): Promise<RuntimeResponse> {
     this.#compileProgressOperation = operation;
     try {
-      return await this.#transport.requestStreamed(request, sources);
+      return await this.#transport.requestStreamed(request, sources, timing);
     } finally {
       if (this.#compileProgressOperation === operation) {
         this.#compileProgressOperation = null;
