@@ -172,6 +172,39 @@ export function createMemoryWriteOverlay(budget?: MemoryOverlayBudget): MemoryWr
   return overlay;
 }
 
+export class ProjectMemoryOverlays {
+  readonly #projects = new Map<string, MemoryWriteOverlay>();
+
+  constructor(private readonly budget = createMemoryOverlayBudget()) {}
+
+  prepare(identity: string, fresh: boolean) {
+    const existing = fresh ? undefined : this.#projects.get(identity);
+    const overlay = existing ?? createMemoryWriteOverlay(this.budget);
+    let pending = !existing;
+    return {
+      overlay,
+      commit: () => {
+        if (!pending) return;
+        this.release(identity);
+        this.#projects.set(identity, overlay);
+        pending = false;
+      },
+      abort: () => {
+        if (!pending) return;
+        replaceMemoryWriteOverlay(overlay, new Map(), new Set());
+        pending = false;
+      },
+    };
+  }
+
+  release(identity: string): void {
+    const previous = this.#projects.get(identity);
+    if (!previous) return;
+    replaceMemoryWriteOverlay(previous, new Map(), new Set());
+    this.#projects.delete(identity);
+  }
+}
+
 export function memoryOverlayListeners(
   overlay: MemoryWriteOverlay,
 ): Set<MemoryOverlayListener> {

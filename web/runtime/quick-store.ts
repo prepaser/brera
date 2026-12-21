@@ -1,3 +1,5 @@
+import { quickSavePath } from "./provider-policy.js";
+import { equalBytes } from "./provider-digest.js";
 import { decodeNativePayload, encodeBase64, encodeNativePayload } from "./native-payload.js";
 import {
   persistentProviderIdentities,
@@ -17,7 +19,6 @@ import { ConditionalWriteUnsupportedError, isWriteUncertain, type ProviderWriteR
 
 export type QuickSaveMode = "auto" | "project" | "session" | "browser";
 
-const QUICK_FILE_PATH = "sav/brera_quick.brq";
 const DATABASE = "brera";
 const STORE = "quick-saves";
 const BROWSER_AUTHORITY_PREFIX = "\0brera-browser-authority\0";
@@ -258,9 +259,6 @@ export class QuickStore {
     readonly ambiguousAliases?: readonly string[];
     readonly localSession?: LocalQuickSession;
   } = {}) {
-    if (projectScope && !/^[a-f0-9]{64}$/.test(projectScope)) {
-      throw new Error("invalid quick save project scope");
-    }
     this.#provider = provider;
     this.#key = key;
     this.#operationTimeoutMs = options.operationTimeoutMs ?? DEFAULT_QUICK_OPERATION_TIMEOUT_MS;
@@ -271,9 +269,7 @@ export class QuickStore {
     this.#ambiguousAliases = new Set(options.ambiguousAliases);
     this.#nativePhysicalAliases = options.nativePhysicalAliases ?? [];
     this.#localSession = options.localSession;
-    this.#filePath = projectScope
-      ? `sav/brera_quick_${projectScope}.brq`
-      : QUICK_FILE_PATH;
+    this.#filePath = quickSavePath(projectScope);
   }
 
   async write(
@@ -1095,10 +1091,6 @@ function pendingProjectKey(key: string): string {
 
 async function digestBytes(data: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", data.slice().buffer));
-}
-
-function equalBytes(left: Uint8Array, right: Uint8Array): boolean {
-  return left.byteLength === right.byteLength && left.every((value, index) => value === right[index]);
 }
 
 function equalOptionalDigest(left: Uint8Array | null, right: Uint8Array | null): boolean {

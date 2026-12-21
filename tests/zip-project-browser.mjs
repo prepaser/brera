@@ -55,6 +55,54 @@ try {
   const save = (name, text) => ({ name, mimeType: "application/octet-stream", buffer: Buffer.from(text) });
 
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  const providerBundle = await build({
+    stdin: { contents: 'export { ZipFileProvider, ZipPathConflict } from "./web/runtime/zip-provider.ts";', resolveDir: process.cwd(), loader: "ts" },
+    bundle: true, format: "iife", globalName: "ZipProviderTest", platform: "browser", write: false,
+  });
+  await page.addScriptTag({ content: providerBundle.outputFiles[0].text });
+  await page.evaluate(async () => {
+    const bytes = new TextEncoder().encode("save");
+    const expectConflict = async operation => {
+      try { await operation; } catch (error) {
+        if (error instanceof ZipProviderTest.ZipPathConflict) return;
+        throw error;
+      }
+      throw new Error("Accepted a file/directory conflict");
+    };
+    for (const [first, second] of [["sav/log", "sav/log/slot.sav"], ["sav/log/slot.sav", "sav/log"]]) {
+      const provider = new ZipProviderTest.ZipFileProvider(crypto.randomUUID(), [], "", "test");
+      await provider.writeFile(first, bytes);
+      await expectConflict(provider.writeFile(second, bytes));
+      const saved = await provider.readFile(first);
+      if (!saved || new TextDecoder().decode(saved) !== "save") throw new Error("existing save changed");
+      await provider.deleteFile(first);
+      await provider.writeFile(second, bytes);
+    }
+    const id = crypto.randomUUID();
+    const archive = [{ path: "sav/log", size: bytes.length, read: async () => bytes }];
+    const provider = new ZipProviderTest.ZipFileProvider(id, archive, "", "test");
+    const external = await navigator.storage.getDirectory();
+    const separate = new ZipProviderTest.ZipFileProvider(crypto.randomUUID(), archive, "", "test", external);
+    await expectConflict(separate.writeFile("sav/log/slot.sav", bytes));
+    await separate.deleteFile("sav/log");
+    await separate.writeFile("sav/log/slot.sav", bytes);
+    await separate.validateTree();
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("brera-zip-writes");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("files", "readwrite");
+      tx.objectStore("files").put({ path: "sav/log/slot.sav", data: new Blob(["child"]) }, [`zip:${id}`, "sav/log/slot.sav"]);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    await expectConflict(provider.validateTree());
+    const recovery = await provider.recoveryFiles();
+    if (recovery.length !== 2 || new TextDecoder().decode(await recovery[1].read()) !== "child") throw new Error("conflicting saves unavailable for recovery");
+  });
   await page.locator("#select-zip").click();
   const first = await game("READY");
   await upload("#zip-add", inputFile("game.zip", first));
@@ -63,6 +111,12 @@ try {
   await saves();
   await upload("#save-import-button", save("save01.sav", "persistent"));
   await slot("save01.sav").waitFor();
+  const conflictFiles = new Map([["log", "parent"], ["sav/log/slot.sav", "child"]]);
+  const conflict = await writeZipStream([...conflictFiles.keys()], async path => encoder.encode(conflictFiles.get(path)));
+  await upload("#save-import-button", inputFile("conflict.zip", Buffer.from(await conflict.arrayBuffer())));
+  await page.waitForFunction(() => document.querySelector("#save-manager [role=status]")?.textContent?.includes("directory"));
+  assert.equal(await slot("sav/log/slot.sav").count(), 0);
+  assert.equal(await slot("sav/log").count(), 0);
   const quick = await download("#quick-export");
   assert.ok(quick.length > 0);
   await page.locator("#save-close").click();

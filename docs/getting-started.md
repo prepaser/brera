@@ -73,7 +73,7 @@ Brera looks for `extensions/<package>/extension.json` inside the game you open. 
 
 During play, use **Extensions** on the toolbar to show or hide the panel. Changes appear under **Next launch**. Save your progress before choosing **Restart to apply**. You can also keep playing with the current packages until you reopen the game.
 
-**Remove source** and **Clear external** leave the files intact. **Uninstall** deletes an installed ZIP package. See [Extensions](extensions.md#1-source-selection) for the folder layout, load order and patch review.
+**Remove source** and **Clear external** leave the files intact. **Uninstall** deletes an installed ZIP package. If Brera cannot read a package, the list shows its error and lets you uninstall it independently. See [Extensions](extensions.md#1-source-selection) for the folder layout, load order and patch review.
 
 ## 5. Console and Input
 
@@ -103,7 +103,7 @@ Shortcuts work during play, including in the command input, whenever the toolbar
 
 `QUIT` and `QUIT_AND_RESTART` wait for Enter or the toolbar's **Exit** or **Restart** button. Their `FORCE_` variants act immediately. A repeated automatic restart without intervening input requires confirmation.
 
-Exit returns to project selection in the browser and closes the window in the native app or player. Restart reopens the same game and active extensions, starting a new process on desktop. Save first. These commands do not save progress, and restarting clears memory-only writes.
+Exit returns to project selection in the browser and closes the window in the native app or player. Restart reopens the same game and active extensions. The desktop app starts a new process except for ZIP games, which restart in the current window. Save first. These commands do not save progress, and restarting clears memory-only writes.
 
 ## 6. Settings
 
@@ -159,6 +159,8 @@ While a game is open, go to **Settings → Save → Import / Export**.
 - Choose a listed file to download it, or **Export ZIP** to back up all listed files with their relative paths. The list includes root slot, global and numbered text saves, files in `sav/` and character and variable saves in `dat/`. Custom files written elsewhere are outside this backup.
 - **Import file / ZIP** accepts individual save files or a backup archive. Keep the original filename for individual saves. Brera places slots according to the game configuration and preserves the paths in a Brera ZIP backup. Confirm replacements before writing. Load the slot through the game's menu or restart to reread global data.
 - **Export .brq** downloads the quick save from the selected storage. Use **Quick Save** first to capture your current session. **Load .brq** restores a compatible session immediately and leaves your stored slot intact.
+
+If a file would replace a folder or a folder would replace a file, import stops before writing. For older ZIP games with conflicting paths, download each listed version separately. The label identifies where it came from.
 
 With **Memory-only writes**, ordinary imports stay in the current session. Exports include temporary changes. Enable this setting to import into a read-only project. If an import stops after writing some files, the completed writes remain in place.
 

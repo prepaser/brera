@@ -290,6 +290,12 @@ mod tests {
             data_files: Vec<TestProjectDataFile>,
             cache_identity: Option<String>,
         },
+        ReloadStreamed {
+            bundle: Box<ProgramBundle>,
+            sources: Vec<CompileSourceDescriptor>,
+            data_files: Vec<TestProjectDataFile>,
+            cache_identity: Option<String>,
+        },
         CompileSource {
             index: u32,
             text: String,
@@ -426,6 +432,7 @@ mod tests {
         ReloadPrepared {
             transaction_id: u64,
             console_display: TestConsoleDisplay,
+            artifact: Option<serde_bytes::ByteBuf>,
         },
         ReloadCommitted,
         ReloadFinalized,
@@ -433,6 +440,7 @@ mod tests {
         ReloadRejected {
             reason: String,
             issues: Vec<TestReloadIssue>,
+            artifact: Option<serde_bytes::ByteBuf>,
         },
         Event {
             event: brera_vm::VmEvent,
@@ -1562,7 +1570,7 @@ mod tests {
                 cached_program: None,
             },
         );
-        let TestResponse::ReloadRejected { reason, issues } = rejected else {
+        let TestResponse::ReloadRejected { reason, issues, .. } = rejected else {
             panic!("expected reload rejection, got {rejected:?}");
         };
         assert!(reason.contains("layout is incompatible"));
@@ -1786,6 +1794,64 @@ mod tests {
                 assert_eq!(runtime.vm.as_ref().unwrap().program().program_id, old_id);
             }
         }
+    }
+
+    #[test]
+    fn streamed_reload_defers_artifact() {
+        let mut runtime = Runtime::new();
+        let mut initial = bundle();
+        initial.sources[0].text = "@SYSTEM_TITLE\nINPUT\nRETURN\n".into();
+        assert!(matches!(
+            dispatch(
+                &mut runtime,
+                TestRequest::Load {
+                    bundle: Box::new(initial.clone()),
+                    data_files: Vec::new(),
+                    cached_program: None,
+                }
+            ),
+            TestResponse::Loaded { .. }
+        ));
+        consume_load_label(&mut runtime);
+        assert!(matches!(
+            dispatch(&mut runtime, TestRequest::Run { budget: 100_000 }),
+            TestResponse::Event { .. }
+        ));
+        let mut source = initial;
+        let text = source.sources[0].text.clone();
+        let path = source.sources[0].path.clone();
+        source.sources.clear();
+        assert!(matches!(
+            dispatch(
+                &mut runtime,
+                TestRequest::ReloadStreamed {
+                    bundle: Box::new(source),
+                    sources: vec![CompileSourceDescriptor {
+                        path,
+                        layer: 0,
+                        bytes: text.len() as u64
+                    }],
+                    data_files: Vec::new(),
+                    cache_identity: Some("reload".into()),
+                }
+            ),
+            TestResponse::CompileSource { index: 0 }
+        ));
+        assert!(matches!(
+            dispatch(
+                &mut runtime,
+                TestRequest::CompileSource {
+                    index: 0,
+                    text: text.clone()
+                }
+            ),
+            TestResponse::CompileSource { index: 0 }
+        ));
+        let result = dispatch(&mut runtime, TestRequest::CompileSource { index: 0, text });
+        assert!(
+            matches!(result, TestResponse::ReloadPrepared { artifact: None, .. }),
+            "{result:?}"
+        );
     }
 
     #[test]

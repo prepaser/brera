@@ -2,7 +2,7 @@ import type { EditorSourceTarget } from "./editor.js";
 import type { FileProvider } from "./provider.js";
 import type { ProgramSource } from "./protocol.js";
 import type { SourceWriteReceipt } from "./editor-source-types.js";
-import { digestBytes } from "./provider-http.js";
+import { digestBytes, equalBytes } from "./provider-digest.js";
 import { decodeProjectText, encodeEditedText } from "./text-codec.js";
 import { selectCaseInsensitiveEntry } from "./provider-path-resolution.js";
 import { abortableHostWait } from "./runtime-helpers.js";
@@ -365,11 +365,4 @@ function normalize(text: string): string {
 
 export function encodeEditedSource(original: Uint8Array, text: string): Uint8Array {
   return encodeEditedText(original, text);
-}
-
-function equalBytes(left: Uint8Array, right: Uint8Array): boolean {
-  return (
-    left.length === right.length &&
-    left.every((value, index) => value === right[index])
-  );
 }

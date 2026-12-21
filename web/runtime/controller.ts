@@ -175,6 +175,10 @@ interface DeferredArtifact {
   readonly signal: AbortSignal;
 }
 
+function deferredArtifact(cacheKey: string, signal: AbortSignal): DeferredArtifact {
+  return { parts: [], bytes: 0, cacheKey, signal };
+}
+
 interface RuntimeOperation {
   readonly operation: number;
   readonly epoch: number;
@@ -635,7 +639,7 @@ export class RuntimeSession implements RuntimeController {
       !response.artifact &&
       canDeferCompileArtifact(response.stats)
     ) {
-      this.#artifactContext = { parts: [], bytes: 0, cacheKey: candidate.cacheKey, signal: cacheSignal };
+      this.#artifactContext = deferredArtifact(candidate.cacheKey, cacheSignal);
     }
     this.#state = "ready";
     this.clearInputWait();
@@ -695,7 +699,7 @@ export class RuntimeSession implements RuntimeController {
       if (this.#pendingReload !== state || this.#disposed) return;
       const candidate = state.candidate;
       const loaded = state.response;
-      const artifact = loaded.artifact ?? (loaded.cacheHit ? candidate.cachedProgram : null);
+      const artifact = loaded.cacheHit ? candidate.cachedProgram : null;
       if (artifact) {
         this.#taskPool.configure({ type: "loadArtifact", cacheIdentity: candidate.cacheKey, artifact });
       } else {
@@ -706,6 +710,7 @@ export class RuntimeSession implements RuntimeController {
       this.reportLoad(loaded.stats, loaded.cacheHit, performance.now() - state.started);
       this.#pendingReload = null;
       this.finishRestoreWait();
+      this.scheduleDeferredArtifact();
       state.pause?.resume();
       await state.inputPause.resume();
     } catch (error) {
@@ -746,7 +751,7 @@ export class RuntimeSession implements RuntimeController {
       this.#compileStats = state.previousCompileStats;
       this.#skippedFunctions = state.previousSkippedFunctions;
       this.#compileMetadataRevision += 1;
-      if (state.previousArtifactKey !== undefined) this.#artifactContext = { parts: [], bytes: 0, cacheKey: state.previousArtifactKey, signal: this.#cacheAbortController.signal };
+      if (state.previousArtifactKey !== undefined) this.#artifactContext = deferredArtifact(state.previousArtifactKey, this.#cacheAbortController.signal);
       this.#state = state.previousState;
       this.invalidateHostVariables(true);
       await this.initializeHostVariables();
@@ -810,7 +815,7 @@ export class RuntimeSession implements RuntimeController {
           if (this.#faultEpoch === this.#lifecycleEpoch) throw error;
           this.#state = previousState;
           if (previousArtifactKey !== undefined) {
-            this.#artifactContext = { parts: [], bytes: 0, cacheKey: previousArtifactKey, signal: cacheSignal };
+            this.#artifactContext = deferredArtifact(previousArtifactKey, cacheSignal);
             this.scheduleDeferredArtifact();
           }
           this.resumeInputTimer(timeoutRemaining);
@@ -869,9 +874,6 @@ export class RuntimeSession implements RuntimeController {
       const diagnostics = mapCompileDiagnostics(response.diagnostics, sourceOrder);
       for (const diagnostic of diagnostics)
         this.reportDiagnostic(diagnostic);
-      if (response.artifact) {
-        if (!await this.persistCompileArtifact(candidate, response, operation, cacheSignal)) return [];
-      }
       throw new RuntimeReloadError(
         response.reason,
         response.issues.map((issue) => ({
@@ -892,10 +894,6 @@ export class RuntimeSession implements RuntimeController {
     if (!this.ownsOperation(operation) || this.#pendingReload !== checkpoint || checkpoint.aborting) return [];
     checkpoint.inputPause.advanceTimeout();
     onCommitted?.();
-    if (response.artifact) {
-      if (!await this.persistCompileArtifact(candidate, response, operation, cacheSignal) ||
-        !this.ownsOperation(operation)) return [];
-    }
     this.clearDeferredArtifact();
     this.#pendingPrimitiveInput = null;
     this.#consoleDisplay = response.consoleDisplay;
@@ -911,10 +909,9 @@ export class RuntimeSession implements RuntimeController {
     );
     if (
       !response.cacheHit &&
-      !response.artifact &&
       canDeferCompileArtifact(response.stats)
     ) {
-      this.#artifactContext = { parts: [], bytes: 0, cacheKey: candidate.cacheKey, signal: cacheSignal };
+      this.#artifactContext = deferredArtifact(candidate.cacheKey, cacheSignal);
     }
     return diagnostics.concat(this.#skippedFunctions.flatMap(skipped => skipped.diagnostics));
   }

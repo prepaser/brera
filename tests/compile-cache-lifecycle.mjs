@@ -23,6 +23,20 @@ await build({
 
 let api;
 const artifacts = [];
+let reloadOutcome = "compileFailed";
+const metadata = {
+  artifact: null, cacheHit: false,
+  consoleDisplay: {
+    windowX: 760, windowY: 480, fontSize: 18, lineHeight: 19,
+    sizableWindow: true, buttonWrap: false, legacyLinefeed: false,
+    maxLog: 5000, useMouse: true, useKeyMacro: true, fontName: "",
+    drawLineString: "-", foregroundColor: 0xffffff, backgroundColor: 0,
+  },
+  diagnostics: [], skippedFunctions: [], sourceOrder: [],
+  stats: { sourceCount: 0, sourceBytes: 0n, functionCount: 0,
+    callableFunctions: 0, skippedFunctions: 0, instructionCount: 0 },
+};
+
 class FakeWorker {
   constructor() {
     queueMicrotask(() => this.onmessage?.({ data: { type: "workerReady", protocol: api.PROTOCOL_VERSION } }));
@@ -34,23 +48,26 @@ class FakeWorker {
     let response;
     switch (request.type) {
       case "loadStreamed":
-        response = {
-          type: "loaded", artifact: null, cacheHit: false,
-          consoleDisplay: {
-            windowX: 760, windowY: 480, fontSize: 18, lineHeight: 19,
-            sizableWindow: true, buttonWrap: false, legacyLinefeed: false,
-            maxLog: 5000, useMouse: true, useKeyMacro: true, fontName: "",
-            drawLineString: "-", foregroundColor: 0xffffff, backgroundColor: 0,
-          },
-          diagnostics: [], skippedFunctions: [], sourceOrder: [],
-          stats: { sourceCount: 0, sourceBytes: 0n, functionCount: 0,
-            callableFunctions: 0, skippedFunctions: 0, instructionCount: 0 },
-        };
+        response = { ...metadata, type: "loaded" };
         break;
       case "reloadStreamed":
+        if (reloadOutcome === "reloadRejected") {
+          response = { ...metadata, type: reloadOutcome, reason: "incompatible", issues: [] };
+          break;
+        }
+        if (reloadOutcome === "reloadPrepared") {
+          response = { ...metadata, type: reloadOutcome, transactionId: 1 };
+          break;
+        }
         response = { type: "compileFailed", sourceOrder: [0], diagnostics: [{ severity: "error",
           code: "E_TEST_RELOAD", message: "rejected reload",
           span: { source: 0, line: 1, column: 1, length: 1 } }] };
+        break;
+      case "reloadCommit":
+        response = { type: "reloadCommitted" };
+        break;
+      case "reloadFinalize":
+        response = { type: "reloadFinalized" };
         break;
       case "run":
         response = { type: "event", event: { type: "halt", result: 0n } };
@@ -101,12 +118,23 @@ try {
     profile: "emuEe", sources: [{ path: "BROKEN.ERB", text: "invalid", layer: 0 }],
   }), /rejected reload/);
   await waitForArtifacts(1);
+  reloadOutcome = "reloadRejected";
+  await assert.rejects(api.hotReloadRuntime(runtime, {
+    profile: "emuEe", sources: [{ path: "REJECTED.ERB", text: "incompatible", layer: 0 }],
+  }), /incompatible/);
+  assert.equal(artifacts.length, 1);
+  reloadOutcome = "reloadPrepared";
+  await api.hotReloadRuntime(runtime, {
+    profile: "emuEe", sources: [{ path: "NEW.ERB", text: "changed", layer: 0 }],
+  });
+  await waitForArtifacts(2);
+  assert.notEqual(artifacts[0], artifacts[1]);
   const restored = new api.RuntimeSession();
   try {
     await restored.load({ profile: "emuEe", sources: [{ path: "RESTORE.ERB", text: "@SYSTEM_TITLE\nRETURN\n", layer: 0 }] });
     await restored.start();
     await api.restoreRuntime(restored, await api.snapshotRuntime(restored));
-    await waitForArtifacts(2);
+    await waitForArtifacts(3);
   } finally {
     await restored.dispose();
   }

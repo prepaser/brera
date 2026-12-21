@@ -1,12 +1,4 @@
 declare global {
-  type BreraRestartSource = Exclude<import("./recent-selection-store.js").LaunchSource, { kind: "local" }>;
-  interface BreraRestartContext {
-    project: BreraRestartSource | { kind: "player" };
-    extension: BreraRestartSource | null;
-    extensions?: BreraRestartSource[];
-    automaticPackages?: BreraRestartSource["packages"];
-    restarted: true;
-  }
   var __BRERA_RESTART_CONTEXT__: unknown;
   const __BRERA_CORE_HASH__: string;
   var __BRERA_WORKER_SOURCE__: string | undefined;
@@ -22,7 +14,8 @@ declare global {
   var __BRERA_NATIVE_ROOT_ALIASES__: readonly string[] | undefined;
   var __BRERA_NATIVE_ROOT_AMBIGUOUS_ALIASES__: readonly string[] | undefined;
   var __BRERA_NATIVE_ROOT_WARNING__: string | undefined;
-  var breraDesktopListExtensions: ((nonce: string) => Promise<string[]>) | undefined;
+  var breraDesktopListExtensions: ((nonce: string) => Promise<{ key: string; id?: string; error?: string }[]>) | undefined;
+  var breraDesktopRemoveDamagedExtension: ((key: string, nonce: string) => Promise<void>) | undefined;
   var breraDesktopReadExtension: ((id: string, nonce: string) => Promise<string>) | undefined;
   var breraDesktopInstallExtension: ((id: string, archive: string, nonce: string) => Promise<void>) | undefined;
   var breraDesktopRemoveExtension: ((id: string, nonce: string) => Promise<void>) | undefined;

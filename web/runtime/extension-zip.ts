@@ -1,3 +1,4 @@
+import { hasOverlayAncestor } from "./provider-paths.js";
 import { timeBudget } from "./runtime-helpers.js";
 
 export const MAX_ARCHIVE_BYTES = 128 * 1024 * 1024;
@@ -254,11 +255,7 @@ export async function openZip(file: Blob, options: ZipOptions = {}): Promise<Zip
   }
   if (offset !== central.length) throw new Error("Invalid ZIP directory size");
   for (const path of [...paths, ...directories]) {
-    let slash = path.indexOf("/");
-    while (slash >= 0) {
-      if (paths.has(path.slice(0, slash))) throw new Error(`ZIP file is also a directory: ${path}`);
-      slash = path.indexOf("/", slash + 1);
-    }
+    if (hasOverlayAncestor(path, paths)) throw new Error(`ZIP file is also a directory: ${path}`);
   }
   return files;
 }
@@ -294,9 +291,7 @@ export async function writeZipStream(
     seen.add(folded);
   }
   for (const path of seen) {
-    for (let slash = path.indexOf("/"); slash >= 0; slash = path.indexOf("/", slash + 1)) {
-      if (seen.has(path.slice(0, slash))) throw new Error(`ZIP file is also a directory: ${path}`);
-    }
+    if (hasOverlayAncestor(path, seen)) throw new Error(`ZIP file is also a directory: ${path}`);
   }
   const parts: BlobPart[] = [], central: BlobPart[] = [];
   let offset = 0, centralSize = 0;

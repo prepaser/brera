@@ -26,7 +26,8 @@ import type { RuntimeLoadReport } from "./runtime-types.js";
 import type { WorkerCompileProgress } from "./transport.js";
 import { ReplaySession } from "./replay-session.js";
 import type { LaunchSource, RecentLaunch, RememberedSource } from "./recent-selection-store.js";
-import { normalizeSources, normalizeUnknownSource, sourcesEqual } from "./recent-selection-store.js";
+import { decodeRestartContext, encodeRestartContext, type RestartSelection } from "./desktop-restart.js";
+import { sourcesEqual } from "./recent-selection-store.js";
 import { InputCountdown } from "./input-countdown.js";
 import { KeyNavigation } from "./key-navigation.js";
 import {
@@ -80,7 +81,8 @@ import {
 } from "./extension.js";
 import { sourceWorkspace, extensionProvider, extensionQuickScope, quickContinuationScope } from "./extension-runtime.js";
 import { configuredSource, installedLibrary, manageExtensions } from "./extension-manager.js";
-import { compareUtf8, ExtensionPatchError } from "./extension-patch.js";
+import { ExtensionSelection } from "./extension-selection.js";
+import { ExtensionPatchError } from "./extension-patch.js";
 import { ExtensionConfigurationError } from "./extension-manifest.js";
 import { extensionLibrary } from "./extension-library.js";
 import {
@@ -91,11 +93,9 @@ import {
   type ExtensionReport,
   type ExtensionSummary,
 } from "./extension-report.js";
+import { ProjectMemoryOverlays } from "./project-memory-overlay.js";
 import {
   ProjectHost,
-  createMemoryOverlayBudget,
-  createMemoryWriteOverlay,
-  replaceMemoryWriteOverlay,
   scanProviderBundleSnapshot,
   type MemoryWriteOverlay,
 } from "./project.js";
@@ -322,8 +322,7 @@ let rollingPreparation: {
   readonly promise: ReturnType<typeof runtimeReplayProjectFingerprint>;
 } | null = null;
 const replaySession = new ReplaySession(memoryOnly, updateInputAvailability);
-const memoryWriteOverlays = new Map<string, MemoryWriteOverlay>();
-const memoryWriteBudget = createMemoryOverlayBudget();
+const memoryWriteOverlays = new ProjectMemoryOverlays();
 let activeInput: Extract<VmEvent, { type: "needInput" }> | null = null;
 let inputExpiryTimer: number | null = null;
 let inputExpiryRuntime: RuntimeController | null = null;
@@ -346,8 +345,7 @@ interface PendingMapInput {
 }
 let pendingMapInput: PendingMapInput | null = null;
 const MAP_INPUT_TIMEOUT_MS = 30_000;
-let extensionSources: readonly ExtensionSource[] = [];
-let extensionManifests: readonly (ExtensionManifest & { automatic?: boolean })[] = [];
+const extensionState = new ExtensionSelection();
 const installedSource = { kind: "library", name: "Installed extensions" } as const;
 const rememberedSources = new WeakMap<FileProvider, RememberedSource>();
 let chosenProject: ReopenedSource | null = null;
@@ -355,7 +353,6 @@ const zipButton = document.querySelector<HTMLButtonElement>("#select-zip")!;
 const manageSaves = document.querySelector<HTMLButtonElement>("#manage-saves")!;
 const launchSummary = document.querySelector<HTMLElement>("#launch-summary")!;
 const recentSelections = createRecentSelectionUi({ project: selectRecentProject, extension: reopenExtension, launch: reopenLaunch });
-let extensionPendingReselect = false;
 const manageSelected = document.querySelector<HTMLButtonElement>("#manage-extensions");
 const restartExtensions = document.querySelector<HTMLButtonElement>("#restart-extensions");
 const installedExtensions = document.querySelector<HTMLButtonElement>("#installed-extensions");
@@ -374,9 +371,7 @@ const desktopPage = createDesktopPage(() => {
   desktopProjectMount = null;
   setChosenProject(null);
   desktopActiveExtensionMounts = [];
-  extensionSources = [];
-  extensionManifests = [];
-  extensionPendingReselect = false;
+  extensionState.adopt({ sources: [], manifests: [] });
   updateExtensionLabel();
   desktopInFlightExtensionMounts.clear();
   desktopKnownMounts.clear();
@@ -918,7 +913,7 @@ bindExtensionPanel({
   addUrl(url) { void setUrlExtension(url); },
 });
 restartExtensions?.addEventListener("click", async () => {
-  if (!activeGame?.source || !extensionPendingReselect || restartExtensions.disabled) return;
+  if (!activeGame?.source || !extensionState.pending || restartExtensions.disabled) return;
   if (!confirm("Restart this game with the selected extensions? Unsaved progress will be lost.")) return;
   try { await restartSelectedProject(); }
   catch (error) { reportProjectSelectionError(error); }
@@ -3081,10 +3076,8 @@ async function reloadProject(game: ActiveGameRecord, watch: ReloadWatch, signal:
     replayFingerprint = fingerprint;
     invalidateActiveReplay();
     restartRolling = true;
-    if (!extensionPendingReselect) {
-      extensionManifests = manifestsOf(build.extension);
-      updateExtensionLabel();
-    }
+    extensionState.refresh(manifestsOf(build.extension));
+    if (!extensionState.pending) updateExtensionLabel();
     reloadRevision = revision;
     candidateWorkspace = null;
     applyConsoleDisplay(runtimeConsoleDisplay(runtime));
@@ -3467,7 +3460,7 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
   showLaunchTiming();
   const selectedExtensionEpoch = extensionEpoch;
   const selectedDesktopPageGeneration = desktopPage.generation;
-  const external = (selectedOverride ?? extensionSources).filter(source => !source.automatic);
+  const external = (selectedOverride ?? extensionState.selected.sources).filter(source => !source.automatic);
   const mounts = extensionMounts(external);
   const selectionCurrent = () =>
     !operation.signal.aborted &&
@@ -3641,14 +3634,12 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
         }
         if (game) {
           assertSelectionCurrent();
-          const previousMounts = extensionMounts(extensionSources);
+          const previousMounts = extensionMounts(extensionState.selected.sources);
           const previousProject = chosenProject;
           setChosenProject(null);
-          extensionSources = sources;
-          extensionManifests = manifestsOf(stable.extension);
+          extensionState.adopt({ sources, manifests: manifestsOf(stable.extension) });
           activeSummary = summary;
           rememberSummary(summary);
-          extensionPendingReselect = false;
           updateExtensionLabel();
           const loaded = stable.extension?.sources ?? [];
           game.setSource({
@@ -3810,7 +3801,7 @@ function extensionMounts(sources: readonly ExtensionSource[]): BreraDesktopDirec
 
 function desktopExtensionMountInUse(mount: BreraDesktopDirectory): boolean {
   return (
-    extensionMounts(extensionSources).includes(mount) ||
+    extensionMounts(extensionState.selected.sources).includes(mount) ||
     desktopActiveExtensionMounts.includes(mount) ||
     (desktopInFlightExtensionMounts.get(mount.mountId) ?? 0) > 0
   );
@@ -3845,7 +3836,7 @@ async function replaceProjectProvider(
   mount: BreraDesktopDirectory | null,
   epoch: number,
   selectedOverride?: readonly ExtensionSource[],
-  automaticPackages?: BreraRestartContext["automaticPackages"],
+  automaticPackages?: LaunchSource["packages"],
 ): Promise<boolean> {
   let committed = false;
   if (epoch !== launchEpoch) return false;
@@ -3945,13 +3936,13 @@ interface ReopenedSource {
   mount: BreraDesktopDirectory | null;
 }
 
-async function reopenSource(source: RememberedSource, kind: "project" | "extension", signal: AbortSignal): Promise<ReopenedSource> {
+async function reopenSource(source: RememberedSource, kind: "project" | "extension", signal: AbortSignal, packages?: LaunchSource["packages"]): Promise<ReopenedSource> {
   let mount: BreraDesktopDirectory | null = null;
   try {
     let provider: FileProvider;
     if (source.kind === "library") {
       if (kind !== "extension") throw new Error("Installed extensions cannot be opened as a game");
-      provider = await extensionLibrary();
+      provider = await extensionLibrary(packages?.map(pkg => pkg.path));
     } else if (source.kind === "zip") {
       if (kind !== "project") throw new Error("ZIP games cannot be opened as extensions");
       const opened = await openGameZip(source.id, signal);
@@ -3995,7 +3986,7 @@ async function reopenExtensionSources(
   const sources: ExtensionSource[] = [];
   for (const { packages, ...entry } of entries) {
     operation.signal.throwIfAborted();
-    const source = await reopenSource(entry, "extension", operation.signal);
+    const source = await reopenSource(entry, "extension", operation.signal, packages);
     opened.push(source);
     operation.signal.throwIfAborted();
     const label = sourceLabel(entry);
@@ -4023,7 +4014,7 @@ function selectRecentProject(source: RememberedSource): Promise<void> {
   });
 }
 
-async function reopenLaunch(entry: Pick<RecentLaunch, "project" | "extensions">, restarting = false, automaticPackages?: BreraRestartContext["automaticPackages"]): Promise<void> {
+async function reopenLaunch(entry: Pick<RecentLaunch, "project" | "extensions">, restarting = false, automaticPackages?: LaunchSource["packages"]): Promise<void> {
   if (!restarting) restartedWithoutInput = false;
   const epoch = beginProjectSelection();
   const selectedExtensionEpoch = extensionEpoch;
@@ -4153,9 +4144,7 @@ function resetActiveRuntime(owner: RuntimeController, epoch: number): void {
   const ownsLoading = loadingEpoch === epoch || !app?.classList.contains("loading");
   activeGame = null;
   activeSummary = null;
-  extensionSources = extensionSources.filter(source => !source.automatic);
-  extensionManifests = extensionManifests.filter(manifest => !manifest.automatic);
-  extensionPendingReselect = false;
+  extensionState.leaveGame();
   clearInputPresentation();
   clearReplayIdentity();
   stopHotReloadWatch();
@@ -4170,18 +4159,12 @@ function resetActiveRuntime(owner: RuntimeController, epoch: number): void {
   setProjectLoading(false, epoch);
 }
 
-function consumeRestartContext(): { project: BreraRestartContext["project"]; extensions: readonly BreraRestartSource[]; automaticPackages?: BreraRestartContext["automaticPackages"] } | null | false {
+function consumeRestartContext(): RestartSelection | null | false {
   const value = globalThis.__BRERA_RESTART_CONTEXT__;
   globalThis.__BRERA_RESTART_CONTEXT__ = undefined;
   if (!globalThis.__BRERA_DESKTOP_NONCE__ || !value || typeof value !== "object") return null;
-  const raw = value as Partial<BreraRestartContext>;
-  const project = raw.project?.kind === "player" && globalThis.__BRERA_LAUNCHER__ === true
-    ? { kind: "player" as const } : normalizeUnknownSource(raw.project);
-  const entries = raw.extension === null ? raw.extensions ?? [] : raw.extensions ? null : [raw.extension];
-  const selected = Array.isArray(entries) ? normalizeSources(entries) : null;
-  if (raw.restarted !== true || !project || project.kind === "local" || project.kind === "library" ||
-      !selected?.every((source): source is BreraRestartSource => source !== null && source.kind !== "local") ||
-      (raw.automaticPackages !== undefined && (!Array.isArray(raw.automaticPackages) || !raw.automaticPackages.every(pkg => pkg && typeof pkg.path === "string" && pkg.path.length > 0 && typeof pkg.id === "string" && pkg.id.length > 0 && typeof pkg.name === "string" && pkg.name.length > 0 && Number.isInteger(pkg.priority))))) {
+  const selection = decodeRestartContext(value, globalThis.__BRERA_LAUNCHER__ === true);
+  if (!selection) {
     setStatus("Invalid restart context; select the project again");
     return false;
   }
@@ -4193,10 +4176,10 @@ function consumeRestartContext(): { project: BreraRestartContext["project"]; ext
     setStatus("Cannot consume restart context; select the project again");
     return false;
   }
-  return { project, extensions: selected, automaticPackages: raw.automaticPackages };
+  return selection;
 }
 
-async function resumeRestart(context: Exclude<ReturnType<typeof consumeRestartContext>, null | false>): Promise<void> {
+async function resumeRestart(context: RestartSelection): Promise<void> {
   await settingsReady;
   if (launchEpoch !== 0) return;
   if (context.project.kind !== "player") {
@@ -4229,18 +4212,11 @@ function showLauncherRetry(): void {
   if (projectSelect) projectSelect.hidden = false;
 }
 
-function nativeRestartContext(source: NonNullable<ActiveProjectSource>): BreraRestartContext {
+function nativeRestartContext(source: NonNullable<ActiveProjectSource>) {
   const project = globalThis.__BRERA_LAUNCHER__ === true
     ? { kind: "player" as const } : rememberedSources.get(source.provider);
   const selected = launchSources(activeGame?.watch?.selectedExtension() ?? null);
-  const { automaticPackages } = source;
-  if (!project || project.kind === "local" || project.kind === "library" ||
-      !selected?.every((entry): entry is BreraRestartSource => entry.kind !== "local")) {
-    throw new Error("This project cannot be reopened after an app restart");
-  }
-  return selected.length > 1
-    ? { project, extension: null, extensions: selected, automaticPackages, restarted: true }
-    : { project, extension: selected[0] ?? null, automaticPackages, restarted: true };
+  return encodeRestartContext(project, selected, source.automaticPackages);
 }
 
 async function closeActiveGame(owner: RuntimeController, epoch: number): Promise<boolean> {
@@ -4281,15 +4257,9 @@ async function performRuntimeExit(request: RuntimeExit): Promise<void> {
       return;
     }
     if (request.restart && !source) throw new Error("Project restart is unavailable");
-    const restartOverlay = request.restart ? activeGame?.memoryOverlay : null;
+    const restartIdentity = request.restart ? activeGame?.provider.identity : undefined;
     if (!await closeActiveGame(request.owner, request.epoch)) return;
-    if (restartOverlay) {
-      for (const [identity, overlay] of memoryWriteOverlays) {
-        if (overlay !== restartOverlay) continue;
-        replaceMemoryWriteOverlay(overlay, new Map(), new Set());
-        memoryWriteOverlays.delete(identity);
-      }
-    }
+    if (restartIdentity !== undefined) memoryWriteOverlays.release(restartIdentity);
     if (request.restart && source) {
       restartedWithoutInput = true;
       const epoch = beginProjectSelection();
@@ -4375,11 +4345,7 @@ async function launch(
   const nativeIdentity = desktopStorageIdentity(quickIdentity, desktopProviderMounts.get(quickProvider));
   if (epoch !== launchEpoch) return null;
   const nextQuickStore = createProjectQuickStorage(quickProvider, quickIdentity, storageScope, nativeIdentity);
-  let memoryWriteOverlay = freshOverlay ? undefined : memoryWriteOverlays.get(provider.identity);
-  if (!memoryWriteOverlay) {
-    memoryWriteOverlay = createMemoryWriteOverlay(memoryWriteBudget);
-    if (!freshOverlay) memoryWriteOverlays.set(provider.identity, memoryWriteOverlay);
-  }
+  const memory = memoryWriteOverlays.prepare(provider.identity, freshOverlay);
   const previousGame = activeGame;
   const previousRuntime = previousGame?.runtime ?? null;
   let prepared: PreparedLaunchRuntime | undefined;
@@ -4436,7 +4402,7 @@ async function launch(
       provider,
       signal: operation.signal,
       memoryOnly: () => memoryOnly?.checked ?? false,
-      overlay: memoryWriteOverlay,
+      overlay: memory.overlay,
       consoleElement,
       playfield,
       backgroundCanvas,
@@ -4639,7 +4605,7 @@ async function launch(
       provider,
       adapter,
       session: launchSession,
-      memoryOverlay: memoryWriteOverlay,
+      memoryOverlay: memory.overlay,
       projectName,
       project: baseProject,
       isLaunchCurrent: (candidate) => candidate === launchEpoch,
@@ -4700,7 +4666,7 @@ async function launch(
       timing?.mark("Starting VM");
       await transaction.wait(session.start());
       transaction.commit();
-      if (freshOverlay) memoryWriteOverlays.set(provider.identity, memoryWriteOverlay);
+      memory.commit();
       operation.commit();
       updateRuntimePresentation();
       if (
@@ -4720,6 +4686,7 @@ async function launch(
       throw error;
     }
   } finally {
+    memory.abort();
     if (prepared && !adopted) await prepared.dispose();
   }
 }
@@ -4741,7 +4708,7 @@ function showLoadingConsole(loadLabel: string | null, consoleDisplay: ConsoleDis
   updateHotReloadWatch();
   applyInputBarState();
   renderExtensionPanel(loadedExtension, [], true, false);
-  setExtensionPanelGame(true, !!loadedExtension || extensionSources.length > 0);
+  setExtensionPanelGame(true, !!loadedExtension || extensionState.selected.sources.length > 0);
   clearConsoleDimensions();
   applyConsoleDisplay(consoleDisplay);
   viewport?.sync();
@@ -4934,14 +4901,9 @@ async function projectExtensionSources(
       sources.push(source);
       continue;
     }
-    const root = await extensionLibrary();
-    const packages = new Set((await root.list("", signal)).map(entry => entry.path));
-    const overrides = new Map(source.overrides);
-    for (const [path, value] of overrides) {
-      if (value.enabled && !packages.has(path)) throw new Error("Installed extensions changed. Review the installed selection.");
-    }
-    for (const path of packages) if (!overrides.has(path)) overrides.set(path, { enabled: false });
-    sources.push({ ...source, root, overrides });
+    const enabled = [...source.overrides ?? []].filter(([, value]) => value.enabled).map(([path]) => path);
+    const root = await extensionLibrary(enabled);
+    sources.push({ ...source, root, frozen: true });
   }
   return sources;
 }
@@ -4951,7 +4913,8 @@ function manifestsOf(selection: LoadedExtensionSelection | null): ExtensionManif
 }
 
 function selectableSources(): readonly ExtensionSource[] {
-  return chosenProject ? extensionSources.filter(source => !source.automatic) : extensionSources;
+  const { sources } = extensionState.selected;
+  return chosenProject ? sources.filter(source => !source.automatic) : sources;
 }
 
 async function editExtensionSelection(installed: boolean, focusId?: string): Promise<void> {
@@ -5030,19 +4993,15 @@ async function applyExtensionSelection(
   operation.signal.throwIfAborted();
   const mounts = extensionMounts(sources);
   if (!mounts.every(desktopMountCurrent)) throw new Error("Desktop session expired. Select the extensions again.");
-  const previous = extensionMounts(extensionSources);
-  if (chosenProject && activeGame) {
-    extensionSources = [...extensionSources.filter(source => source.automatic), ...sources];
-    extensionManifests = [...extensionManifests.filter(manifest => manifest.automatic), ...manifests]
-      .sort((a, b) => a.priority - b.priority || compareUtf8(a.id, b.id));
+  const previous = extensionMounts(extensionState.selected.sources);
+  if (activeGame && projectSelection?.epoch !== launchEpoch) {
+    extensionState.edit({ sources, manifests }, chosenProject !== null);
   } else {
-    extensionSources = sources;
-    extensionManifests = manifests;
+    extensionState.adopt({ sources, manifests });
   }
-  extensionPendingReselect = activeGame !== null && projectSelection?.epoch !== launchEpoch;
   updateExtensionLabel();
   setPickerStatus(
-    extensionPendingReselect && !projectSwitcherOpen
+    extensionState.pending && !projectSwitcherOpen
       ? "Extensions changed. Restart to apply."
       : `Extension ready: ${extensionReadyLabel(manifests)}`,
   );
@@ -5072,7 +5031,7 @@ async function clearLoadedExtension(): Promise<void> {
   const epoch = beginExtensionSelection();
   try {
     await applyExtensionSelection(selectableSources().filter(source => source.automatic), epoch);
-    if (epoch === extensionEpoch) setPickerStatus(extensionPendingReselect && !projectSwitcherOpen
+    if (epoch === extensionEpoch) setPickerStatus(extensionState.pending && !projectSwitcherOpen
       ? "External extensions cleared. Restart to apply." : "External extensions cleared");
   } catch (error) {
     if (epoch === extensionEpoch) setPickerStatus(error instanceof Error ? error.message : String(error));
@@ -5083,20 +5042,21 @@ async function clearLoadedExtension(): Promise<void> {
 
 function updateExtensionLabel(): void {
   const playing = !!activeGame && !projectSwitcherOpen;
-  const selected = chosenProject ? extensionManifests.filter(manifest => !manifest.automatic) : extensionManifests;
+  const { manifests } = extensionState.selected;
+  const selected = chosenProject ? manifests.filter(manifest => !manifest.automatic) : manifests;
   if (chosenProject) {
     launchSummary.lastElementChild!.textContent = selected.map(manifest => manifest.name).join(", ") || "No external extensions";
   }
-  renderExtensionPanel(activeGame?.watch?.selectedExtension() ?? null, selected, playing, playing && extensionPendingReselect);
-  setExtensionPanelGame(playing, extensionSources.length > 0);
+  renderExtensionPanel(activeGame?.watch?.selectedExtension() ?? null, selected, playing, playing && extensionState.pending);
+  setExtensionPanelGame(playing, extensionState.selected.sources.length > 0);
   if (extensionLabel) {
     const label = extensionReadyLabel(selected);
-    extensionLabel.textContent = extensionPendingReselect ? `${label} (pending)` : label;
+    extensionLabel.textContent = extensionState.pending ? `${label} (pending)` : label;
     const details = selected.map(manifest => `${manifest.name} (priority ${manifest.priority})`).join(" → ");
-    extensionLabel.title = details + (extensionPendingReselect ? " · Pending restart" : "");
+    extensionLabel.title = details + (extensionState.pending ? " · Pending restart" : "");
     extensionLabel.setAttribute("aria-label", extensionLabel.title || "No extension selected");
   }
-  if (clearExtension) clearExtension.hidden = !extensionSources.some(source => !source.automatic);
+  if (clearExtension) clearExtension.hidden = !extensionState.selected.sources.some(source => !source.automatic);
   if (manageSelected) manageSelected.hidden = !selectableSources().length;
 }
 

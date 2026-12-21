@@ -1,7 +1,7 @@
 import { hasSkippedResourceSegment, isResourceFile, normalizePath, type FileProvider, type ResourceInventory } from "./provider.js";
 import { archiveResourceDigests } from "./provider-revision.js";
-import { assertFileWriteSize, digestBytes } from "./provider-http.js";
-import { equalBytes } from "./provider-internals.js";
+import { assertFileWriteSize } from "./provider-policy.js";
+import { digestBytes, equalBytes } from "./provider-digest.js";
 import {
   isWithinDirectory,
   MAX_PROJECT_DIRECTORIES,
@@ -383,7 +383,7 @@ export class ProjectFileStore {
         assertFileWriteSize(normalized, data);
         signal?.throwIfAborted();
         const target = hasSigma(normalized) ? await this.resolveSigmaMemoryPath(normalized, false, signal) : normalized;
-        await this.assertMemoryFileTarget(target, signal);
+        await this.assertFileTarget(target, signal);
         if (hasSigma(normalized) && !await this.sameSigmaMemoryPath(normalized, target, signal)) {
           throw new Error(`${normalized} changed during memory operation; retry`);
         }
@@ -391,7 +391,7 @@ export class ProjectFileStore {
       });
       return;
     }
-    this.assertPersistentFileTarget(normalized);
+    this.assertOverlayFileTarget(normalized);
     let committed = false;
     await this.withResourceMutation(resource, async () => {
       const { matches, resolved } = await this.writeTarget(normalized, signal);
@@ -434,7 +434,7 @@ export class ProjectFileStore {
       assertFileWriteSize(normalized, data);
       return this.withResourceMutation(resource, async () => {
         const target = hasSigma(normalized) ? await this.resolveSigmaMemoryPath(normalized, false, signal) : normalized;
-        await this.assertMemoryFileTarget(target, signal);
+        await this.assertFileTarget(target, signal);
         const current = await this.readFile(target, signal);
         if (current === null ? expected !== null : expected === null || !equalBytes(current, expected)) {
           return false;
@@ -445,7 +445,7 @@ export class ProjectFileStore {
         return true;
       }, (committed) => committed);
     }
-    this.assertPersistentFileTarget(normalized);
+    this.assertOverlayFileTarget(normalized);
     let committed = false;
     return this.withResourceMutation(resource, async () => {
       const { matches, resolved } = await this.writeTarget(normalized, signal);
@@ -498,7 +498,7 @@ export class ProjectFileStore {
       await this.withResourceMutation(resource, async () => {
         signal?.throwIfAborted();
         const target = hasSigma(normalized) ? await this.resolveSigmaMemoryPath(normalized, false, signal) : normalized;
-        await this.assertMemoryFileTarget(target, signal);
+        await this.assertFileTarget(target, signal);
         if (hasSigma(normalized) && !await this.sameSigmaMemoryPath(normalized, target, signal)) {
           throw new Error(`${normalized} changed during memory operation; retry`);
         }
@@ -506,7 +506,7 @@ export class ProjectFileStore {
       });
       return;
     }
-    this.assertPersistentFileTarget(normalized);
+    this.assertOverlayFileTarget(normalized);
     let committed = false;
     await this.withResourceMutation(resource, async () => {
       let matches = await this.resolveProviderMatches(normalized, signal);
@@ -764,33 +764,24 @@ export class ProjectFileStore {
     return memoryOverlayHasDescendant(this.#overlay, key);
   }
 
-  private assertPersistentFileTarget(normalized: string): void {
+  private assertOverlayFileTarget(normalized: string): void {
     const key = foldPath(normalized);
     if (this.hasMemoryAncestor(key) || this.hasMemoryDescendant(key)) {
-      throw memoryTypeMismatch(normalized);
+      throw fileTypeMismatch(normalized);
     }
   }
 
-  private async assertMemoryFileTarget(
-    normalized: string,
-    signal?: AbortSignal,
-  ): Promise<void> {
-    const key = foldPath(normalized);
-    if (this.hasMemoryAncestor(key) || this.hasMemoryDescendant(key)) {
-      throw memoryTypeMismatch(normalized);
-    }
-    if (await this.resolveProviderPath(normalized, true, true, signal)) {
-      throw memoryTypeMismatch(normalized);
-    }
+  async assertFileTarget(path: string, signal?: AbortSignal, scan?: DirectoryIndex): Promise<void> {
+    this.assertOverlayFileTarget(path);
     let parent = "";
-    const segments = normalized.split("/");
-    for (const segment of segments.slice(0, -1)) {
+    const parts = path.split("/");
+    for (const [index, segment] of parts.entries()) {
       signal?.throwIfAborted();
-      const entries = await this.#provider.list(parent, signal);
+      const candidates = await this.directoryCandidates(parent, segment, signal, scan);
       signal?.throwIfAborted();
-      const entry = selectCaseInsensitiveEntry(entries, segment, normalized);
-      if (!entry) break;
-      if (!entry.directory) throw memoryTypeMismatch(normalized);
+      const entry = selectCaseInsensitiveEntry(candidates, segment, path);
+      if (!entry) return;
+      if (entry.directory !== (index < parts.length - 1)) throw fileTypeMismatch(path);
       parent = entry.path;
     }
   }
@@ -827,7 +818,7 @@ function hasSigma(value: string): boolean {
   return /[\u03a3\u03c2\u03c3]/u.test(value);
 }
 
-function memoryTypeMismatch(path: string): Error {
+function fileTypeMismatch(path: string): Error {
   const error = new Error(`${path} conflicts with an existing file or directory`);
   error.name = "TypeMismatchError";
   return error;

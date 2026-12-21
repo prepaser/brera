@@ -19,23 +19,49 @@ try {
     const expected = await fingerprint(value);
     globalThis.__BRERA_WORKER_SOURCE__ = source;
     let exchanges = 0;
+    let digests = 0;
+    let warnings = 0;
+    let abortOnFlush;
+    const warn = console.warn;
+    console.warn = (...args) => { warnings++; warn(...args); };
     const OriginalWorker = globalThis.Worker;
     globalThis.Worker = class extends OriginalWorker {
+      constructor(...args) {
+        super(...args);
+        this.addEventListener("message", event => {
+          if (typeof event.data === "string" && /^[0-9a-f]{64}$/.test(event.data)) digests++;
+        });
+      }
       postMessage(message, ...args) {
-        if (message === "flush") exchanges++;
+        if (message === "flush") {
+          exchanges++;
+          if (abortOnFlush) queueMicrotask(() => abortOnFlush.abort());
+        }
         return super.postMessage(message, ...args);
       }
     };
     const actual = await fingerprint(value);
+    const successfulDigests = digests;
+    const successfulWarnings = warnings;
+    globalThis.__BRERA_WORKER_SOURCE__ = source + "\nconst original = onmessage; onmessage = e => { if (e.data === 'digest') postMessage(null); else original(e); };";
+    const recovered = await fingerprint(value);
+    const recoveryWarnings = warnings - successfulWarnings;
+    globalThis.__BRERA_WORKER_SOURCE__ = source;
     const abort = new AbortController();
+    abortOnFlush = abort;
+    const beforeAbort = exchanges;
     const pending = fingerprint(value, abort.signal);
-    abort.abort();
     let cancelled = false;
     try { await pending; } catch (error) { cancelled = error.name === "AbortError"; }
-    return { expected, actual, cancelled, exchanges };
+    return { expected, actual, recovered, cancelled, exchanges, beforeAbort, successfulDigests, successfulWarnings, recoveryWarnings };
   }, worker);
   assert.equal(result.actual, result.expected);
+  assert.equal(result.recovered, result.expected);
+  assert.equal(result.successfulDigests, 1);
+  assert.equal(result.successfulWarnings, 0);
+  assert.equal(result.recoveryWarnings, 1);
   assert.equal(result.cancelled, true);
-  assert.ok(result.exchanges > 0);
+  assert.ok(result.beforeAbort > 0);
+  assert.ok(result.exchanges > result.beforeAbort);
 } finally { await browser.close(); }
 console.log("replay fingerprint worker ok");

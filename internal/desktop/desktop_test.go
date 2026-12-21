@@ -223,7 +223,7 @@ func TestAppBridgeDoesNotReserveSelectedDirectoryNames(t *testing.T) {
 	if _, ok := w.bindings["breraDesktopOpenGame"].(func(string, string, string, string) (*directoryMount, error)); !ok {
 		t.Fatal("game directory opener was not bound")
 	}
-	if _, ok := w.bindings["breraDesktopListExtensions"].(func(string) ([]string, error)); !ok {
+	if _, ok := w.bindings["breraDesktopListExtensions"].(func(string) ([]extensionEntry, error)); !ok {
 		t.Fatal("extension library list was not bound")
 	}
 	if _, ok := w.bindings["breraDesktopReadExtension"].(func(string, string) (string, error)); !ok {

@@ -43,22 +43,6 @@ pub struct CompileStats {
     pub instruction_count: u32,
 }
 
-thread_local! { static OMIT_CODE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
-
-pub fn serialize_program_metadata<S: serde::Serializer>(
-    program: &Program,
-    serializer: S,
-) -> Result<S::Ok, S::Error> {
-    struct Reset(bool);
-    impl Drop for Reset {
-        fn drop(&mut self) {
-            OMIT_CODE.set(self.0);
-        }
-    }
-    let _reset = Reset(OMIT_CODE.replace(true));
-    program.serialize(serializer)
-}
-
 pub(crate) const INSTRUCTION_CHUNK_SIZE: usize = 4096;
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -273,9 +257,6 @@ impl Serialize for InstructionStore {
     where
         S: serde::Serializer,
     {
-        if OMIT_CODE.get() {
-            return serializer.serialize_seq(Some(0))?.end();
-        }
         let mut sequence = serializer.serialize_seq(Some(self.len))?;
         for instruction in self.iter() {
             sequence.serialize_element(instruction)?;
@@ -284,17 +265,30 @@ impl Serialize for InstructionStore {
     }
 }
 
-struct CacheBlockRef<'a>(&'a [Instruction]);
+const CACHE_BLOCK_SIZE: usize = 4096;
+
+struct CacheBlockRef<'a> {
+    store: &'a InstructionStore,
+    range: Range<usize>,
+}
 
 impl Serialize for CacheBlockRef<'_> {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.collect_seq(self.0.iter().map(CachedInstructionRef::from))
+        let mut sequence = serializer.serialize_seq(Some(self.range.len()))?;
+        for instruction in self.store.iter_range(self.range.clone()) {
+            sequence.serialize_element(&CachedInstructionRef::from(instruction))?;
+        }
+        sequence.end()
     }
 }
 
 impl InstructionStore {
     pub fn cache_block(&self, index: usize) -> Option<impl Serialize + '_> {
-        self.chunks.get(index).map(|chunk| CacheBlockRef(chunk))
+        let start = index.checked_mul(CACHE_BLOCK_SIZE)?;
+        (start < self.len).then(|| CacheBlockRef {
+            store: self,
+            range: start..self.len.min(start.saturating_add(CACHE_BLOCK_SIZE)),
+        })
     }
 
     pub fn read_cache_block<'de, D: serde::Deserializer<'de>>(
@@ -328,15 +322,22 @@ impl InstructionStore {
             }
         }
 
-        let count = total.saturating_sub(self.len).min(INSTRUCTION_CHUNK_SIZE);
+        let count = total.saturating_sub(self.len).min(CACHE_BLOCK_SIZE);
         if count == 0
-            || !self.len.is_multiple_of(INSTRUCTION_CHUNK_SIZE)
+            || !self.len.is_multiple_of(CACHE_BLOCK_SIZE)
             || total > crate::MAX_COMPILE_INSTRUCTIONS
         {
             return Err(serde::de::Error::custom("invalid cached instruction count"));
         }
-        self.chunks.push(decoder.deserialize_seq(Block(count))?);
-        self.len += count;
+        let block = decoder.deserialize_seq(Block(count))?;
+        if CACHE_BLOCK_SIZE == INSTRUCTION_CHUNK_SIZE {
+            self.chunks.push(block);
+            self.len += count;
+        } else {
+            for instruction in block {
+                self.push(instruction);
+            }
+        }
         Ok(())
     }
 }
@@ -1914,53 +1915,81 @@ pub struct FunctionParameter {
     pub default: Option<ExprCode>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Program {
+macro_rules! program {
+    ( $( $(#[$before_attr:meta])* $before:ident: $before_ty:ty, )*
+      @code: InstructionStore,
+      $( $(#[$after_attr:meta])* $after:ident: $after_ty:ty, )* ) => {
+        #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        pub struct Program {
+            $( $(#[$before_attr])* pub $before: $before_ty, )*
+            pub code: InstructionStore,
+            $( $(#[$after_attr])* pub $after: $after_ty, )*
+        }
+
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct ProgramMetadata<'a> {
+            $( $before: &'a $before_ty, )*
+            code: [Instruction; 0],
+            $( $after: &'a $after_ty, )*
+        }
+
+        pub fn serialize_program_metadata<S: serde::Serializer>(program: &Program, serializer: S) -> Result<S::Ok, S::Error> {
+            ProgramMetadata {
+                $( $before: &program.$before, )*
+                code: [],
+                $( $after: &program.$after, )*
+            }.serialize(serializer)
+        }
+    };
+}
+
+program! {
     #[serde(default)]
-    pub translations: crate::TranslationTables,
-    pub program_id: u64,
-    pub profile: CompatibilityProfile,
+    translations: crate::TranslationTables,
+    program_id: u64,
+    profile: CompatibilityProfile,
     #[serde(default)]
-    pub debug_mode: bool,
+    debug_mode: bool,
     #[serde(default)]
-    pub gamebase_version_defined: bool,
-    pub project_config: ProjectConfig,
-    pub sources: Vec<String>,
+    gamebase_version_defined: bool,
+    project_config: ProjectConfig,
+    sources: Vec<String>,
     #[serde(default)]
-    pub source_layers: Vec<i32>,
+    source_layers: Vec<i32>,
     #[serde(default)]
-    pub source_order: Vec<u32>,
+    source_order: Vec<u32>,
     #[serde(default)]
-    pub hotkey: Option<crate::HotkeyProgram>,
+    hotkey: Option<crate::HotkeyProgram>,
     #[serde(default)]
-    pub macro_names: Vec<String>,
+    macro_names: Vec<String>,
     #[serde(default)]
-    pub public_variable_names: Vec<String>,
-    pub functions: Vec<Function>,
-    pub dispatch_chains: Vec<Vec<FunctionId>>,
-    pub variables: Vec<String>,
-    pub variable_layouts: Vec<VariableLayout>,
-    pub initial_variables: Vec<LinkedInitialVariable>,
-    pub character_templates: Vec<LinkedCharacterTemplate>,
-    pub index_names: Vec<LinkedIndexName>,
-    pub index_name_provenance: IndexNameProvenance,
+    public_variable_names: Vec<String>,
+    functions: Vec<Function>,
+    dispatch_chains: Vec<Vec<FunctionId>>,
+    variables: Vec<String>,
+    variable_layouts: Vec<VariableLayout>,
+    initial_variables: Vec<LinkedInitialVariable>,
+    character_templates: Vec<LinkedCharacterTemplate>,
+    index_names: Vec<LinkedIndexName>,
+    index_name_provenance: IndexNameProvenance,
     #[serde(default)]
-    pub extended_data: ExtendedDataConfig,
-    pub strings: Vec<String>,
-    pub code: InstructionStore,
-    pub entry: Option<FunctionId>,
+    extended_data: ExtendedDataConfig,
+    strings: Vec<String>,
+    @code: InstructionStore,
+    entry: Option<FunctionId>,
     #[serde(default)]
-    pub builtin_usage: Vec<u32>,
+    builtin_usage: Vec<u32>,
     #[serde(default)]
-    pub builtin_sites: Vec<(u32, u32)>,
+    builtin_sites: Vec<(u32, u32)>,
     #[serde(default)]
-    pub compile_approximations: Vec<CompileApproximation>,
+    compile_approximations: Vec<CompileApproximation>,
     #[serde(default)]
-    pub skipped_functions: Vec<SkippedFunction>,
+    skipped_functions: Vec<SkippedFunction>,
     #[serde(default)]
-    pub compile_stats: CompileStats,
-    pub diagnostics: Vec<crate::Diagnostic>,
+    compile_stats: CompileStats,
+    diagnostics: Vec<crate::Diagnostic>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -2025,6 +2054,23 @@ impl Program {
 mod instruction_store_tests {
     use super::{Function, Instruction, InstructionStore, Program, Span};
     use crate::ProjectConfigValue;
+    use serde::Serialize;
+
+    #[test]
+    fn metadata_omits_only_code() {
+        #[derive(Serialize)]
+        struct Metadata<'a>(
+            #[serde(serialize_with = "super::serialize_program_metadata")] &'a Program,
+        );
+
+        let mut program = Program::default();
+        program.code.push(instruction(1));
+        let encoded = rmp_serde::to_vec_named(&Metadata(&program)).unwrap();
+        let mut expected = program.clone();
+        expected.code = InstructionStore::default();
+        assert_eq!(encoded, rmp_serde::to_vec_named(&expected).unwrap());
+        assert_eq!(program.code.len(), 1);
+    }
 
     fn instruction(index: u32) -> Instruction {
         Instruction::Return {

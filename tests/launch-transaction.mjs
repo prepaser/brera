@@ -80,7 +80,7 @@ const state = {
   runtimeExit: null,
   projectSwitcherPause: null,
   loadingRuntime: null, loadingFinishFrame: 9,
-  extensionPendingReselect: true,
+  extensionState: { leaveGame() {} },
   app: { classList: {
     contains: name => classes.has(name),
     add: name => classes.add(name), remove: name => classes.delete(name),
@@ -93,7 +93,7 @@ const state = {
   clearInputPresentation: () => {}, clearReplayIdentity: () => {}, stopHotReloadWatch: () => {},
   updateExtensionLabel: () => {}, updateInputAvailability: () => {},
   selectExtension: {}, applyExtensionUrl: {}, clearExtension: {}, extensionUrl: {},
-  extensionSources: [], extensionManifests: [], extensionUrlMode: {},
+  extensionUrlMode: {}, zipButton: {}, clearLocalSources: {},
   manageSelected: {}, installedExtensions: {}, reviewExtensions: {}, lastReportButton: {},
 };
 runInNewContext(lifecycleCode + "\nresetActiveRuntime({}, 1);", state);

@@ -99,54 +99,12 @@ async function watcher(mode) {
     await page.locator("#select-url-form").evaluate((form) => form.requestSubmit());
     await page.locator("#start-project").click();
     await page.waitForFunction(() => document.querySelector("#status")?.textContent === "Waiting input");
-    await page.evaluate(({ holdCheckpoint, holdAccepted, holdArtifact }) => {
+    await page.evaluate(({ holdCheckpoint, holdAccepted }) => {
       const post = Worker.prototype.postMessage;
-      const probe = globalThis.reloadTransactionProbe = { armed: true, held: false, initialized: false, release: null, rejectRollback: false, rejected: 0, workerCommitted: false, cacheWaiting: false, hasArtifact: false, error: null };
-      const transaction = IDBDatabase.prototype.transaction;
-      IDBDatabase.prototype.transaction = function(names, ...args) {
-        const stores = typeof names === "string" ? [names] : Array.from(names);
-        if (this.name === "brera-compile-artifacts" && probe.workerCommitted && stores.includes("programs")) probe.cacheWaiting = true;
-        return transaction.call(this, names, ...args);
-      };
+      const probe = globalThis.reloadTransactionProbe = { armed: true, held: false, initialized: false, release: null, rejectRollback: false, rejected: 0 };
       Worker.prototype.postMessage = function(message, transfer) {
         if (!(message?.packet instanceof ArrayBuffer)) return post.call(this, message, transfer);
         const request = BreraReloadTransactionTest.decodePacket(new Uint8Array(message.packet)).request;
-        if (holdArtifact && probe.armed && (request.type === "reloadStreamed" || request.type === "reloadArtifact")) {
-          probe.armed = false;
-          const worker = this;
-          const receive = worker.onmessage;
-          worker.onmessage = function(event) {
-            if (event.data?.packet instanceof ArrayBuffer) {
-              const response = BreraReloadTransactionTest.decodePacket(new Uint8Array(event.data.packet));
-              if (response.type === "reloadPrepared") probe.hasArtifact = response.artifact instanceof Uint8Array;
-              if (response.type === "reloadCommitted") probe.workerCommitted = true;
-            }
-            return receive.call(this, event);
-          };
-          const open = indexedDB.open("brera-compile-artifacts", 1);
-          open.onerror = () => { probe.error = String(open.error); };
-          open.onsuccess = () => {
-            const db = open.result;
-            const tx = db.transaction("programs", "readwrite");
-            const store = tx.objectStore("programs");
-            let held = true;
-            probe.release = () => { held = false; };
-            tx.oncomplete = () => db.close();
-            tx.onerror = () => { probe.error = String(tx.error); db.close(); };
-            const keepAlive = (first = false) => {
-              const next = store.get("reload-transaction-hold");
-              next.onsuccess = () => {
-                if (first) {
-                  probe.held = true;
-                  post.call(worker, message, transfer);
-                }
-                if (held) keepAlive();
-              };
-            };
-            keepAlive(true);
-          };
-          return;
-        }
         if (request.type === "initializeHostVariables" && holdAccepted) probe.initialized = true;
         const shouldHold = holdAccepted ? probe.initialized && request.type === "inspect" :
           request.type === (holdCheckpoint ? "taskRun" : "initializeHostVariables");
@@ -164,7 +122,7 @@ async function watcher(mode) {
         }
         return post.call(this, message, transfer);
       };
-    }, { holdCheckpoint: mode.startsWith("beforeCommit"), holdAccepted: mode === "acceptedCancel", holdArtifact: mode === "artifactCancel" });
+    }, { holdCheckpoint: mode.startsWith("beforeCommit"), holdAccepted: mode === "acceptedCancel" });
     await page.locator("#open-settings").click();
     if (mode === "acceptedCancel") await page.locator("#setting-rolling-replay").check();
     await page.locator("#setting-hot-reload-poll").fill("1");
@@ -173,18 +131,6 @@ async function watcher(mode) {
     revision = 2;
     await page.waitForFunction(() => globalThis.reloadTransactionProbe.held, null, { timeout: 30_000 });
     await page.waitForFunction(() => document.querySelector("#hot-reload-toggle")?.disabled, null, { timeout: 30_000 });
-    if (mode === "artifactCancel") {
-      await page.waitForFunction(() => {
-        const probe = globalThis.reloadTransactionProbe;
-        return probe.error || (probe.workerCommitted && probe.cacheWaiting);
-      }, null, { timeout: 30_000 });
-      const probe = await page.evaluate(() => ({
-        error: globalThis.reloadTransactionProbe.error,
-        hasArtifact: globalThis.reloadTransactionProbe.hasArtifact,
-      }));
-      assert.equal(probe.error, null);
-      assert.equal(probe.hasArtifact, true, "fixture did not reach artifact persistence");
-    }
     if (mode !== "failure" && mode !== "beforeCommit" && mode !== "acceptedCancel") await page.waitForTimeout(6_500);
     if (mode !== "accept") {
       await page.locator("#open-settings").click();
@@ -255,7 +201,7 @@ async function watcher(mode) {
 
 try {
   await nestedSelectionPause();
-  for (const mode of ["beforeCommit", "beforeCommitTimeout", "cancel", "accept", "failure", "acceptedCancel", "artifactCancel"]) await watcher(mode);
+  for (const mode of ["beforeCommit", "beforeCommitTimeout", "cancel", "accept", "failure", "acceptedCancel"]) await watcher(mode);
 } finally {
   await browser.close();
 }

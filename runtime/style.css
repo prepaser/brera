@@ -2360,7 +2360,7 @@ nonbutton,
 .zip-game > div { flex: 1 1 180px; min-width: 0; }
 #save-files { max-height: 30dvh; overflow: auto; }
 #save-files button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; padding: 6px 10px; height: auto; min-height: 36px; }
-#save-files button::after { content: "Export"; color: var(--muted); font-size: 12px; }
+#save-files button::after { content: "Export"; flex: none; color: var(--muted); font-size: 12px; }
 @media (max-width: 520px) {
   .zip-game > div { flex-basis: 100%; }
   .zip-game button, .file-actions button { flex: 1 1 auto; font-size: 13px; padding-inline: 4px; }
@@ -2390,6 +2390,7 @@ nonbutton,
   background: var(--field);
   border: 1px solid var(--line-strong);
 }
+.package-row > .problem { flex: 1 1 220px; overflow-wrap: anywhere; }
 .package-row button { margin-left: auto; }
 #extension-reset { margin-right: auto; }
 #extension-apply, #extension-continue { color: var(--accent); border-color: currentColor; }

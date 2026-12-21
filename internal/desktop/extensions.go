@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -102,18 +101,24 @@ func openExtension(path string) (*os.File, error) {
 	return os.Open(path)
 }
 
-func (s *extensionStore) list() ([]string, error) {
+type extensionEntry struct {
+	Key   string `json:"key"`
+	ID    string `json:"id,omitempty"`
+	Error string `json:"error,omitempty"`
+}
+
+func (s *extensionStore) list() ([]extensionEntry, error) {
 	if s.directory == "" {
 		return nil, errors.New("desktop extension library is unavailable")
 	}
 	entries, err := os.ReadDir(s.directory)
 	if errors.Is(err, os.ErrNotExist) {
-		return []string{}, nil
+		return []extensionEntry{}, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("list extensions: %w", err)
 	}
-	ids := make([]string, 0, len(entries))
+	catalog := make([]extensionEntry, 0, len(entries))
 	for _, entry := range entries {
 		name := entry.Name()
 		if !strings.HasSuffix(name, extensionArchiveSuffix) {
@@ -128,20 +133,21 @@ func (s *extensionStore) list() ([]string, error) {
 			continue
 		}
 		if err != nil {
-			return nil, fmt.Errorf("open extension: %w", err)
+			catalog = append(catalog, extensionEntry{Key: key, Error: "Cannot open extension archive"})
+			continue
 		}
 		id, readErr := readExtensionID(file, key)
 		closeErr := file.Close()
-		if readErr != nil {
-			return nil, readErr
-		}
 		if closeErr != nil {
 			return nil, closeErr
 		}
-		ids = append(ids, id)
+		if readErr != nil {
+			catalog = append(catalog, extensionEntry{Key: key, Error: readErr.Error()})
+			continue
+		}
+		catalog = append(catalog, extensionEntry{Key: key, ID: id})
 	}
-	slices.Sort(ids)
-	return ids, nil
+	return catalog, nil
 }
 
 func (s *extensionStore) read(id string) (string, error) {
@@ -228,11 +234,39 @@ func (s *extensionStore) remove(id string) error {
 	if err != nil {
 		return err
 	}
+	return s.removePath(path, key, false)
+}
+
+func (s *extensionStore) removeDamaged(key string) error {
+	if s.directory == "" || validateQuickKey(key) != nil {
+		return errors.New("invalid damaged extension key")
+	}
+	return s.removePath(filepath.Join(s.directory, key+extensionArchiveSuffix), key, true)
+}
+
+func (s *extensionStore) removePath(path, key string, damaged bool) error {
 	unlock, err := acquireQuickFileLock(s.directory, key)
 	if err != nil {
 		return err
 	}
 	defer unlock()
+	if damaged {
+		file, err := openExtension(path)
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		_, readErr := readExtensionID(file, key)
+		closeErr := file.Close()
+		if closeErr != nil {
+			return closeErr
+		}
+		if readErr == nil {
+			return errors.New("extension is no longer damaged")
+		}
+	}
 	if err := os.Remove(path); errors.Is(err, os.ErrNotExist) {
 		return nil
 	} else if err != nil {

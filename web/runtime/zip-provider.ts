@@ -2,9 +2,9 @@ import { isProjectFile } from "./provider-project.js";
 import { ZipReadBatch, type ZipEntry } from "./extension-zip.js";
 import { openIdbDatabase, runIdbTransaction } from "./idb.js";
 import { LocalFileProvider } from "./provider-local.js";
-import { assertFileWriteSize, digestBytes, fileReadLimit } from "./provider-http.js";
-import { equalBytes } from "./provider-internals.js";
-import { compareEntries, foldPath, normalizePath } from "./provider-paths.js";
+import { assertFileWriteSize, fileReadLimit, isGameSave } from "./provider-policy.js";
+import { digestBytes, equalBytes } from "./provider-digest.js";
+import { compareEntries, foldPath, hasOverlayAncestor, normalizePath } from "./provider-paths.js";
 import { archiveResourceDigests } from "./provider-revision.js";
 import { READ_WRITE_CAPABILITIES, type FileProvider, type ProviderEntry, type ScanBatch, type ScanBatchOptions } from "./provider-types.js";
 
@@ -33,6 +33,18 @@ export function zipDirectory(entries: readonly ZipEntry[]): Pick<FileProvider, "
   const tree = new Map<string, Directory>();
   for (const entry of entries) addEntry(tree, entry.path);
   return { list: async path => [...(tree.get(foldPath(path))?.values() ?? [])] };
+}
+
+export class ZipPathConflict extends Error {
+  constructor(readonly provider: ZipFileProvider, path: string) {
+    super(`ZIP file conflicts with directory: ${path}`);
+  }
+}
+
+interface RecoveryFile {
+  path: string;
+  source: string;
+  read: () => Promise<Uint8Array>;
 }
 
 export class ZipFileProvider implements FileProvider {
@@ -79,6 +91,65 @@ export class ZipFileProvider implements FileProvider {
     const items = await this.#transaction<Change[]>("readonly", store =>
       store.getAll(IDBKeyRange.bound([this.identity], [this.identity, []])), signal);
     return new Map(items?.map(item => [foldPath(item.path), item]));
+  }
+
+  async recoveryFiles(signal?: AbortSignal): Promise<RecoveryFile[]> {
+    const result: RecoveryFile[] = [];
+    const root = this.prefix ? this.prefix.length + 1 : 0;
+    for (const entry of this.#files.values()) {
+      const path = entry.path.slice(root);
+      if (isGameSave(path)) result.push({ path, source: "Original ZIP", read: () => entry.read(signal) });
+    }
+    for (const change of (await this.#changes(signal)).values()) {
+      if (change.data && isGameSave(change.path)) {
+        const blob = change.data;
+        result.push({ path: change.path, source: "Browser changes", read: async () => new Uint8Array(await blob.arrayBuffer()) });
+      }
+    }
+    if (this.#external) {
+      const pending = [""];
+      while (pending.length) {
+        const directory = pending.pop()!;
+        for (const entry of await this.#external.list(directory, signal)) {
+          if (entry.directory && (/^(?:sav|dat)$/i.test(entry.path) || /^sav\//i.test(entry.path))) pending.push(entry.path);
+          else if (!entry.directory && isGameSave(entry.path)) {
+            const provider = this.#external;
+            result.push({ path: entry.path, source: "Save folder", read: async () => {
+              const data = await provider.readFile(entry.path, signal);
+              if (!data) throw new Error(`Save disappeared: ${entry.path}`);
+              return data;
+            } });
+          }
+        }
+      }
+    }
+    return result;
+  }
+
+  async validateTree(signal?: AbortSignal): Promise<void> {
+    const changes = await this.#changes(signal);
+    const files = new Set(this.#files.keys());
+    for (const [key, change] of changes) {
+      if (change.data) files.add(key);
+      else files.delete(key);
+    }
+    const pending = [""];
+    while (this.#external && pending.length) {
+      signal?.throwIfAborted();
+      for (const entry of await this.#external.list(pending.pop()!, signal)) {
+        const key = foldPath(entry.path);
+        if (entry.directory) {
+          if (files.has(key)) throw new ZipPathConflict(this, entry.path);
+          pending.push(entry.path);
+        } else {
+          if (this.#tree.has(key)) throw new ZipPathConflict(this, entry.path);
+          files.add(key);
+        }
+      }
+    }
+    for (const [key, change] of changes) {
+      if (change.data && (this.#tree.has(key) || hasOverlayAncestor(key, files))) throw new ZipPathConflict(this, change.path);
+    }
   }
 
   createScanBatch({ onEntry, verifyOnly }: ScanBatchOptions = {}): ScanBatch {
@@ -138,16 +209,21 @@ export class ZipFileProvider implements FileProvider {
     for (const [name, change] of changes) {
       if (!name.startsWith(prefix)) continue;
       if (!change.data) {
-        entries.delete(name);
+        if (!entries.get(name)?.directory) entries.delete(name);
         continue;
       }
       const slash = change.path.indexOf("/", prefix.length);
       const child = slash < 0 ? change.path : change.path.slice(0, slash);
-      entries.set(foldPath(child), { path: child, directory: slash >= 0 });
+      const entry = { path: child, directory: slash >= 0 };
+      const previous = entries.get(foldPath(child));
+      if (previous && previous.directory !== entry.directory) throw new ZipPathConflict(this, child);
+      entries.set(foldPath(child), entry);
     }
     if (this.#external) for (const entry of await this.#external.list(parent, signal)) {
       const name = foldPath(entry.path);
       externalPaths?.add(name);
+      const previous = entries.get(name);
+      if (previous && previous.directory !== entry.directory) throw new ZipPathConflict(this, entry.path);
       entries.set(name, entry);
     }
     return [...entries.values()].sort(compareEntries);
@@ -196,12 +272,26 @@ export class ZipFileProvider implements FileProvider {
     try { return await action(); } finally { release(); }
   }
 
+  async #assertFileTarget(path: string, key: string, signal?: AbortSignal): Promise<void> {
+    if (this.#tree.has(key)) throw new ZipPathConflict(this, path);
+    for (let slash = key.indexOf("/"); slash >= 0; slash = key.indexOf("/", slash + 1)) {
+      const parent = key.slice(0, slash);
+      const change = await this.#transaction<Change>("readonly", store => store.get([this.identity, parent]), signal);
+      if (change ? change.data : this.#files.has(parent)) throw new ZipPathConflict(this, path);
+    }
+    // The exclusive upper bound is the character after "/" in IndexedDB string order.
+    const descendants = IDBKeyRange.bound([this.identity, key + "/"], [this.identity, key + "0"], false, true);
+    const branch = await this.#transaction<Change[]>("readonly", store => store.getAll(descendants), signal);
+    if (branch?.some(change => change.data)) throw new ZipPathConflict(this, path);
+  }
+
   async #mutate(path: string, data: Uint8Array | null, expected: Uint8Array | null | undefined, signal?: AbortSignal): Promise<boolean> {
     path = normalizePath(path);
     if (data) assertFileWriteSize(path, data);
     const key = foldPath(path);
     return this.#lock(async () => {
       signal?.throwIfAborted();
+      if (data) await this.#assertFileTarget(path, key, signal);
       const current = this.#external ? await this.#external.readFile(path, signal) : null;
       if (expected !== undefined) {
         const change = current ? undefined : await this.#transaction<Change>("readonly", store => store.get([this.identity, key]), signal);

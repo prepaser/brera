@@ -64,7 +64,7 @@ const corrupted = Buffer.from(valid, "base64");
 corrupted[30 + Buffer.byteLength("bundle/extension.json") + 2] ^= 0xff;
 const script = await build({
   stdin: {
-    contents: 'export { extensionLibrary, installExtensionZip, removeInstalledExtension } from "./web/runtime/extension-library.ts"; export { loadExtensionSelection } from "./web/runtime/extension.ts";',
+    contents: 'export { extensionLibrary, installExtensionZip, removeInstalledExtension, damagedExtensions, removeDamagedExtension } from "./web/runtime/extension-library.ts"; export { loadExtensionSelection } from "./web/runtime/extension.ts";',
     resolveDir: process.cwd(),
   },
   bundle: true,
@@ -101,23 +101,54 @@ try {
     await api.removeInstalledExtension("SAMPLE");
     const after = await api.extensionLibrary();
 
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("brera-extension-library");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("packages", "readwrite");
+      tx.objectStore("packages").put({ id: "broken", files: [{ path: "extension.json", data: new Blob(['{"apiVersion":9,"id":"broken"}']) }] }, "broken");
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    const mixed = await api.extensionLibrary();
+    const browserDamage = api.damagedExtensions(mixed);
+    const browserGood = (await mixed.list("")).map(entry => entry.path);
+    await api.removeDamagedExtension(browserDamage[0]);
+
     const archives = new Map();
     window.__BRERA_DESKTOP__ = true;
     window.__BRERA_DESKTOP_NONCE__ = "session";
-    window.breraDesktopListExtensions = async nonce => nonce === "session" ? [...archives.keys()] : [];
+    window.breraDesktopListExtensions = async nonce => nonce === "session" ? [...archives.keys()].map(id => ({key: id, id})) : [];
     window.breraDesktopInstallExtension = async (id, data, nonce) => {
       if (nonce === "session") archives.set(id, data);
     };
-    window.breraDesktopReadExtension = async (id, nonce) => nonce === "session" ? archives.get(id) : "";
+    const reads = [];
+    window.breraDesktopReadExtension = async (id, nonce) => {
+      reads.push(id);
+      return nonce === "session" ? archives.get(id) : "";
+    };
+    window.breraDesktopRemoveDamagedExtension = async () => {};
     window.breraDesktopRemoveExtension = async (id, nonce) => {
       if (nonce === "session") archives.delete(id);
     };
     await api.installExtensionZip(file(fixtures.valid));
+    archives.set("broken", fixtures.corrupted);
     const native = await api.extensionLibrary();
+    const damage = api.damagedExtensions(native);
+    reads.length = 0;
+    await api.extensionLibrary(["sample"]);
+    const selectedReads = reads.slice();
+    const refused = await api.extensionLibrary(["broken"]).then(() => false, error => /broken.*damaged/.test(error.message));
+    await api.removeDamagedExtension(damage[0]);
     await api.removeInstalledExtension("SAMPLE");
     return {
       desktopSource: new TextDecoder().decode(await native.readFile(path)),
       desktopCount: archives.size,
+      damaged: damage.map(item => item.id), selectedReads, refused,
+      browserDamage: browserDamage.map(item => item.id), browserGood,
       clean: await clean.list(""),
       installed: installed.id,
       selected: selected.extensions.map((extension) => extension.manifest.id),
@@ -129,7 +160,7 @@ try {
     };
   }, { valid, duplicates, traversal, conflict, outside, disabledInvalid, disabled, corrupted: corrupted.toString("base64") });
   assert.deepEqual(result, {
-    desktopSource: "@MAIN\nRETURN\n", desktopCount: 0,
+    desktopSource: "@MAIN\nRETURN\n", desktopCount: 0, damaged: ["broken"], selectedReads: ["sample"], refused: true, browserDamage: ["broken"], browserGood: ["off"],
     clean: [], installed: "sample", selected: ["sample"], source: "@MAIN\nRETURN\n",
     invalid: [true, true, true, true, true, true, true], old: "@MAIN\nRETURN\n",
     after: ["off"], removed: null,

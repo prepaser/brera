@@ -13,7 +13,7 @@ import {
   parseProjectPack,
 } from "./provider-project.js";
 import { mapProviderTasks, sourceReceiptEntries } from "./provider-revision.js";
-import { digestBytes as digestProviderBytes, digestRevision as digestProviderRevision } from "./provider-http.js";
+import { digestBytes as digestProviderBytes, digestRevision as digestProviderRevision } from "./provider-digest.js";
 import { LocalFileProvider } from "./provider-local.js";
 import { WebDavFileProvider } from "./provider-webdav.js";
 import type {

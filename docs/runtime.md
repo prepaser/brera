@@ -330,7 +330,7 @@ An external edit that preserves both size and modification time can leave cached
 
 Compiled programs are cached in IndexedDB. The cache key combines the optimized Wasm hash with a SHA-256 digest of the complete program bundle and project data files. Wasm decodes and verifies cached bytecode before execution. Corrupt or incompatible entries trigger recompilation.
 
-Brera schedules cache creation after one second at an untimed input prompt or after the VM halts. The worker serializes metadata and blocks of up to 4,096 instructions in separate requests. Input can run between blocks. The browser commits the completed artifact in one transaction. Async workers read their generation’s immutable Blob on demand, even if the cache entry has since been evicted. This internal format is independent of game saves and quick continuations.
+Brera schedules cache creation after one second at an untimed input prompt or after the VM halts. A successful hot reload schedules the new program after the transaction finalizes. A rejected candidate is not cached. The worker serializes metadata and blocks of up to 4,096 instructions in separate requests. Input can run between blocks. The browser commits the completed artifact in one transaction. Async workers read their generation’s immutable Blob on demand, even if the cache entry has since been evicted. This internal format is independent of game saves and quick continuations.
 
 Artifact verification requires callable entry and dispatch functions while preserving isolation of skipped functions. Loads that reuse compiled bytecode refresh project data warnings from the current files and retain compiler diagnostics.
 

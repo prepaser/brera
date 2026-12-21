@@ -26,7 +26,7 @@ import {
 import { LocalFileProvider } from "./provider-local.js";
 import { ScopedFileProvider } from "./provider-scoped.js";
 import { selectOverlayIdentityEntry } from "./provider-path-resolution.js";
-import { digestBytes } from "./provider-http.js";
+import { digestBytes } from "./provider-digest.js";
 import { abortableHostWait, schedulerYield } from "./runtime-helpers.js";
 import { mapProviderTasks } from "./provider-revision.js";
 import {

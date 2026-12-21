@@ -1,23 +1,17 @@
-import { digestBytes, fileReadLimit, isQuickSavePath } from "./provider-http.js";
+import { digestBytes } from "./provider-digest.js";
+import { fileReadLimit, isGameSave, ROOT_SAVE, DATA_SAVE } from "./provider-policy.js";
 import { openZip, writeZipStream } from "./extension-zip.js";
 import type { DirectoryIndex, ProjectFileStore } from "./project-file.js";
-import { foldPath, normalizePath } from "./provider-paths.js";
+import { foldPath, hasOverlayAncestor, normalizePath } from "./provider-paths.js";
 
-const ROOT_SAVE = /^(?:save[0-9]+\.sav|global\.sav|txt[0-9]+\.txt)$/i;
-const DATA_SAVE = /^(?:chara|var)_[^/]+\.dat$/i;
 const MAX_RETAINED_PREVIOUS = 16 * 1024 * 1024;
 const MAX_FILES = 20_000;
 const MAX_BYTES = 512 * 1024 * 1024;
 
-function isSave(path: string): boolean {
-  return ROOT_SAVE.test(path) || (/^dat\//i.test(path) && DATA_SAVE.test(path.slice(4))) ||
-    (/^sav\//i.test(path) && !isQuickSavePath(path));
-}
-
 function savePath(path: string): string {
   if (path.startsWith("/") || path.includes("\\") || /^[a-z]:/i.test(path)) throw new Error(`Invalid save path: ${path}`);
   const normalized = normalizePath(path);
-  if (!isSave(normalized)) throw new Error(`Invalid save path: ${path}`);
+  if (!isGameSave(normalized)) throw new Error(`Invalid save path: ${path}`);
   return normalized;
 }
 
@@ -26,7 +20,7 @@ export async function listSaves(store: ProjectFileStore, signal?: AbortSignal): 
   for (const directory of ["", "dat", "sav"]) {
     const listing = await store.listFiles(directory, directory === "sav", undefined, signal);
     for (const path of listing.paths) {
-      if (isSave(path)) paths.push(path);
+      if (isGameSave(path)) paths.push(path);
       if (paths.length > MAX_FILES) throw new Error("Too many save files");
     }
   }
@@ -72,11 +66,15 @@ export async function importSaves(
     return { path, entry };
   });
   const files: { path: string; data: Blob; previous: Uint8Array | string | null }[] = [];
+  for (const { path } of destinations) {
+    if (hasOverlayAncestor(foldPath(path), seen)) throw new Error(`Save file is also a directory: ${path}`);
+  }
   const conflicts: string[] = [];
   const directories: DirectoryIndex = new Map();
   let remaining = MAX_RETAINED_PREVIOUS;
   for (const { path, entry } of destinations) {
     signal?.throwIfAborted();
+    await store.assertFileTarget(path, signal, directories);
     const data = new Blob([await entry.read(signal) as Uint8Array<ArrayBuffer>]);
     const previous = await store.readFileForWrite(path, signal);
     if (previous !== null || await store.fileExists(path, signal, directories)) conflicts.push(path);

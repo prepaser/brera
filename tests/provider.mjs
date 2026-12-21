@@ -168,7 +168,7 @@ export { loadWebDavCleanups, removeWebDavCleanup, saveWebDavCleanup } from "./we
 export { loadOverlayStates, loadOverlayStatePaths, loadOverlayStateBranch, OverlayStateReader, overlayStateScope, overlayStateKey, saveOverlayState } from "./web/runtime/provider-internals.ts";
 export { volatileOverlayStates } from "./web/runtime/provider-overlay-state.ts";
 export { markWriteUncertain } from "./web/runtime/provider-types.ts";
-export { digestBytes, digestBoundedResponse, readBoundedResponse } from "./web/runtime/provider-http.ts";
+export { digestBytes } from "./web/runtime/provider-digest.ts"; export { digestBoundedResponse, readBoundedResponse } from "./web/runtime/provider-http.ts";
 export { scanProviderBundleSnapshot } from "./web/runtime/project-scan.ts";`,
     resolveDir: process.cwd(),
     sourcefile: "provider-test-entry.ts",

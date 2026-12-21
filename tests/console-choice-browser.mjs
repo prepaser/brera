@@ -66,6 +66,15 @@ try {
   await wrapped.nth(1).click();
   assert.deepEqual(await page.evaluate(() => wrapped.inputs), ["7"]);
   await page.evaluate(() => {
+    const { model, renderer } = wrapped;
+    renderer.render(model.lines, model.activeChoiceGeneration, false, "integer");
+    model.apply([{ op: "text", text: "more" }, { op: "newline" }]);
+    renderer.render(model.lines, model.activeChoiceGeneration, true, "integer");
+  });
+  assert.equal(await wrapped.nth(0).isEnabled(), true);
+  assert.equal(await wrapped.nth(0).getAttribute("aria-label"), "abcdefghijklmnop");
+  await page.evaluate(() => {
+    wrapped.model.apply([{ op: "clear", lines: 1 }]);
     wrapped.renderer.setLimit(3);
     wrapped.renderer.render(wrapped.model.lines, wrapped.model.activeChoiceGeneration, true, "integer");
   });
@@ -391,7 +400,8 @@ try {
   await app.locator("#open-settings").click();
   await app.locator("#setting-quick-save-mode").selectOption("browser");
   await app.locator("#open-settings").click();
-  await submit("0");
+  await app.locator('button.console-choice[data-input="0"]').click();
+  await app.locator('button.console-choice[data-input="1"]:enabled').waitFor();
   for (const invalid of ["9999", "-1", "5555", "2"]) {
     await submit(invalid);
     if (invalid === "2") {

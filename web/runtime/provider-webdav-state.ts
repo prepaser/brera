@@ -2,7 +2,7 @@ import { withLocalIdbLock } from "./provider-locks.js";
 import { openIdbDatabase, runIdbTransaction } from "./idb.js";
 import { abortableHostWait } from "./runtime-helpers.js";
 import type { LocalIdentityLockManager, WebDavCleanupRecord } from "./provider-types.js";
-import { MAX_SAVE_FILE_BYTES } from "./provider-http.js";
+import { MAX_SAVE_FILE_BYTES } from "./provider-policy.js";
 
 const WEBDAV_CLEANUP_DATABASE = "brera-webdav-cleanups";
 const WEBDAV_CLEANUP_STORE = "entries";

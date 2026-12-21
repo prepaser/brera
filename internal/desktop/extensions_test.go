@@ -6,10 +6,20 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 )
+
+func extensionIDs(entries []extensionEntry) []string {
+	ids := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		ids = append(ids, entry.ID)
+	}
+	slices.Sort(ids)
+	return ids
+}
 
 func TestDesktopExtensionStore(t *testing.T) {
 	store := &extensionStore{directory: filepath.Join(t.TempDir(), "extensions")}
@@ -29,7 +39,7 @@ func TestDesktopExtensionStore(t *testing.T) {
 		}
 	}
 	ids, err = store.list()
-	if err != nil || strings.Join(ids, ",") != "first,é,한국어" {
+	if err != nil || strings.Join(extensionIDs(ids), ",") != "first,é,한국어" {
 		t.Fatalf("installed list = %#v, %v", ids, err)
 	}
 	if err := store.install("first", base64.StdEncoding.EncodeToString([]byte("replacement"))); err == nil {
@@ -59,7 +69,7 @@ func TestDesktopExtensionStore(t *testing.T) {
 		t.Fatalf("removed archive remains readable: %v", err)
 	}
 	ids, err = store.list()
-	if err != nil || strings.Join(ids, ",") != "é,한국어" {
+	if err != nil || strings.Join(extensionIDs(ids), ",") != "é,한국어" {
 		t.Fatalf("list after removal = %#v, %v", ids, err)
 	}
 }
@@ -84,9 +94,9 @@ func TestDesktopExtensionStoreConcurrentInstall(t *testing.T) {
 	}
 }
 
-func TestDesktopExtensionStoreRejectsDamagedHeader(t *testing.T) {
+func TestDesktopExtensionStoreIsolatesDamagedHeader(t *testing.T) {
 	store := &extensionStore{directory: t.TempDir()}
-	path, _, err := store.path("corrupted")
+	path, key, err := store.path("corrupted")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,8 +106,24 @@ func TestDesktopExtensionStoreRejectsDamagedHeader(t *testing.T) {
 	if _, err := store.read("corrupted"); err == nil {
 		t.Fatal("accepted damaged header")
 	}
-	if _, err := store.list(); err == nil {
-		t.Fatal("silently hid damaged header")
+	if err := store.install("valid", base64.StdEncoding.EncodeToString([]byte("zip"))); err != nil {
+		t.Fatal(err)
+	}
+	catalog, err := store.list()
+	if err != nil || len(catalog) != 2 || !slices.ContainsFunc(catalog, func(item extensionEntry) bool {
+		return item.Key == key && item.Error != ""
+	}) {
+		t.Fatalf("mixed catalog = %#v, %v", catalog, err)
+	}
+	if err := store.removeDamaged(key); err != nil {
+		t.Fatal(err)
+	}
+	remaining, err := store.list()
+	if err != nil || len(remaining) != 1 || remaining[0].ID != "valid" {
+		t.Fatalf("remaining catalog = %#v, %v", remaining, err)
+	}
+	if err := store.removeDamaged(remaining[0].Key); err == nil {
+		t.Fatal("removed healthy extension as damaged")
 	}
 }
 
@@ -121,7 +147,7 @@ func TestDesktopExtensionBridgeAuthorization(t *testing.T) {
 		t.Fatal("unauthorized removal")
 	}
 	ids, err := b.listExtensions(b.nonce)
-	if err != nil || strings.Join(ids, ",") != "example" {
+	if err != nil || strings.Join(extensionIDs(ids), ",") != "example" {
 		t.Fatalf("bridge extension list = %#v, %v", ids, err)
 	}
 	data, err := b.readExtension("example", b.nonce)

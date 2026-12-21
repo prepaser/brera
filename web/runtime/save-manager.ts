@@ -6,6 +6,7 @@ import type { QuickUi } from "./quick-ui.js";
 import { exportSave, exportSaves, importSaves, listSaves } from "./save-transfer.js";
 import { coordinateSessionOperation } from "./session-operations.js";
 import { abortableHostWait } from "./runtime-helpers.js";
+import { ZipPathConflict } from "./zip-provider.js";
 
 export function downloadFile(data: Blob | Uint8Array, name: string): void {
   const blob = data instanceof Blob ? data : new Blob([Uint8Array.from(data).buffer], { type: "application/octet-stream" });
@@ -34,6 +35,7 @@ export function openSaveManager(game: ActiveGame<unknown, unknown>, memory: bool
   const events = new AbortController();
   const { signal } = events;
   let busy = false;
+  let recovering = false;
 
   function assertCurrent() {
     signal.throwIfAborted();
@@ -56,8 +58,8 @@ export function openSaveManager(game: ActiveGame<unknown, unknown>, memory: bool
       if (!signal.aborted) {
         for (const button of buttons) button.disabled = false;
         close.disabled = false;
-        exportAll.disabled = !files.childElementCount;
-        add.disabled = !canWrite;
+        exportAll.disabled = recovering || !files.childElementCount;
+        add.disabled = recovering || !canWrite;
       }
       busy = false;
     }
@@ -78,23 +80,36 @@ export function openSaveManager(game: ActiveGame<unknown, unknown>, memory: bool
     }, writing);
   }
 
+  function fileButton(path: string, read: () => Promise<Uint8Array>, source?: string) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = source ? `${path} (${source})` : path;
+    button.addEventListener("click", () => void transfer(async () => {
+      const data = await read();
+      assertCurrent();
+      downloadFile(data, path.split("/").at(-1)!);
+      status.textContent = source ? `Exported ${path} from ${source}.` : `Exported ${path}`;
+    }));
+    files.append(button);
+  }
+
   async function refresh() {
-    const paths = await listSaves(store, signal);
-    assertCurrent();
-    files.replaceChildren();
-    for (const path of paths) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = path;
-      button.addEventListener("click", () => void transfer(async () => {
-        const data = await exportSave(store, path, signal);
-        assertCurrent();
-        downloadFile(data, path.split("/").at(-1)!);
-        status.textContent = `Exported ${path}`;
-      }));
-      files.append(button);
+    recovering = false;
+    try {
+      const paths = await listSaves(store, signal);
+      assertCurrent();
+      files.replaceChildren();
+      for (const path of paths) fileButton(path, () => exportSave(store, path, signal));
+      if (!paths.length) files.textContent = "No game saves found.";
+    } catch (error) {
+      if (!(error instanceof ZipPathConflict)) throw error;
+      const recovery = await error.provider.recoveryFiles(signal);
+      assertCurrent();
+      recovering = true;
+      files.replaceChildren();
+      for (const item of recovery) fileButton(item.path, item.read, item.source);
+      throw new Error(`Save paths conflict. Export the listed files individually. ${error.message}`);
     }
-    if (!paths.length) files.textContent = "No game saves found.";
   }
 
   function loadQuick(file: File) {

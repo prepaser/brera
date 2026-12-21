@@ -20,15 +20,13 @@ import {
   HttpFileProvider,
   httpReceiptRevision,
   abortSignalInit,
-  assertFileWriteSize,
   cancelResponseBody,
-  digestBytes,
-  fileReadLimit,
   MAX_DIRECTORY_RESPONSE_BYTES,
   readBoundedResponse,
   readBoundedTextResponse,
 } from "./provider-http.js";
-import { equalBytes } from "./provider-internals.js";
+import { assertFileWriteSize, fileReadLimit } from "./provider-policy.js";
+import { digestBytes, equalBytes } from "./provider-digest.js";
 import { abortableHostWait } from "./runtime-helpers.js";
 import {
   loadWebDavCleanups,

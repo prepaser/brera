@@ -258,7 +258,7 @@ fn finish_streamed_compile(runtime: &mut super::Runtime) -> Response {
         state.session,
         state.diagnostics,
         state.cache_identity.as_deref(),
-        state.reload,
+        false,
     ) {
         Ok(value) => value,
         Err(LoadProgramError::Compile(failure)) => return compile_failed(failure),

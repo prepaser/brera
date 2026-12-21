@@ -120,6 +120,7 @@ func run(ctx context.Context, cfg Config, newWebView func(bool) (webView, error)
 		{name: "breraDesktopReadExtension", value: desktopBridge.readExtension, label: "extension library reader"},
 		{name: "breraDesktopInstallExtension", value: desktopBridge.installExtension, label: "extension library installer"},
 		{name: "breraDesktopRemoveExtension", value: desktopBridge.removeExtension, label: "extension library remover"},
+		{name: "breraDesktopRemoveDamagedExtension", value: desktopBridge.removeDamagedExtension, label: "damaged extension remover"},
 		{name: "breraDesktopTryLockQuickSave", value: desktopBridge.tryLockQuickSave, label: "quick-save transaction lock"},
 		{name: "breraDesktopUnlockQuickSave", value: desktopBridge.unlockQuickSave, label: "quick-save transaction unlock"},
 		{name: "breraDesktopCheckQuickSaveLock", value: desktopBridge.checkQuickSaveLock, label: "quick-save transaction ownership"},

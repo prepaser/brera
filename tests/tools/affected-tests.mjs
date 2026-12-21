@@ -226,8 +226,14 @@ for (const test of ["audio-browser", "quick-compatibility-browser"]) {
 assert.equal(commands([...browserHelper, "tests/audio-browser.mjs"]).filter(command => command === "node tests/audio-browser.mjs").length, 1);
 assert.ok(commands(["web/runtime/desktop-page.ts"]).includes("node tests/desktop-bridge-browser.mjs"));
 const consoleCommands = commands(["web/runtime/console-model-core.ts"]);
-for (const test of ["replay-import-browser", "choice-whitespace", "console-display-line-browser", "console-layout-browser", "console-renderer-browser"]) {
+for (const test of ["replay-import-browser", "choice-whitespace", "console-display-line-browser", "console-layout-browser", "console-renderer-browser", "console-choice-browser"]) {
   assert.equal(consoleCommands.filter(command => command === `node tests/${test}.mjs`).length, 1, test);
+}
+for (const source of ["sha256", "provider-paths", "provider-policy", "provider-digest", "runtime-helpers"]) {
+  assert.ok(commands([`web/runtime/${source}.ts`]).includes("node tests/zip-project-browser.mjs"), source);
+}
+for (const source of ["sha256", "runtime-helpers"]) {
+  assert.ok(commands([`web/runtime/${source}.ts`]).includes("node tests/replay-fingerprint-worker.mjs"), source);
 }
 for (const file of [
   ...["builtins", "compatibility", "project-data", "runtime-config", "syntax", "variables"].map(name => `spec/${name}.json`),

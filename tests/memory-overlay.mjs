@@ -10,7 +10,7 @@ try {
 const outfile = join(directory, "memory-overlay-test.mjs");
 await build({
   stdin: {
-    contents: `export * from "./web/runtime/project.ts"; export { prepareMemoryWriteOverlayReplacement } from "./web/runtime/project-memory-overlay.ts"; export { snapshotReplayMemoryOverlay, restoreReplayMemoryOverlay } from "./web/runtime/replay.ts";`,
+    contents: `export * from "./web/runtime/project.ts"; export { ProjectMemoryOverlays, prepareMemoryWriteOverlayReplacement } from "./web/runtime/project-memory-overlay.ts"; export { snapshotReplayMemoryOverlay, restoreReplayMemoryOverlay } from "./web/runtime/replay.ts";`,
     resolveDir: process.cwd(),
     sourcefile: "memory-overlay-test-entry.ts",
   },
@@ -22,6 +22,7 @@ await build({
 
 const {
   ProjectFileStore,
+  ProjectMemoryOverlays,
   createMemoryOverlayBudget,
   createMemoryWriteOverlay,
   memoryOverlayUsage,
@@ -332,6 +333,32 @@ restoreReplayMemoryOverlay(first, firstSnapshot);
 assert.equal(sharedBudget.usedBytes, 4);
 assert.equal(sharedBudget.usedEntries, 2);
 assert.deepEqual(await firstStore.readFile("first.dat"), Uint8Array.of(1, 2));
+
+const projects = new ProjectMemoryOverlays(sharedBudget);
+const original = projects.prepare("game", false);
+original.commit();
+const shared = projects.prepare("game", false);
+shared.abort();
+assert.equal(shared.overlay, original.overlay);
+const candidate = projects.prepare("game", true);
+replaceMemoryWriteOverlay(second, new Map(), new Set());
+await new ProjectFileStore(provider, () => true, candidate.overlay).writeFile("tmp.dat", Uint8Array.of(3));
+candidate.abort();
+candidate.abort();
+assert.equal(sharedBudget.usedBytes, 2);
+assert.equal(projects.prepare("game", false).overlay, original.overlay);
+for (let i = 0; i < 4; i++) {
+  const restart = projects.prepare("game", true);
+  await new ProjectFileStore(provider, () => true, restart.overlay).writeFile("tmp.dat", Uint8Array.of(3));
+  restart.commit();
+  restart.abort();
+  assert.equal(sharedBudget.usedBytes, 3);
+  assert.equal(sharedBudget.usedEntries, 2);
+}
+projects.release("game");
+projects.release("game");
+assert.equal(sharedBudget.usedBytes, 2);
+assert.equal(sharedBudget.usedEntries, 1);
 
 function sigmaProvider(entries = []) {
   const files = new Map(entries.map(([path, value]) => [path, Uint8Array.of(value)]));

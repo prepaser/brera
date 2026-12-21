@@ -1,3 +1,5 @@
+import { assertFileWriteSize, fileReadLimit } from "./provider-policy.js";
+import { digestBytes, digestRevision, equalBytes } from "./provider-digest.js";
 import { abortableHostWait } from "./runtime-helpers.js";
 import { Sha256, digestHex } from "./sha256.js";
 import {
@@ -29,12 +31,6 @@ import {
 import {
   persistentProviderIdentity,
 } from "./provider-locks.js";
-import {
-  assertFileWriteSize,
-  digestBytes,
-  digestRevision,
-  fileReadLimit,
-} from "./provider-http.js";
 import { openIdbDatabase, runIdbTransaction } from "./idb.js";
 import { mapProviderTasks, sourceReceiptEntries } from "./provider-revision.js";
 import { isProjectFile } from "./provider-project.js";
@@ -947,12 +943,6 @@ export function hasSkippedInventorySegment(path: string): boolean {
   return isProjectExtensionPath(path) || path.split("/").some((part) =>
     [".git", ".svn", "node_modules", "sav", ".brera-generator"].includes(part.toLowerCase()),
   );
-}
-
-export function equalBytes(left: Uint8Array, right: Uint8Array): boolean {
-  if (left.length !== right.length) return false;
-  for (let index = 0; index < left.length; index++) if (left[index] !== right[index]) return false;
-  return true;
 }
 
 export async function readBoundedFile(

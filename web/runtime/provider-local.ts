@@ -1,3 +1,4 @@
+import { equalBytes } from "./provider-digest.js";
 import {
   READ_WRITE_CAPABILITIES,
   type FileProvider,
@@ -16,7 +17,7 @@ import {
 import {
   fileReadLimit,
   assertFileWriteSize,
-} from "./provider-http.js";
+} from "./provider-policy.js";
 import { isProjectFile } from "./provider-project.js";
 import { MAX_PROJECT_DIRECTORIES, MAX_PROJECT_FILES } from "./project-scan-policy.js";
 import {
@@ -26,7 +27,6 @@ import {
   withLocalPhysicalWriteLock,
 } from "./provider-locks.js";
 import {
-  equalBytes,
   localFileSnapshot,
   readBoundedFile,
   sameLocalEntry,

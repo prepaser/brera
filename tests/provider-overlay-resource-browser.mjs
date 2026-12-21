@@ -4,7 +4,7 @@ import { launchChromium } from "./lib/browser.mjs";
 
 const { outputFiles: [{ text: bundle }] } = await build({
   stdin: {
-    contents: 'export { HttpFileProvider, OverlayFileProvider, providerResourceRevision } from "./web/runtime/provider.ts"; export { overlayStateScope, overlayStateKey, openOverlayStateDatabase, MAX_RESOURCE_BYTES } from "./web/runtime/provider-internals.ts"; export { volatileOverlayStates } from "./web/runtime/provider-overlay-state.ts"; export { ProjectFileStore, createMemoryWriteOverlay } from "./web/runtime/project-file.ts"; export { digestBytes } from "./web/runtime/provider-http.ts";',
+    contents: 'export { HttpFileProvider, OverlayFileProvider, providerResourceRevision } from "./web/runtime/provider.ts"; export { overlayStateScope, overlayStateKey, openOverlayStateDatabase, MAX_RESOURCE_BYTES } from "./web/runtime/provider-internals.ts"; export { volatileOverlayStates } from "./web/runtime/provider-overlay-state.ts"; export { ProjectFileStore, createMemoryWriteOverlay } from "./web/runtime/project-file.ts"; export { digestBytes } from "./web/runtime/provider-digest.ts";',
     resolveDir: process.cwd(),
   },
   bundle: true,

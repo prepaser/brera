@@ -154,7 +154,7 @@ func newBridge(
 	return b, nil
 }
 
-func (b *bridge) listExtensions(nonce string) ([]string, error) {
+func (b *bridge) listExtensions(nonce string) ([]extensionEntry, error) {
 	if err := b.authorize(nonce); err != nil {
 		return nil, err
 	}
@@ -163,6 +163,17 @@ func (b *bridge) listExtensions(nonce string) ([]string, error) {
 	}
 	defer b.operationWG.Done()
 	return b.extensions.list()
+}
+
+func (b *bridge) removeDamagedExtension(key, nonce string) error {
+	if err := b.authorize(nonce); err != nil {
+		return err
+	}
+	if !b.startOperation() {
+		return errors.New("desktop bridge is unavailable")
+	}
+	defer b.operationWG.Done()
+	return b.extensions.removeDamaged(key)
 }
 
 func (b *bridge) readExtension(id, nonce string) (string, error) {

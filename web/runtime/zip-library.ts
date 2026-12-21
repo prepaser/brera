@@ -23,6 +23,7 @@ export interface InspectedGameZip {
   readonly archive: Blob;
   readonly digest: string;
   readonly games: readonly string[];
+  readonly entries: readonly ZipEntry[];
 }
 
 async function database(signal?: AbortSignal): Promise<IDBDatabase> {
@@ -83,7 +84,7 @@ export async function inspectGameZip(file: File, signal: AbortSignal, progress: 
   }
   const games = candidates.filter(prefix => roots.has(prefix));
   if (!games.length) throw new Error("No game found in ZIP");
-  return { name: file.name, archive, digest, games };
+  return { name: file.name, archive, digest, games, entries };
 }
 
 export async function listGameZips(): Promise<GameZip[]> {
@@ -96,6 +97,12 @@ export async function listGameZips(): Promise<GameZip[]> {
 
 export async function installGameZip(inspected: InspectedGameZip, prefix: string, options: { updateId?: string; external?: FileSystemDirectoryHandle; signal?: AbortSignal } = {}): Promise<GameZip> {
   if (!inspected.games.includes(prefix)) throw new Error("Invalid ZIP game selection");
+  if (options.updateId) {
+    const existing = (await listGameZips()).find(game => game.id === options.updateId);
+    if (!existing) throw new Error("ZIP game is no longer installed.");
+    const provider = new ZipFileProvider(existing.id, inspected.entries, prefix, inspected.digest, existing.external);
+    await provider.validateTree(options.signal);
+  }
   const db = await database(options.signal);
   try {
     let result: GameZip | undefined;

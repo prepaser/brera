@@ -3,7 +3,8 @@ import { openIdbDatabase, runIdbTransaction } from "./idb.js";
 import { parseExtensionManifest, type ExtensionManifest } from "./extension-manifest.js";
 import { MAX_ARCHIVE_BYTES, readExtensionZip, type ZipFile } from "./extension-zip.js";
 import { normalizePath } from "./provider-paths.js";
-import { fileReadLimit } from "./provider-http.js";
+import { digestBytes } from "./provider-digest.js";
+import { fileReadLimit } from "./provider-policy.js";
 import { READ_ONLY_CAPABILITIES, type FileProvider, type ProviderEntry } from "./provider-types.js";
 
 const DATABASE = "brera-extension-library";
@@ -12,6 +13,21 @@ const STORE = "packages";
 interface InstalledPackage {
   readonly id: string;
   readonly files: readonly ZipFile[];
+}
+
+export interface DamagedExtension { readonly key: string; readonly id?: string; readonly error: string }
+const damagedLibraries = new WeakMap<FileProvider, readonly DamagedExtension[]>();
+
+export function damagedExtensions(provider: FileProvider): readonly DamagedExtension[] {
+  return damagedLibraries.get(provider) ?? [];
+}
+
+export async function damagedExtensionFor(provider: FileProvider, id: string): Promise<DamagedExtension | undefined> {
+  const entries = damagedExtensions(provider);
+  const direct = entries.find(item => item.id?.toLowerCase() === id.toLowerCase());
+  if (direct || !entries.some(item => !item.id)) return direct;
+  const key = await digestBytes(new TextEncoder().encode(id.toLowerCase()));
+  return entries.find(item => !item.id && item.key === key);
 }
 
 async function database(): Promise<IDBDatabase> {
@@ -33,13 +49,17 @@ function packageFiles(files: readonly ZipFile[]): ZipFile[] {
 
 async function readPackage(file: Blob) {
   const files = packageFiles(await readExtensionZip(file));
+  return { files, manifest: await packageManifest(files) };
+}
+
+async function packageManifest(files: readonly ZipFile[]) {
   const entry = files.find(({ path }) => path === "extension.json");
   if (!entry) throw new Error("ZIP must contain a lowercase extension.json");
   if (entry.data.size > fileReadLimit("extension.json")) throw new Error("extension.json exceeds byte limit");
   const text = new TextDecoder("utf-8", { fatal: true }).decode(await entry.data.arrayBuffer());
   const manifest = parseExtensionManifest(text, { includeDisabledDetails: true });
   if (!manifest.enabled) parseExtensionManifest(text, { enabled: true });
-  return { files, manifest };
+  return manifest;
 }
 
 function nativeLibrary() {
@@ -49,8 +69,9 @@ function nativeLibrary() {
   const read = globalThis.breraDesktopReadExtension;
   const install = globalThis.breraDesktopInstallExtension;
   const remove = globalThis.breraDesktopRemoveExtension;
-  if (!nonce || !list || !read || !install || !remove) throw new Error("Desktop extension library is unavailable");
-  return { nonce, list, read, install, remove };
+  const removeDamaged = globalThis.breraDesktopRemoveDamagedExtension;
+  if (!nonce || !list || !read || !install || !remove || !removeDamaged) throw new Error("Desktop extension library is unavailable");
+  return { nonce, list, read, install, remove, removeDamaged };
 }
 
 export async function installExtensionZip(file: File): Promise<ExtensionManifest> {
@@ -87,30 +108,65 @@ export async function removeInstalledExtension(id: string): Promise<void> {
   }
 }
 
-async function readInstalledPackages(): Promise<InstalledPackage[]> {
+export async function removeDamagedExtension(entry: DamagedExtension): Promise<void> {
   const native = nativeLibrary();
+  if (native && !entry.id) return native.removeDamaged(entry.key, native.nonce);
+  return removeInstalledExtension(entry.id ?? entry.key);
+}
+
+async function readInstalledPackages(selected?: readonly string[]): Promise<{ packages: InstalledPackage[]; damaged: DamagedExtension[] }> {
+  const native = nativeLibrary();
+  const filter = selected && new Set(selected.map(id => id.toLowerCase()));
+  const packages: InstalledPackage[] = [];
+  const damaged: DamagedExtension[] = [];
   if (native) {
-    const packages: InstalledPackage[] = [];
-    for (const id of await native.list(native.nonce)) {
-      const data = await decodeNativePayload(await native.read(id, native.nonce), MAX_ARCHIVE_BYTES, "extension ZIP");
-      const { files, manifest } = await readPackage(new Blob([data]));
-      if (manifest.id.toLowerCase() !== id) throw new Error(`Installed package ${id} has an inconsistent ID`);
-      packages.push({ id: manifest.id, files });
+    for (const item of await native.list(native.nonce)) {
+      const id = item.id;
+      if (!id) {
+        if (!filter) damaged.push({ key: item.key, error: item.error ?? "Invalid extension archive header" });
+        continue;
+      }
+      if (filter && !filter.has(id.toLowerCase())) continue;
+      try {
+        const data = await decodeNativePayload(await native.read(id, native.nonce), MAX_ARCHIVE_BYTES, "extension ZIP");
+        const { files, manifest } = await readPackage(new Blob([data]));
+        if (manifest.id.toLowerCase() !== id) throw new Error(`Installed package ${id} has an inconsistent ID`);
+        packages.push({ id: manifest.id, files });
+      } catch (error) {
+        damaged.push({ key: item.key, id, error: error instanceof Error ? error.message : String(error) });
+      }
     }
-    return packages;
+    return { packages, damaged };
   }
   const db = await database();
-  let packages: InstalledPackage[];
   try {
-    packages = await runIdbTransaction<InstalledPackage[]>(db, STORE, "readonly", (store) => store.getAll()) ?? [];
+    const keys = await runIdbTransaction<IDBValidKey[]>(db, STORE, "readonly", store => store.getAllKeys()) ?? [];
+    for (const key of keys) {
+      if (typeof key !== "string") throw new Error("Invalid extension library key");
+      if (filter && !filter.has(key.toLowerCase())) continue;
+      try {
+        const pkg = await runIdbTransaction<InstalledPackage>(db, STORE, "readonly", store => store.get(key));
+        if (!pkg) throw new Error("Installed package is missing");
+        const manifest = await packageManifest(pkg.files);
+        if (manifest.id.toLowerCase() !== key || pkg.id !== manifest.id) throw new Error("Installed package has an inconsistent ID");
+        packages.push(pkg);
+      } catch (error) {
+        damaged.push({ key, id: key, error: error instanceof Error ? error.message : String(error) });
+      }
+    }
   } finally {
     db.close();
   }
-  return packages;
+  return { packages, damaged };
 }
 
-export async function extensionLibrary(): Promise<FileProvider> {
-  const packages = await readInstalledPackages();
+export async function extensionLibrary(selected?: readonly string[]): Promise<FileProvider> {
+  const { packages, damaged } = await readInstalledPackages(selected);
+  if (selected) {
+    const present = new Set(packages.map(pkg => pkg.id.toLowerCase()));
+    const missing = selected.find(id => !present.has(id.toLowerCase()));
+    if (missing) throw new Error(`Installed extension ${missing} is missing or damaged. Review the installed selection.`);
+  }
   const files = new Map<string, Blob>();
   const listings = new Map<string, Map<string, ProviderEntry>>();
   const add = (path: string, directory: boolean): void => {
@@ -134,7 +190,7 @@ export async function extensionLibrary(): Promise<FileProvider> {
     }
   }
   const readOnly = async (): Promise<never> => { throw new Error("Extension library is read-only"); };
-  return {
+  const provider: FileProvider = {
     kind: "local",
     identity: "extension-library",
     writable: false,
@@ -156,4 +212,6 @@ export async function extensionLibrary(): Promise<FileProvider> {
     writeFile: readOnly,
     deleteFile: readOnly,
   };
+  damagedLibraries.set(provider, damaged);
+  return provider;
 }

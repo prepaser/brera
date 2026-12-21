@@ -1,4 +1,5 @@
-import { MAX_QUICK_SAVE_BYTES } from "./continuation.js";
+import { fileReadLimit } from "./provider-policy.js";
+import { digestBytes, digestRevision } from "./provider-digest.js";
 import { Sha256, digestHex } from "./sha256.js";
 import { MAX_PROJECT_FILES } from "./project-scan-policy.js";
 import { MAX_RESOURCE_FILES } from "./resource-limits.js";
@@ -30,8 +31,6 @@ import {
   type ProviderSourceRevision,
 } from "./provider-types.js";
 
-export const MAX_HTTP_FILE_BYTES = 16 * 1024 * 1024;
-export const MAX_SAVE_FILE_BYTES = 256 * 1024 * 1024;
 export const MAX_DIRECTORY_RESPONSE_BYTES = 4 * 1024 * 1024;
 const REVISION_CONCURRENCY = 8;
 const MAX_HTTP_VALIDATORS = MAX_PROJECT_FILES + MAX_RESOURCE_FILES + 512;
@@ -61,22 +60,8 @@ function strongEtag(value: string | null): string | null {
   return etag && !/^W\//i.test(etag) ? etag : null;
 }
 
-export async function digestRevision(entries: readonly string[]): Promise<string> {
-  return digestBytes(new TextEncoder().encode(entries.join("\n")));
-}
-
 export async function httpReceiptRevision(receipt: ProviderScanReceipt): Promise<string> {
   return digestRevision(sourceReceiptEntries(receipt));
-}
-
-export async function digestBytes(data: Uint8Array): Promise<string> {
-  const input = data.buffer instanceof ArrayBuffer
-    ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
-    : Uint8Array.from(data);
-  const hash = new Uint8Array(
-    await crypto.subtle.digest("SHA-256", input),
-  );
-  return digestHex(hash);
 }
 
 export function abortSignalInit(signal?: AbortSignal): { readonly signal: AbortSignal } | object {
@@ -188,24 +173,6 @@ export async function readBoundedTextResponse(
   onProgress?: (bytes: number) => void,
 ): Promise<string> {
   return new TextDecoder().decode(await readBoundedResponse(response, name, limit, onProgress));
-}
-
-export function fileReadLimit(path: string): number {
-  const normalized = savePath(path);
-  if (isQuickSavePath(normalized)) return MAX_QUICK_SAVE_BYTES;
-  return /\.(?:sav|dat)$/i.test(normalized) ? MAX_SAVE_FILE_BYTES : MAX_HTTP_FILE_BYTES;
-}
-
-export function assertFileWriteSize(path: string, data: Uint8Array): void {
-  if (data.byteLength > fileReadLimit(path)) throw new Error(`${path} exceeds byte limit`);
-}
-
-export function isQuickSavePath(path: string): boolean {
-  return /(?:^|\/)brera_quick(?:_[a-f0-9]{64})?\.brq$/i.test(path);
-}
-
-function savePath(path: string): string {
-  return normalizePath(path).replace(/\.brera-[^/]+\.tmp(?:\.previous)?$/i, "");
 }
 
 export class HttpFileProvider implements FileProvider {

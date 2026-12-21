@@ -7,7 +7,7 @@ import {
   type ExtensionOverride,
   type ExtensionSource,
 } from "./extension.js";
-import { extensionLibrary, installExtensionZip, removeInstalledExtension } from "./extension-library.js";
+import { damagedExtensionFor, damagedExtensions, extensionLibrary, installExtensionZip, removeDamagedExtension, removeInstalledExtension } from "./extension-library.js";
 import { compareUtf8 } from "./extension-patch.js";
 import { persistentProviderIdentity, type FileProvider } from "./provider.js";
 import { projectFingerprint } from "./replay.js";
@@ -44,7 +44,7 @@ export async function configuredSource(
     const paths = await root.list("", signal);
     for (const { path } of paths) if (!overrides.has(path)) overrides.set(path, { enabled: false });
   }
-  return { root, overrides, ...(label ? { label } : {}), ...(automatic ? { automatic } : {}) };
+  return { root, overrides, ...(installedLibrary(root) && { frozen: true }), ...(label ? { label } : {}), ...(automatic ? { automatic } : {}) };
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text: string): HTMLElementTagNameMap[K] {
@@ -180,7 +180,7 @@ export async function manageExtensions(
         const message = element("p", draft.error);
         message.className = "problem";
         section.append(message);
-      } else if (!draft.packages.length) {
+      } else if (!draft.packages.length && !damagedExtensions(source.root).length) {
         section.append(element("p", library ? "No extensions installed. Choose a ZIP file above." : "No extension packages found."));
       }
       const sorted = draft.packages.map(pkg => ({ draft, pkg })).sort(compare);
@@ -231,6 +231,27 @@ export async function manageExtensions(
         }
         section.append(row);
       }
+      for (const damaged of damagedExtensions(source.root)) {
+        const row = document.createElement("div");
+        row.className = "package-row";
+        const title = element("span", `${damaged.id ?? damaged.key} · ${damaged.error}`);
+        title.className = "problem";
+        const remove = element("button", "Uninstall");
+        remove.type = "button";
+        remove.setAttribute("aria-label", `Uninstall damaged extension ${damaged.id ?? damaged.key}`);
+        remove.onclick = () => {
+          if (!confirm("Remove this damaged extension? Saved games will be kept.")) return;
+          void run(async () => {
+            await removeDamagedExtension(damaged);
+            for (const path of draft.overrides.keys()) {
+              if (await damagedExtensionFor(source.root, path) === damaged) draft.overrides.delete(path);
+            }
+            await reloadLibrary(draft);
+          });
+        };
+        row.append(title, remove);
+        section.append(row);
+      }
       list.append(section);
     }
     refresh();
@@ -260,6 +281,13 @@ export async function manageExtensions(
     void run(async () => {
       const failure = drafts.find(draft => draft.error);
       if (failure) throw new Error(`Unable to read ${failure.source.label ?? "extension source"}. Remove it or restore access before applying.`);
+      for (const draft of drafts) {
+        for (const [path, override] of draft.overrides) {
+          if (override.enabled && await damagedExtensionFor(draft.source.root, path)) {
+            throw new Error(`Enabled extension ${path} is damaged. Uninstall it before applying.`);
+          }
+        }
+      }
       const result = drafts.map(draft => {
         const overrides: Overrides = new Map();
         for (const pkg of draft.packages) {

@@ -618,7 +618,7 @@ export class ConsoleRenderer {
 
   #trackChoiceRow(id: number, element: HTMLElement): boolean {
     const previous = this.#choiceRows.delete(id);
-    const buttons = [...element.querySelectorAll<HTMLButtonElement>("button.console-choice:enabled")];
+    const buttons = [...element.querySelectorAll<HTMLButtonElement>("button.console-choice")];
     if (buttons.length) this.#choiceRows.set(id, buttons);
     return previous || buttons.length > 0;
   }
@@ -629,6 +629,7 @@ export class ConsoleRenderer {
     const labels = new Map<object, string>();
     for (const id of this.#visibleIds) {
       for (const button of this.#choiceRows.get(id) ?? []) {
+        if (button.disabled) continue;
         let identity = choiceIdentities.get(button);
         if (!identity) continue;
         if (button.dataset.buttonGroup) {

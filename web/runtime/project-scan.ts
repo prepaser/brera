@@ -20,7 +20,7 @@ import {
 import { decodeProjectText } from "./text-codec.js";
 import { DEFAULT_SCAN_POLICY, MAX_PROJECT_DIRECTORIES, MAX_PROJECT_FILES, SCAN_READ_CONCURRENCY, isProjectExtensionPath, runtimeConfigPaths, scanIncludesFile, scanPolicyFromFiles, type ScanPolicy } from "./project-scan-policy.js";
 import { mapProviderTasks } from "./provider-revision.js";
-import { digestBytes } from "./provider-http.js";
+import { digestBytes } from "./provider-digest.js";
 import type { ProviderReader, ScanBatch, ScanBatchOptions } from "./provider-types.js";
 import { providerInventoryRevision } from "./provider-internals.js";
 import { foldPath } from "./provider-paths.js";
