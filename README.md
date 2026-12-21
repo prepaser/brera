@@ -44,10 +44,54 @@ See the [user guide](docs/getting-started.md) for permissions, saves, settings a
 
 | Environment | Status | Notes |
 |-------------|--------|-------|
-| Chromium, Chrome, Edge | Recommended | Local folder read/write support |
-| Firefox, Safari | Limited | Local folder selection may be unavailable |
-| `file://` | Supported | Local access still requires an explicit folder selection |
-| HTTP/WebDAV | Supported | Cross-origin access requires CORS. Remote writes require WebDAV. |
+| Chromium, Chrome, Edge | Recommended | Folder access requires a browser folder picker and read/write permission. |
+| Firefox, Safari | Limited | If the folder picker is unavailable, use **ZIP** or **URL**. |
+| `file://` | Supported | Opening the HTML file grants no automatic access to nearby game files. |
+| Hosted Brera | Supported | Serve Brera over HTTPS or loopback HTTP. Cross-origin game URLs require CORS. |
+
+### Game sources and saves
+
+| Project choice | Folder picker required? | Where game saves, imports and source edits go |
+|---|---|---|
+| **Folder** | Yes | Directly into the selected game folder. |
+| [**ZIP**](docs/getting-started.md#zip-games) | No | Browser storage. Brera keeps the original ZIP unchanged. |
+| **ZIP → Choose save folder** | Yes | A separate folder on disk. Choose it before adding the game. |
+| [**URL**](docs/getting-started.md#3-open-a-remote-project) · Static HTTP(S) | No | Read-only. Enable **Memory-only writes** for temporary game saves and imports. |
+| **URL** · [WebDAV](#webdav) | No | In the remote game folder. A server can allow play but block saves or edits. |
+
+Both ZIP options store the game archive in the browser. Use **Update** to replace it while keeping saves and edits.
+
+### WebDAV
+
+Under **Project → URL**, enter the game folder URL, such as `https://example.org/games/title/`. Brera detects WebDAV automatically. If the server answers the initial `PROPFIND` with `405` or `501`, Brera tries read-only HTTP instead.
+
+| Action | What the server must support |
+|---|---|
+| Open a game and load existing saves | `PROPFIND` with `Depth: 0` for detection and `Depth: 1` for directory listings, plus `GET` for files. |
+| Save in the game | Brera uploads a temporary file with `PUT` and moves it into place with `MOVE`. It uses `ETag` values to check file versions, `MKCOL` for parent folders and `DELETE` for cleanup. |
+| Import a save or use **Quick Save** in the project folder | Conditional `PUT` with `If-None-Match: *` for a new file or `If-Match` with a strong `ETag` to replace one. |
+| Use **Save to source** in the editor | `GET` must return a strong `ETag`. Brera uses it with `If-Match` to avoid overwriting newer edits. |
+| Delete a game file | Brera checks the file version with `HEAD`, falling back to `GET` or `PROPFIND`, then sends `DELETE` with `If-Match`. |
+
+For cross-origin access, allow the Brera page's origin, `OPTIONS` preflight requests and the methods above. Allow the request headers `Depth`, `Destination`, `Overwrite`, `If-Match`, `If-None-Match` and `Content-Type`. Expose `ETag` to the browser.
+
+If the game opens but saving fails, enable **Memory-only writes** and [export your saves](docs/getting-started.md#import-and-export) before restarting. Choose **Browser storage** for quick saves that survive a page reload.
+
+### Memory-only writes
+
+Under **Settings → Save**, [Memory-only writes](docs/getting-started.md#memory-only-writes) works with every game source. Restarting the game or reloading the page clears temporary game files.
+
+| Action | Off | On |
+|---|---|---|
+| In-game save, delete or [import file / ZIP](docs/getting-started.md#import-and-export) | Uses the destination above. Unavailable on read-only sources. | Changes stay in memory. |
+| Export game saves | Downloads existing saves. | Includes temporary changes. |
+| [Quick Save](docs/getting-started.md#quick-saves) · **Auto** | Project storage when writable, otherwise browser storage. | Current tab only. |
+| Quick Save · **Project folder** | Project storage. Requires write access. | Current tab only. |
+| Quick Save · **Session memory** | Current tab only. | Current tab only. |
+| Quick Save · **Browser storage** | Persists in the browser. | Persists in the browser. |
+| Editor · **Save to source** | Writes to the source if writable. | Still writes to the source if writable. |
+
+Use **Import / Export** in either mode to download a quick save as a `.brq` file or load a compatible one without replacing the stored slot.
 
 ## Repository Layout
 
