@@ -15,8 +15,9 @@ export function runtimeResourceFingerprint(
   bundle: ProgramBundle,
   selection: LoadedExtensionSelection | null,
   inventory: ResourceInventory,
+  signal?: AbortSignal,
 ): Promise<string> {
-  return projectFingerprint(replayProjectIdentity(bundle, inventory.revision, extensionIdentity(selection)));
+  return projectFingerprint(replayProjectIdentity(bundle, inventory.revision, extensionIdentity(selection)), signal);
 }
 
 export async function runtimeProjectFingerprint(
@@ -37,7 +38,7 @@ export async function runtimeProjectFingerprintWithInventory(
 ): Promise<{ readonly fingerprint: string; readonly inventory: ResourceInventory }> {
   options.signal?.throwIfAborted();
   const inventory = verifiedInventory ?? await providerResourceInventory(provider, options);
-  const fingerprint = await runtimeResourceFingerprint(bundle, selection, inventory);
+  const fingerprint = await runtimeResourceFingerprint(bundle, selection, inventory, options.signal);
   return { fingerprint, inventory };
 }
 
@@ -58,7 +59,7 @@ export async function runtimeReplayProjectFingerprint(
   const resources = checked.inventory.revision;
   const fingerprint = loadedFingerprint && baseline?.revision === resources
     ? loadedFingerprint
-    : await runtimeResourceFingerprint(bundle, selection, checked.inventory);
+    : await runtimeResourceFingerprint(bundle, selection, checked.inventory, options.signal);
   if (!current()) throw new Error("Memory-only resources changed while preparing the replay.");
   return { fingerprint, current };
 }
@@ -72,7 +73,7 @@ export async function projectedReplayProjectFingerprint(
 ): Promise<{ fingerprint: string; current: () => boolean }> {
   const current = observeReplayOverlay(overlay);
   const inventory = await projectResourceOverlayInventory(baseline, overlay, signal);
-  const fingerprint = await runtimeResourceFingerprint(bundle, selection, inventory);
+  const fingerprint = await runtimeResourceFingerprint(bundle, selection, inventory, signal);
   return { fingerprint, current };
 }
 

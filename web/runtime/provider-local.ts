@@ -77,7 +77,7 @@ function scanReads(
       if (opened - start >= SLOW_READ_MS) groupFiles = false;
       const cached = folder?.lookup(path, file);
       if (cached) {
-        onRead?.(opened - start, 0, true);
+        onRead?.(opened - start, 0, true, 0);
         return cached;
       }
       source = file;
@@ -100,7 +100,7 @@ function scanReads(
     const dataMs = performance.now() - opened;
     if (source.size <= SMALL_FILE_BYTES && dataMs >= SLOW_READ_MS) groupFiles = false;
     folder?.remember(path, source, result);
-    onRead?.(opened - start, dataMs, false);
+    onRead?.(opened - start, dataMs, false, result.byteLength);
     return result;
   };
 }
@@ -191,7 +191,10 @@ export class LocalFileProvider implements FileProvider {
   createReadBatch(): ProviderReader {
     // Verification must resolve replacements independently of the scanned tree.
     const handles: LocalHandles = { directories: new Map() };
-    return { readFile: (path, signal) => this.readLocalFile(path, signal, handles) };
+    return {
+      readFile: (path, signal) => this.readLocalFile(path, signal, handles),
+      openFile: (path, signal) => this.withLocalFile(path, signal, file => file, handles),
+    };
   }
 
   createScanBatch(options: ScanBatchOptions = {}): ScanBatch {

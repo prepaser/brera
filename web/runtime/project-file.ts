@@ -1,6 +1,7 @@
 import { hasSkippedResourceSegment, isResourceFile, normalizePath, type FileProvider, type ResourceInventory } from "./provider.js";
 import { archiveResourceDigests } from "./provider-revision.js";
 import { assertFileWriteSize, digestBytes } from "./provider-http.js";
+import { equalBytes } from "./provider-internals.js";
 import {
   isWithinDirectory,
   MAX_PROJECT_DIRECTORIES,
@@ -66,7 +67,7 @@ async function resolveProviderPathCaseInsensitive(
   return parent;
 }
 
-type DirectoryIndex = Map<string, Map<string, ProviderEntry[]>>;
+export type DirectoryIndex = Map<string, Map<string, ProviderEntry[]>>;
 
 interface ResolvedProviderPath {
   readonly path: string;
@@ -214,8 +215,8 @@ export class ProjectFileStore {
     return this.resolveProviderPath(normalized, revalidate || hasSigma(normalized), false, signal, scan);
   }
 
-  async fileExists(path: string, signal?: AbortSignal): Promise<boolean> {
-    const resolved = await this.resolveReadPath(path, signal, true);
+  async fileExists(path: string, signal?: AbortSignal, scan?: DirectoryIndex): Promise<boolean> {
+    const resolved = await this.resolveReadPath(path, signal, true, scan);
     if (!resolved) return false;
     if (this.#overlay.has(foldPath(resolved))) return true;
     return this.#provider.fileExists ? this.#provider.fileExists(resolved, signal) : true;
@@ -393,8 +394,7 @@ export class ProjectFileStore {
     this.assertPersistentFileTarget(normalized);
     let committed = false;
     await this.withResourceMutation(resource, async () => {
-      const matches = await this.resolveProviderMatches(normalized, signal);
-      const resolved = matches[0] ?? (await this.resolveWritePath(normalized, signal));
+      const { matches, resolved } = await this.writeTarget(normalized, signal);
       this.assertSigmaShadow(normalized, resolved);
       signal?.throwIfAborted();
       try {
@@ -436,7 +436,7 @@ export class ProjectFileStore {
         const target = hasSigma(normalized) ? await this.resolveSigmaMemoryPath(normalized, false, signal) : normalized;
         await this.assertMemoryFileTarget(target, signal);
         const current = await this.readFile(target, signal);
-        if (current === null ? expected !== null : expected === null || !sameBytes(current, expected)) {
+        if (current === null ? expected !== null : expected === null || !equalBytes(current, expected)) {
           return false;
         }
         if (hasSigma(normalized) && !await this.sameSigmaMemoryPath(normalized, target, signal)) return false;
@@ -448,8 +448,7 @@ export class ProjectFileStore {
     this.assertPersistentFileTarget(normalized);
     let committed = false;
     return this.withResourceMutation(resource, async () => {
-      const matches = await this.resolveProviderMatches(normalized, signal);
-      const resolved = matches[0] ?? (await this.resolveWritePath(normalized, signal));
+      const { matches, resolved } = await this.writeTarget(normalized, signal);
       this.assertSigmaShadow(normalized, resolved);
       signal?.throwIfAborted();
       try {
@@ -483,8 +482,7 @@ export class ProjectFileStore {
     signal?.throwIfAborted();
     const normalized = normalizePath(path);
     if (this.#memoryOnly()) return this.readFile(normalized, signal);
-    const matches = await this.resolveProviderMatches(normalized, signal);
-    const resolved = matches[0] ?? (await this.resolveWritePath(normalized, signal));
+    const { resolved } = await this.writeTarget(normalized, signal);
     signal?.throwIfAborted();
     return this.#provider.readFileForWrite?.(resolved, signal) ??
       this.#provider.readFile(resolved, signal);
@@ -801,6 +799,13 @@ export class ProjectFileStore {
     return resolveProviderPathForWrite(this.#provider, path, signal);
   }
 
+  private async writeTarget(path: string, signal?: AbortSignal) {
+    const unique = await this.#provider.resolveUniqueWritePath?.(path, signal);
+    if (unique) return { matches: [], resolved: unique };
+    const matches = await this.resolveProviderMatches(path, signal);
+    return { matches, resolved: matches[0] ?? await this.resolveWritePath(path, signal) };
+  }
+
   private async resolveProviderMatches(path: string, signal?: AbortSignal): Promise<string[]> {
     const parent = parentPath(path);
     const resolvedParent = parent
@@ -820,10 +825,6 @@ export class ProjectFileStore {
 
 function hasSigma(value: string): boolean {
   return /[\u03a3\u03c2\u03c3]/u.test(value);
-}
-
-function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
-  return left.byteLength === right.byteLength && left.every((value, index) => value === right[index]);
 }
 
 function memoryTypeMismatch(path: string): Error {

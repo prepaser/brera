@@ -250,7 +250,7 @@ If you replace files while preserving both size and modification time, use **Set
 
 Enable **Settings → Runtime → Launch timings** before starting the game for more detail. Open Settings during the scan or after the first prompt to see the [timing report](runtime.md#load-reporting). The final toolbar time covers the runtime load phase only.
 
-Try launching again through **Home** without reloading the page. For a cache comparison, leave the first prompt open for a few seconds to allow the compiled program to be saved. Check for **Cache hit** on the next launch.
+Try launching again through **Home** without reloading the page. For a cache comparison, leave an untimed prompt open for a few seconds to allow the compiled program to be saved. Check for **Cache hit** on the next launch.
 
 ### Folder selection does not open
 

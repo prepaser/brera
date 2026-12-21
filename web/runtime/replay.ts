@@ -1554,11 +1554,20 @@ export function replayOutcomesEqual(actual: ReplayOutcome, expected: ReplayOutco
   }
 }
 
-export async function projectFingerprint(value: unknown): Promise<string> {
+export async function projectFingerprint(value: unknown, signal?: AbortSignal): Promise<string> {
+  signal?.throwIfAborted();
   if (!largeFingerprint(value)) return digest(encodePacket(value));
+  if (typeof Worker !== "undefined" && globalThis.__BRERA_WORKER_SOURCE__) {
+    try {
+      return await workerFingerprint(value, signal);
+    } catch (error) {
+      signal?.throwIfAborted();
+      console.warn("Fingerprint worker unavailable", error);
+    }
+  }
   const hash = new Sha256();
   let pending = 0;
-  for await (const chunk of encodePacketChunks(value)) {
+  for await (const chunk of encodePacketChunks(value, signal)) {
     hash.update(chunk);
     pending += chunk.byteLength;
     if (pending >= 4 * 1024 * 1024) {
@@ -1567,6 +1576,50 @@ export async function projectFingerprint(value: unknown): Promise<string> {
     }
   }
   return digestHex(hash.digest());
+}
+
+async function workerFingerprint(value: unknown, signal?: AbortSignal): Promise<string> {
+  const url = URL.createObjectURL(new Blob([globalThis.__BRERA_WORKER_SOURCE__!], { type: "text/javascript" }));
+  let worker: Worker;
+  try {
+    worker = new Worker(url + "#fingerprint");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+  let failure: Error | undefined;
+  let rejectPending: ((error: Error) => void) | undefined;
+  worker.addEventListener("error", event => {
+    failure = new Error(event.message || "Fingerprint worker failed");
+    rejectPending?.(failure);
+  });
+  const exchange = async (message: "flush" | "digest"): Promise<unknown> => {
+    if (failure) throw failure;
+    return abortableHostWait(new Promise((resolve, reject) => {
+      rejectPending = reject;
+      worker.addEventListener("message", event => {
+        rejectPending = undefined;
+        resolve(event.data);
+      }, { once: true });
+      worker.postMessage(message);
+    }), signal);
+  };
+  try {
+    let pending = 0;
+    for await (const chunk of encodePacketChunks(value, signal)) {
+      if (failure) throw failure;
+      worker.postMessage(chunk);
+      pending += chunk.byteLength;
+      if (pending >= 2 * 1024 * 1024) {
+        await exchange("flush");
+        pending = 0;
+      }
+    }
+    const result = await exchange("digest");
+    if (typeof result !== "string" || !/^[0-9a-f]{64}$/.test(result)) throw new Error("Invalid fingerprint worker response");
+    return result;
+  } finally {
+    worker.terminate();
+  }
 }
 
 function largeFingerprint(value: unknown): boolean {

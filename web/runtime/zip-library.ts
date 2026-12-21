@@ -1,4 +1,5 @@
 import { openIdbDatabase, runIdbTransaction } from "./idb.js";
+import { timeBudget } from "./runtime-helpers.js";
 import { openZip, type ZipEntry } from "./extension-zip.js";
 import { ZipFileProvider, zipDirectory } from "./zip-provider.js";
 import { Sha256, digestHex } from "./sha256.js";
@@ -44,6 +45,7 @@ export async function inspectGameZip(file: File, signal: AbortSignal, progress: 
   const hash = new Sha256();
   let bytes = 0;
   let percent = 0;
+  const checkpoint = timeBudget();
   try {
     while (true) {
       signal?.throwIfAborted();
@@ -57,6 +59,7 @@ export async function inspectGameZip(file: File, signal: AbortSignal, progress: 
         progress(percent);
       }
       chunks.push(new Blob([part.value as Uint8Array<ArrayBuffer>]));
+      await checkpoint(signal);
     }
   } finally {
     await reader.cancel().catch(() => {});

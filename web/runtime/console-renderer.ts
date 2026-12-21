@@ -381,12 +381,20 @@ export class ConsoleRenderer {
     const previousState = (previousLines as (readonly ConsoleLine[] & { [consoleLinesState]?: ConsoleLinesState }) | null)?.[consoleLinesState];
     const state = (lines as readonly ConsoleLine[] & { [consoleLinesState]?: ConsoleLinesState })[consoleLinesState];
     const previousEnd = previousState ? previousState.first + previousState.committed : 0;
+    const plain = this.#choiceRows.size === 0;
+    if (previousState && state && previousState.owner === state.owner && previousState.epoch === state.epoch &&
+      !previousState.open && !state.open && state.first === previousState.first && state.committed === previousState.committed &&
+      plain && !this.#orderInvalid && this.#imageRefreshFrame === null && this.#pinnedBeforeImageRefresh === undefined) {
+      this.#activeGeneration = activeGeneration;
+      return;
+    }
     if (previousState && state && previousState.owner === state.owner && previousState.epoch === state.epoch &&
       !previousState.open && !state.open && state.first >= previousState.first && state.first < previousEnd &&
       state.first + state.committed > previousEnd &&
-      !this.#orderInvalid && !clickabilityChanged && activeGeneration === this.#activeGeneration &&
-      this.#imageRefreshFrame === null) {
+      !this.#orderInvalid && (plain || (!clickabilityChanged && activeGeneration === this.#activeGeneration)) &&
+      this.#imageRefreshFrame === null && this.#pinnedBeforeImageRefresh === undefined) {
       const removed = previousLines!.slice(0, state.first - previousState.first);
+      this.#activeGeneration = activeGeneration;
       this.appendLines(removed, lines.slice(previousEnd - state.first), rowLimit, layoutVersion, choiceLayoutVersion, context);
       return;
     }

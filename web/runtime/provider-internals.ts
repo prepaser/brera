@@ -678,7 +678,29 @@ async function resourceRevision(
     };
     let size: number | undefined;
     let receipts: readonly ProviderScanFileReceipt[];
-    if (provider.captureFileRevision) {
+    if (provider.kind === "local" && reader.openFile && options.localResources) {
+      const started = performance.now();
+      const file = await abortableHostWait(reader.openFile(path, signal), signal);
+      const opened = performance.now();
+      signal?.throwIfAborted();
+      let entries = options.localResources.files.get(provider);
+      if (!entries) options.localResources.files.set(provider, entries = new Map());
+      if (file && file.size > fileReadLimit(path)) throw new Error(`${path} exceeds byte limit`);
+      const cached = entries.get(path);
+      if (file instanceof File && file.lastModified > 0 && cached?.size === file.size && cached.modified === file.lastModified) {
+        receipts = [{ path, digest: cached.digest, bytes: file.size }];
+        options.localResources.record?.(opened - started, 0, true, 0);
+      } else {
+        const data = file ? new Uint8Array(await abortableHostWait(file.arrayBuffer(), signal)) : null;
+        const finished = performance.now();
+        signal?.throwIfAborted();
+        const digest = data ? await digestBytes(data) : "missing";
+        if (file instanceof File && file.lastModified > 0) entries.set(path, { size: file.size, modified: file.lastModified, digest });
+        else entries.delete(path);
+        receipts = [{ path, digest, bytes: data?.byteLength ?? 0 }];
+        options.localResources.record?.(opened - started, finished - opened, false, data?.byteLength ?? 0);
+      }
+    } else if (provider.captureFileRevision) {
       receipts = await abortableHostWait(provider.captureFileRevision([path], request), signal);
     } else {
       const read = await readProviderFileWithReceipt(reader, path, request, signal);
@@ -928,7 +950,9 @@ export function hasSkippedInventorySegment(path: string): boolean {
 }
 
 export function equalBytes(left: Uint8Array, right: Uint8Array): boolean {
-  return left.length === right.length && left.every((value, index) => value === right[index]);
+  if (left.length !== right.length) return false;
+  for (let index = 0; index < left.length; index++) if (left[index] !== right[index]) return false;
+  return true;
 }
 
 export async function readBoundedFile(

@@ -127,6 +127,8 @@ pub(crate) enum Request {
     Snapshot,
     Artifact {
         cache_identity: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        part: Option<u32>,
     },
     Restore {
         data: ByteBuf,

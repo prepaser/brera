@@ -594,7 +594,6 @@ export class ConsoleModel {
   }
 
   activateChoices(generation: bigint | number, clickable: boolean, context?: string): void {
-    this.#historyEpoch += 1;
     this.finalizeChoiceTree();
     const rebind = context !== undefined && context === this.#choiceInputContext &&
       this.#activeChoiceGeneration !== null && !this.hasPendingChoices();
@@ -606,7 +605,7 @@ export class ConsoleModel {
   }
 
   private activatePendingChoices(generation: bigint | number, clickable: boolean, context?: string): void {
-    this.#historyEpoch += 1;
+    if (this.#pendingChoices.length || this.#divisions.size) this.#historyEpoch += 1;
     const key = String(generation);
     for (const segment of this.#pendingChoices) segment.inputGeneration = key;
     this.#pendingChoices = [];
@@ -620,13 +619,15 @@ export class ConsoleModel {
   rebindActiveChoices(generation: bigint | number, clickable: boolean, context = this.#choiceInputContext): void {
     const previous = this.#activeChoiceGeneration;
     if (previous === null) return;
-    this.#historyEpoch += 1;
+    let changed = this.#divisions.size > 0;
     const key = String(generation);
     for (const segment of nestedConsoleSegments(this.#history)) {
       if (segment.input !== undefined && segment.inputGeneration === previous) {
         segment.inputGeneration = key;
+        changed = true;
       }
     }
+    if (changed) this.#historyEpoch += 1;
     for (const segment of nestedConsoleSegmentsFromSegments(this.#open)) {
       if (segment.input !== undefined && segment.inputGeneration === previous) {
         segment.inputGeneration = key;

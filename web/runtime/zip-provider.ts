@@ -1,4 +1,5 @@
-import type { ZipEntry } from "./extension-zip.js";
+import { isProjectFile } from "./provider-project.js";
+import { ZipReadBatch, type ZipEntry } from "./extension-zip.js";
 import { openIdbDatabase, runIdbTransaction } from "./idb.js";
 import { LocalFileProvider } from "./provider-local.js";
 import { assertFileWriteSize, digestBytes, fileReadLimit } from "./provider-http.js";
@@ -45,7 +46,7 @@ export class ZipFileProvider implements FileProvider {
   readonly #external: LocalFileProvider | undefined;
   #tail = Promise.resolve();
 
-  constructor(id: string, entries: readonly ZipEntry[], prefix: string, readonly archiveDigest: string, external?: FileSystemDirectoryHandle) {
+  constructor(id: string, entries: readonly ZipEntry[], private readonly prefix: string, readonly archiveDigest: string, external?: FileSystemDirectoryHandle) {
     this.identity = `zip:${id}`;
     this.#external = external ? new LocalFileProvider(external) : undefined;
     const root = prefix ? normalizePath(prefix) + "/" : "";
@@ -84,6 +85,7 @@ export class ZipFileProvider implements FileProvider {
     let pending: Promise<Map<string, Change>> | undefined;
     const changes = (signal?: AbortSignal) => pending ??= this.#changes(signal);
     const externalPaths = new Set<string>();
+    const batch = verifyOnly ? undefined : new ZipReadBatch([...this.#files.values()].filter(entry => isProjectFile(entry.path)));
     return {
       list: async (path, signal) => {
         const entries = await this.#list(path, await changes(signal), signal, externalPaths);
@@ -92,7 +94,7 @@ export class ZipFileProvider implements FileProvider {
       },
       readFile: async (path, signal) => {
         const key = foldPath(normalizePath(path));
-        return this.#read(path, (await changes(signal)).get(key), externalPaths.has(key), signal);
+        return this.#read(path, (await changes(signal)).get(key), externalPaths.has(key), signal, batch);
       },
       readFileWithReceipt: async (path, { signal } = {}) => {
         const key = foldPath(normalizePath(path));
@@ -101,7 +103,7 @@ export class ZipFileProvider implements FileProvider {
         const immutable = !change && !external && this.#files.has(key);
         const known = verifyOnly && immutable && this.#sourceDigests.get(key);
         if (known) return { data: null, digest: known };
-        const data = await this.#read(path, change, external, signal);
+        const data = await this.#read(path, change, external, signal, batch);
         const digest = data ? await digestBytes(data) : "missing";
         if (immutable) this.#sourceDigests.set(key, digest);
         return { data, digest };
@@ -111,6 +113,20 @@ export class ZipFileProvider implements FileProvider {
 
   async list(path: string, signal?: AbortSignal): Promise<ProviderEntry[]> {
     return this.#list(path, await this.#changes(signal), signal);
+  }
+
+  async resolveUniqueWritePath(path: string, signal?: AbortSignal): Promise<string | null> {
+    if (this.#external || /[\u03a3\u03c2\u03c3]/u.test(path)) return null;
+    const key = foldPath(normalizePath(path));
+    const change = await this.#transaction<Change>("readonly", store => store.get([this.identity, key]), signal);
+    if (change?.data) return change.path;
+    const entry = this.#files.get(key);
+    if (entry) return entry.path.slice(this.prefix ? this.prefix.length + 1 : 0);
+    const slash = path.lastIndexOf("/");
+    if (slash < 0) return path;
+    const parent = foldPath(path.slice(0, slash));
+    const directory = this.#tree.get(parent.slice(0, Math.max(0, parent.lastIndexOf("/"))))?.get(parent);
+    return directory?.directory ? directory.path + path.slice(slash) : path;
   }
 
   async #list(path: string, changes: Map<string, Change>, signal?: AbortSignal, externalPaths?: Set<string>): Promise<ProviderEntry[]> {
@@ -143,7 +159,20 @@ export class ZipFileProvider implements FileProvider {
     return this.#read(path, change, true, signal);
   }
 
-  async #read(path: string, change: Change | undefined, checkExternal: boolean, signal?: AbortSignal) {
+  async openFile(path: string, signal?: AbortSignal): Promise<Blob | null> {
+    path = normalizePath(path);
+    signal?.throwIfAborted();
+    if (this.#external) {
+      const file = await this.#external.openFile(path, signal);
+      if (file) return file;
+    }
+    const change = await this.#transaction<Change>("readonly", store => store.get([this.identity, foldPath(path)]), signal);
+    if (change) return change.data;
+    const data = await this.#read(path, undefined, false, signal);
+    return data ? new Blob([data as Uint8Array<ArrayBuffer>]) : null;
+  }
+
+  async #read(path: string, change: Change | undefined, checkExternal: boolean, signal?: AbortSignal, batch?: ZipReadBatch) {
     signal?.throwIfAborted();
     if (this.#external && checkExternal) {
       const data = await this.#external.readFile(path, signal);
@@ -153,7 +182,7 @@ export class ZipFileProvider implements FileProvider {
     const entry = this.#files.get(foldPath(path));
     if (!entry) return null;
     if (entry.size > fileReadLimit(path)) throw new Error(`${path} exceeds byte limit`);
-    const data = await entry.read(signal);
+    const data = await entry.read(signal, batch);
     archiveResourceDigests.set(data, this.#digest(entry));
     return data;
   }
@@ -173,13 +202,13 @@ export class ZipFileProvider implements FileProvider {
     const key = foldPath(path);
     return this.#lock(async () => {
       signal?.throwIfAborted();
+      const current = this.#external ? await this.#external.readFile(path, signal) : null;
       if (expected !== undefined) {
-        const old = await this.readFile(path, signal);
+        const change = current ? undefined : await this.#transaction<Change>("readonly", store => store.get([this.identity, key]), signal);
+        const old = current ?? await this.#read(path, change, false, signal);
         if (expected === null ? old !== null : !old || !equalBytes(old, expected)) return false;
       }
       if (this.#external) {
-        const current = await this.#external.readFile(path, signal);
-        if (current && expected !== undefined && (!expected || !equalBytes(current, expected))) return false;
         if (data) {
           if (current) return this.#external.writeFileIfUnchanged(path, data, current, signal);
           return this.#external.writeFileIfMissing(path, data, signal);
@@ -187,7 +216,7 @@ export class ZipFileProvider implements FileProvider {
         if (current && !await this.#external.deleteFileIfUnchanged(path, current, signal)) return false;
         if (!this.#files.has(key)) return true;
       }
-      const record: Change = { path, data: data && new Blob([data.slice().buffer]) };
+      const record: Change = { path, data: data && new Blob([data as Uint8Array<ArrayBuffer>]) };
       await this.#transaction("readwrite", store => store.put(record, [this.identity, key]), signal);
       return true;
     });

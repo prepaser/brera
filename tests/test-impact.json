@@ -44,7 +44,7 @@
     "compile-cache": { "commands": ["node tests/compile-cache-lifecycle.mjs"], "requiresHtml": false },
     "project-scan": { "commands": ["node tests/project-scan-config.mjs"], "requiresHtml": false },
     "console-replay": { "commands": ["node tests/replay-import-browser.mjs"], "requiresHtml": true },
-    "replay-primitive": { "commands": ["node tests/replay-primitive-browser.mjs", "node tests/replay-graphics-browser.mjs", "node tests/replay-pending-image-browser.mjs", "node tests/replay-import-browser.mjs", "node tests/replay-debugger-browser.mjs", "node tests/replay-resource-identity.mjs", "node tests/replay-resource-reload-browser.mjs"], "requiresHtml": true },
+    "replay-primitive": { "commands": ["node tests/replay-primitive-browser.mjs", "node tests/replay-graphics-browser.mjs", "node tests/replay-pending-image-browser.mjs", "node tests/replay-import-browser.mjs", "node tests/replay-debugger-browser.mjs", "node tests/replay-resource-identity.mjs", "node tests/replay-fingerprint-worker.mjs", "node tests/replay-resource-reload-browser.mjs"], "requiresHtml": true },
     "replay-timepoint": { "commands": ["node tests/replay-timepoint-browser.mjs"], "requiresHtml": true },
     "input-boundaries": { "commands": ["node tests/input-boundary-browser.mjs"], "requiresHtml": true },
     "provider-case": { "commands": ["node tests/provider-case-directory.mjs"], "requiresHtml": false },
@@ -100,7 +100,7 @@
 
     {"match": "^crates/brera-vm/src/xpath(?:\\.rs$|/)", "suites": ["rust-vm", "rust-codec", "rust-wasm", "emuera-compat"]},
     {"match": "^tests/fixtures/replay-resources/", "suites": ["replay-primitive"]},
-    {"match": "^tests/replay-resource-identity\\.mjs$", "suites": ["replay-primitive"]},
+    {"match": "^tests/replay-(?:resource-identity|fingerprint-worker)\\.mjs$", "suites": ["replay-primitive"]},
     {"match": "^(?:tests/replay-resource-reload-browser\\.mjs|web/runtime/(?:project-fingerprint|replay-projection)\\.ts)$", "suites": ["replay-primitive"]},
     {"match": "^(?:web/runtime/(?:zip-library|zip-library-ui|zip-provider|extension-zip|save-manager|save-transfer|game-library)\\.ts|tests/zip-project-browser\\.mjs)$", "suites": ["zip-project"]},
     {"match": "^web/runtime/provider-project\\.ts$", "suites": ["generator-output", "typescript"]},

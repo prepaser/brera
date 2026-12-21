@@ -402,6 +402,7 @@ export class ScopedFileProvider implements FileProvider {
     const reader: ProviderReader = {
       readFile: (path, signal, onProgress) => batch.readFile(this.scoped(path), signal, onProgress),
     };
+    if (batch.openFile) reader.openFile = (path, signal) => batch.openFile!(this.scoped(path), signal);
     if (batch.readFileWithReceipt) {
       reader.readFileWithReceipt = (path, options) => batch.readFileWithReceipt!(this.scoped(path), options);
     }

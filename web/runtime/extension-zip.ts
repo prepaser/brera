@@ -1,3 +1,5 @@
+import { timeBudget } from "./runtime-helpers.js";
+
 export const MAX_ARCHIVE_BYTES = 128 * 1024 * 1024;
 const MAX_EXPANDED_BYTES = 256 * 1024 * 1024;
 const MAX_FILE_BYTES = 128 * 1024 * 1024;
@@ -14,9 +16,16 @@ export interface ZipFile {
   readonly data: Blob;
 }
 
-function crc32(data: Uint8Array): number {
+const MAX_WINDOW = 128 * 1024;
+const EXTRA_BYTES = 64;
+
+async function crc32(data: Uint8Array, checkpoint: ReturnType<typeof timeBudget>, signal?: AbortSignal): Promise<number> {
   let crc = -1;
-  for (const byte of data) crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 0xff]!;
+  for (let i = 0; i < data.length;) {
+    const end = Math.min(data.length, i + 256 * 1024);
+    while (i < end) crc = (crc >>> 8) ^ crcTable[(crc ^ data[i++]!) & 0xff]!;
+    if (i < data.length) await checkpoint(signal);
+  }
   return (crc ^ -1) >>> 0;
 }
 
@@ -32,10 +41,16 @@ function zipPath(bytes: Uint8Array): string {
   return path;
 }
 
-async function inflate(input: Blob, limit: number): Promise<Uint8Array> {
+async function inflate(input: Blob | Uint8Array, limit: number, signal?: AbortSignal): Promise<Uint8Array> {
   let stream: ReadableStream<Uint8Array>;
   try {
-    stream = input.stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    const source = input instanceof Blob ? input.stream() : new ReadableStream<Uint8Array<ArrayBuffer>>({
+      start(controller) {
+        controller.enqueue(input as Uint8Array<ArrayBuffer>);
+        controller.close();
+      },
+    });
+    stream = source.pipeThrough(new DecompressionStream("deflate-raw"));
   } catch {
     throw new Error("This browser cannot decompress ZIP files");
   }
@@ -44,6 +59,7 @@ async function inflate(input: Blob, limit: number): Promise<Uint8Array> {
   let size = 0;
   try {
     while (true) {
+      signal?.throwIfAborted();
       const result = await reader.read();
       if (result.done) break;
       size += result.value.byteLength;
@@ -84,7 +100,59 @@ export interface ZipEntry {
   readonly path: string;
   readonly size: number;
   readonly crc: number;
-  read(signal?: AbortSignal): Promise<Uint8Array>;
+  readonly offset: number;
+  readonly end: number;
+  read(signal?: AbortSignal, batch?: ZipReadBatch): Promise<Uint8Array>;
+}
+
+interface ZipWindow {
+  start: number;
+  end: number;
+  data?: Promise<ArrayBuffer> | null;
+}
+
+export class ZipReadBatch {
+  readonly #windows = new Map<number, ZipWindow>();
+  readonly #active: ZipWindow[] = [];
+
+  constructor(entries: ZipEntry[]) {
+    entries.sort((a, b) => a.offset - b.offset);
+    for (let first = 0; first < entries.length;) {
+      const entry = entries[first]!;
+      let end = entry.end;
+      let next = first + 1;
+      while (next < entries.length) {
+        const candidate = entries[next]!;
+        if (candidate.offset < end || candidate.offset > end + EXTRA_BYTES || candidate.end - entry.offset > MAX_WINDOW) break;
+        end = candidate.end;
+        next++;
+      }
+      if (next > first + 1) {
+        const range = { start: entry.offset, end: end + EXTRA_BYTES };
+        for (let i = first; i < next; i++) this.#windows.set(entries[i]!.offset, range);
+      }
+      first = next;
+    }
+  }
+
+  async read(file: Blob, start: number, end: number): Promise<Uint8Array> {
+    const range = this.#windows.get(start);
+    if (!range || range.data === null || range.end < end) return readRange(file, start, end);
+    if (!range.data) {
+      // Once evicted, read individual entries so shuffled archives never refetch a window.
+      if (this.#active.length >= 16) this.#active.shift()!.data = null;
+      this.#active.push(range);
+      range.data = file.slice(range.start, range.end).arrayBuffer();
+    }
+    const buffer = await range.data;
+    return new Uint8Array(buffer, start - range.start, end - start);
+  }
+}
+
+async function readRange(file: Blob, start: number, end: number): Promise<Uint8Array> {
+  const bytes = new Uint8Array(await file.slice(start, end).arrayBuffer());
+  if (bytes.length !== end - start) throw new Error("Incomplete ZIP read");
+  return bytes;
 }
 
 export interface ZipOptions {
@@ -98,18 +166,13 @@ export interface ZipOptions {
 
 export async function openZip(file: Blob, options: ZipOptions = {}): Promise<ZipEntry[]> {
   const { signal } = options;
+  const checkpoint = timeBudget();
   signal?.throwIfAborted();
   if (file.size > (options.maxBytes ?? 2 * 1024 * 1024 * 1024)) throw new Error("ZIP archive exceeds the limit");
-  const read = async (start: number, end: number, requestSignal?: AbortSignal) => {
-    requestSignal?.throwIfAborted();
-    const bytes = new Uint8Array(await file.slice(start, end).arrayBuffer());
-    requestSignal?.throwIfAborted();
-    if (bytes.length !== end - start) throw new Error("Incomplete ZIP read");
-    return bytes;
-  };
   const tailStart = Math.max(0, file.size - 65557);
-  const tail = await read(tailStart, file.size, signal);
-  const tv = new DataView(tail.buffer);
+  const tail = await readRange(file, tailStart, file.size);
+  signal?.throwIfAborted();
+  const tv = new DataView(tail.buffer, tail.byteOffset, tail.byteLength);
   let end = -1;
   for (let n = tail.length - 22; n >= 0; n--) {
     if (tv.getUint32(n, true) === 0x06054b50 && n + 22 + tv.getUint16(n + 20, true) === tail.length) {
@@ -124,8 +187,8 @@ export async function openZip(file: Blob, options: ZipOptions = {}): Promise<Zip
   const centralStart = tv.getUint32(end + 16, true);
   if (count > (options.maxEntries ?? 50000) || centralSize > 64 * 1024 * 1024 ||
     centralStart + centralSize !== tailStart + end) throw new Error("Unsupported ZIP directory");
-  const central = await read(centralStart, centralStart + centralSize, signal);
-  const view = new DataView(central.buffer);
+  const central = await readRange(file, centralStart, centralStart + centralSize);
+  const view = new DataView(central.buffer, central.byteOffset, central.byteLength);
   const u16 = (n: number) => view.getUint16(n, true);
   const u32 = (n: number) => view.getUint32(n, true);
   const paths = new Set<string>();
@@ -134,7 +197,7 @@ export async function openZip(file: Blob, options: ZipOptions = {}): Promise<Zip
   let offset = 0;
   let total = 0;
   for (let i = 0; i < count; i++) {
-    signal?.throwIfAborted();
+    if ((i & 255) === 0) await checkpoint(signal);
     if (offset + 46 > central.length || u32(offset) !== 0x02014b50) throw new Error("Invalid ZIP directory entry");
     const flags = u16(offset + 8), method = u16(offset + 10), crc = u32(offset + 16);
     const compressed = u32(offset + 20), size = u32(offset + 24), nameLength = u16(offset + 28);
@@ -164,22 +227,26 @@ export async function openZip(file: Blob, options: ZipOptions = {}): Promise<Zip
     (directory ? directories : paths).add(folded);
     if (directory && size !== 0) throw new Error("Invalid ZIP directory");
     if (!directory) files.push({
-      path, size, crc,
-      async read(readSignal?: AbortSignal) {
-        const header = await read(localOffset, localOffset + 30, readSignal);
-        const local = new DataView(header.buffer);
+      path, size, crc, offset: localOffset, end: localOffset + 30 + name.length + compressed,
+      async read(readSignal?: AbortSignal, batch?: ZipReadBatch) {
+        await checkpoint(readSignal);
+        const headerEnd = Math.min(centralStart, localOffset + 30 + name.length + (compressed <= MAX_WINDOW ? compressed + EXTRA_BYTES : 0));
+        const header = await (batch?.read(file, localOffset, headerEnd) ?? readRange(file, localOffset, headerEnd));
+        readSignal?.throwIfAborted();
+        const local = new DataView(header.buffer, header.byteOffset, header.byteLength);
         const l16 = (n: number) => local.getUint16(n, true);
         const l32 = (n: number) => local.getUint32(n, true);
         if (l32(0) !== 0x04034b50 || l16(6) !== flags || l16(8) !== method ||
           (!(flags & 8) && (l32(14) !== crc || l32(18) !== compressed || l32(22) !== size))) throw new Error("ZIP headers disagree");
         const localName = l16(26), start = localOffset + 30 + localName + l16(28);
         if (localName !== name.length || start + compressed > centralStart) throw new Error("Invalid ZIP entry bounds");
-        const actualName = await read(localOffset + 30, localOffset + 30 + localName, readSignal);
+        const actualName = header.subarray(30, 30 + localName);
         if (!name.every((byte, n) => actualName[n] === byte)) throw new Error("ZIP filenames disagree");
-        const data = method === 0 ? await read(start, start + compressed, readSignal)
-          : await inflate(file.slice(start, start + compressed), size);
+        const packed = start + compressed <= headerEnd ? header.subarray(start - localOffset, start - localOffset + compressed) : undefined;
+        const data = method === 0 ? packed ? packed.slice() : await readRange(file, start, start + compressed)
+          : await inflate(packed ?? file.slice(start, start + compressed), size, readSignal);
         readSignal?.throwIfAborted();
-        if (data.byteLength !== size || crc32(data) !== crc) throw new Error(`Corrupt ZIP entry: ${path}`);
+        if (data.byteLength !== size || await crc32(data, checkpoint, readSignal) !== crc) throw new Error(`Corrupt ZIP entry: ${path}`);
         return data;
       },
     });
@@ -196,42 +263,58 @@ export async function openZip(file: Blob, options: ZipOptions = {}): Promise<Zip
   return files;
 }
 
-export function writeZip(files: readonly { path: string; data: Uint8Array }[]): Blob {
-  if (files.length > 65534) throw new Error("Too many ZIP files");
+function zipRecords(name: Uint8Array, size: number, crc: number, offset: number) {
+  const local = new Uint8Array(30 + name.length), lv = new DataView(local.buffer);
+  lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x800, true);
+  lv.setUint32(14, crc, true); lv.setUint32(18, size, true); lv.setUint32(22, size, true);
+  lv.setUint16(26, name.length, true); local.set(name, 30);
+  const record = new Uint8Array(46 + name.length), rv = new DataView(record.buffer);
+  rv.setUint32(0, 0x02014b50, true); rv.setUint16(4, 20, true); rv.setUint16(6, 20, true);
+  rv.setUint16(8, 0x800, true); rv.setUint32(16, crc, true); rv.setUint32(20, size, true);
+  rv.setUint32(24, size, true); rv.setUint16(28, name.length, true); rv.setUint32(42, offset, true);
+  record.set(name, 46);
+  return { local, record };
+}
+
+export async function writeZipStream(
+  paths: readonly string[],
+  read: (path: string) => Promise<Uint8Array>,
+  options: { signal?: AbortSignal; maxBytes?: number } = {},
+): Promise<Blob> {
+  if (paths.length > 65534) throw new Error("Too many ZIP files");
+  if ((options.maxBytes ?? 0xffffffff) < 22) throw new Error("ZIP size exceeds the limit");
   const encoder = new TextEncoder();
-  const parts: BlobPart[] = [], central: BlobPart[] = [];
-  const paths = new Set<string>();
-  let offset = 0, centralSize = 0;
-  for (const { path, data } of files) {
+  const seen = new Set<string>();
+  const checkpoint = timeBudget();
+  for (const path of paths) {
     const name = encoder.encode(path);
     if (zipPath(name) !== path || path.endsWith("/") || name.length > 65535) throw new Error("Invalid ZIP path");
     const folded = path.toLowerCase();
-    if (paths.has(folded)) throw new Error(`duplicate ZIP path: ${path}`);
-    paths.add(folded);
-    if (data.length > 0xffffffff || offset + 30 + name.length + data.length > 0xffffffff) throw new Error("ZIP size exceeds the limit");
-    const crc = crc32(data);
-    const local = new Uint8Array(30 + name.length), lv = new DataView(local.buffer);
-    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x800, true);
-    lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
-    lv.setUint16(26, name.length, true); local.set(name, 30);
-    const record = new Uint8Array(46 + name.length), rv = new DataView(record.buffer);
-    rv.setUint32(0, 0x02014b50, true); rv.setUint16(4, 20, true); rv.setUint16(6, 20, true);
-    rv.setUint16(8, 0x800, true); rv.setUint32(16, crc, true); rv.setUint32(20, data.length, true);
-    rv.setUint32(24, data.length, true); rv.setUint16(28, name.length, true); rv.setUint32(42, offset, true);
-    record.set(name, 46);
-    parts.push(local, data.slice().buffer); central.push(record);
-    offset += local.length + data.length; centralSize += record.length;
+    if (seen.has(folded)) throw new Error(`duplicate ZIP path: ${path}`);
+    seen.add(folded);
   }
-  for (const path of paths) {
-    let slash = path.indexOf("/");
-    while (slash >= 0) {
-      if (paths.has(path.slice(0, slash))) throw new Error(`ZIP file is also a directory: ${path}`);
-      slash = path.indexOf("/", slash + 1);
+  for (const path of seen) {
+    for (let slash = path.indexOf("/"); slash >= 0; slash = path.indexOf("/", slash + 1)) {
+      if (seen.has(path.slice(0, slash))) throw new Error(`ZIP file is also a directory: ${path}`);
     }
   }
-  if (offset + centralSize > 0xffffffff) throw new Error("ZIP size exceeds the limit");
+  const parts: BlobPart[] = [], central: BlobPart[] = [];
+  let offset = 0, centralSize = 0;
+  for (const path of paths) {
+    await checkpoint(options.signal);
+    const data = await read(path);
+    options.signal?.throwIfAborted();
+    const name = encoder.encode(path);
+    const next = offset + 30 + name.length + data.length;
+    const nextCentral = centralSize + 46 + name.length;
+    if (next + nextCentral + 22 > Math.min(options.maxBytes ?? 0xffffffff, 0xffffffff)) throw new Error("ZIP size exceeds the limit");
+    const crc = await crc32(data, checkpoint, options.signal);
+    const { local, record } = zipRecords(name, data.length, crc, offset);
+    parts.push(local, new Blob([data as Uint8Array<ArrayBuffer>])); central.push(record);
+    offset = next; centralSize = nextCentral;
+  }
   const end = new Uint8Array(22), view = new DataView(end.buffer);
-  view.setUint32(0, 0x06054b50, true); view.setUint16(8, files.length, true); view.setUint16(10, files.length, true);
+  view.setUint32(0, 0x06054b50, true); view.setUint16(8, paths.length, true); view.setUint16(10, paths.length, true);
   view.setUint32(12, centralSize, true); view.setUint32(16, offset, true);
   return new Blob([...parts, ...central, end], { type: "application/zip" });
 }

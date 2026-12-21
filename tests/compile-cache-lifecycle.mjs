@@ -59,8 +59,8 @@ class FakeWorker {
         response = { type: "hostVariablesInitialized" };
         break;
       case "artifact":
-        artifacts.push(request.cacheIdentity);
-        response = { type: "bytes", data: Uint8Array.of(1, 2, 3) };
+        if (request.part === 0) artifacts.push(request.cacheIdentity);
+        response = { type: "bytes", data: request.part === 0 ? Uint8Array.of(1, 2, 3) : new Uint8Array() };
         break;
       case "snapshot":
         response = { type: "bytes", data: Uint8Array.of(4, 5, 6) };

@@ -22,6 +22,7 @@ import {
   type SharedMemoryDescriptor,
 } from "./shared-memory.js";
 import { CompileSourceReader, takePacketBuffer } from "./compile-source-transfer.js";
+import { Sha256, digestHex } from "./sha256.js";
 
 const scope = self as DedicatedWorkerGlobalScope;
 let activeRequest = 0;
@@ -61,7 +62,14 @@ Object.assign(globalThis, {
     return source;
   },
 });
-void boot().catch((error: unknown) => {
+if (scope.location.hash === "#fingerprint") {
+  const hash = new Sha256();
+  scope.onmessage = (event: MessageEvent<Uint8Array | "flush" | "digest">) => {
+    if (event.data === "flush") scope.postMessage(true);
+    else if (event.data === "digest") scope.postMessage(digestHex(hash.digest()));
+    else hash.update(event.data);
+  };
+} else void boot().catch((error: unknown) => {
   console.error(error);
   scope.postMessage({
     type: "workerFailure",

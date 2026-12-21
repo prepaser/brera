@@ -1789,6 +1789,38 @@ mod tests {
     }
 
     #[test]
+    fn deferred_artifact_parts_match_whole_program() {
+        let mut source = bundle();
+        source.sources[0].text =
+            format!("@SYSTEM_TITLE\n{}RETURN\n", "PRINTL hello\n".repeat(4100));
+        let program = brera_core::compile_bundle(source).unwrap();
+        let mut bytes = Vec::new();
+        let mut part = 0;
+        loop {
+            let block = super::compile::encode_artifact_part(&program, "key", part).unwrap();
+            if block.is_empty() {
+                break;
+            }
+            if part > 0 {
+                assert!(decode_compile_artifact(&bytes, Some("key")).is_err());
+            }
+            bytes.extend(block);
+            part += 1;
+        }
+        assert!(part >= 3);
+        assert_eq!(
+            bytes,
+            super::encode_compile_artifact(&program, "key").unwrap()
+        );
+        assert_eq!(
+            decode_compile_artifact(&bytes, Some("key")).unwrap(),
+            program
+        );
+        bytes.push(0);
+        assert!(decode_compile_artifact(&bytes, Some("key")).is_err());
+    }
+
+    #[test]
     fn recompiles_corrupt_artifact() {
         let (_, artifact, cache_hit) =
             load_program(bundle(), Vec::new(), Some(b"not messagepack")).unwrap();
@@ -1834,7 +1866,7 @@ mod tests {
     fn recompiles_unsupported_compile_artifact_version() {
         let program = brera_core::compile_bundle(bundle()).expect("compile fixture");
         let artifact = encode_packet(&TestCompileArtifact {
-            version: 2,
+            version: 999,
             compiler_version: Some(brera_core::COMPILER_SEMANTIC_VERSION),
             cache_identity: "",
             program: &program,
@@ -1849,22 +1881,16 @@ mod tests {
         assert!(
             error
                 .to_string()
-                .contains("unsupported compile artifact version 2")
+                .contains("unsupported compile artifact version 999")
         );
     }
 
     #[test]
     fn recompiles_mismatched_compiler_semantics() {
-        #[derive(Deserialize)]
-        struct Header {
-            version: u32,
-        }
         let program = brera_core::compile_bundle(bundle()).unwrap();
-        let current = super::encode_compile_artifact(&program, "").unwrap();
-        let header: Header = decode_packet(&current).unwrap();
         for compiler_version in [None, Some(brera_core::COMPILER_SEMANTIC_VERSION - 1)] {
             let artifact = encode_packet(&TestCompileArtifact {
-                version: header.version,
+                version: super::compile::COMPILE_ARTIFACT_VERSION,
                 compiler_version,
                 cache_identity: "",
                 program: &program,

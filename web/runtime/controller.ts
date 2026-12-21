@@ -169,6 +169,8 @@ function isAbortError(error: unknown): boolean {
 }
 
 interface DeferredArtifact {
+  readonly parts: Blob[];
+  bytes: number;
   readonly cacheKey: string;
   readonly signal: AbortSignal;
 }
@@ -633,7 +635,7 @@ export class RuntimeSession implements RuntimeController {
       !response.artifact &&
       canDeferCompileArtifact(response.stats)
     ) {
-      this.#artifactContext = { cacheKey: candidate.cacheKey, signal: cacheSignal };
+      this.#artifactContext = { parts: [], bytes: 0, cacheKey: candidate.cacheKey, signal: cacheSignal };
     }
     this.#state = "ready";
     this.clearInputWait();
@@ -744,7 +746,7 @@ export class RuntimeSession implements RuntimeController {
       this.#compileStats = state.previousCompileStats;
       this.#skippedFunctions = state.previousSkippedFunctions;
       this.#compileMetadataRevision += 1;
-      if (state.previousArtifactKey !== undefined) this.#artifactContext = { cacheKey: state.previousArtifactKey, signal: this.#cacheAbortController.signal };
+      if (state.previousArtifactKey !== undefined) this.#artifactContext = { parts: [], bytes: 0, cacheKey: state.previousArtifactKey, signal: this.#cacheAbortController.signal };
       this.#state = state.previousState;
       this.invalidateHostVariables(true);
       await this.initializeHostVariables();
@@ -808,7 +810,7 @@ export class RuntimeSession implements RuntimeController {
           if (this.#faultEpoch === this.#lifecycleEpoch) throw error;
           this.#state = previousState;
           if (previousArtifactKey !== undefined) {
-            this.#artifactContext = { cacheKey: previousArtifactKey, signal: cacheSignal };
+            this.#artifactContext = { parts: [], bytes: 0, cacheKey: previousArtifactKey, signal: cacheSignal };
             this.scheduleDeferredArtifact();
           }
           this.resumeInputTimer(timeoutRemaining);
@@ -912,7 +914,7 @@ export class RuntimeSession implements RuntimeController {
       !response.artifact &&
       canDeferCompileArtifact(response.stats)
     ) {
-      this.#artifactContext = { cacheKey: candidate.cacheKey, signal: cacheSignal };
+      this.#artifactContext = { parts: [], bytes: 0, cacheKey: candidate.cacheKey, signal: cacheSignal };
     }
     return diagnostics.concat(this.#skippedFunctions.flatMap(skipped => skipped.diagnostics));
   }
@@ -1772,9 +1774,14 @@ export class RuntimeSession implements RuntimeController {
     }
   }
 
+  private canWriteArtifact(): boolean {
+    return this.#state === "halted" ||
+      (this.#state === "waitingInput" && this.#inputEvent?.timeoutMs === null);
+  }
+
   private scheduleDeferredArtifact(): void {
     if (
-      !this.#artifactContext ||
+      !this.#artifactContext || !this.canWriteArtifact() ||
       this.#artifactTimer !== null ||
       this.#artifactPending ||
       this.#artifactContext.signal.aborted ||
@@ -1795,27 +1802,29 @@ export class RuntimeSession implements RuntimeController {
     if (this.#artifactContext !== context || this.#disposed || context.signal.aborted) return;
     this.#artifactPending = true;
     try {
-      const response = await this.request({
-        type: "artifact",
-        cacheIdentity: context.cacheKey,
-      });
-      if (response.type === "error") throw new Error(response.message);
-      if (response.type !== "bytes") {
-        throw new Error(`unexpected artifact response ${response.type}`);
+      while (this.canWriteArtifact()) {
+        const response = await this.request({
+          type: "artifact",
+          cacheIdentity: context.cacheKey,
+          part: context.parts.length,
+        });
+        if (this.#artifactContext !== context || this.#disposed || context.signal.aborted) return;
+        if (response.type !== "bytes") throw new Error("Cannot serialize the program cache");
+        if (!response.data.byteLength) {
+          const artifact = new Blob(context.parts);
+          await this.#compileCache.put(context.cacheKey, artifact, context.signal);
+          if (this.#artifactContext !== context || this.#disposed || context.signal.aborted) return;
+          this.#taskPool.promoteArtifact({ type: "loadArtifact", cacheIdentity: context.cacheKey, artifact });
+          this.#artifactContext = null;
+          return;
+        }
+        context.bytes += response.data.byteLength;
+        if (context.bytes > MAX_COMPILE_ARTIFACT_BYTES) {
+          this.#artifactContext = null;
+          return;
+        }
+        context.parts.push(new Blob([response.data as Uint8Array<ArrayBuffer>]));
       }
-      if (this.#artifactContext !== context || this.#disposed || context.signal.aborted) return;
-      if (response.data.byteLength > MAX_COMPILE_ARTIFACT_BYTES) {
-        this.#artifactContext = null;
-        return;
-      }
-      await this.#compileCache.put(context.cacheKey, response.data, context.signal);
-      if (this.#artifactContext !== context || this.#disposed || context.signal.aborted) return;
-      this.#taskPool.promoteArtifact({
-        type: "loadArtifact",
-        cacheIdentity: context.cacheKey,
-        artifact: response.data,
-      });
-      this.#artifactContext = null;
     } catch {
       if (this.#artifactContext === context) this.#artifactContext = null;
     } finally {

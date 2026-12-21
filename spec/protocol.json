@@ -523,7 +523,8 @@
     },
     "snapshot": {},
     "artifact": {
-      "cacheIdentity": "string"
+      "cacheIdentity": "string",
+      "part": "optional:u32"
     },
     "restore": {
       "data": "bytes",

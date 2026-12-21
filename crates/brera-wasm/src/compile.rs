@@ -4,7 +4,7 @@ use brera_core::{
 };
 use serde::{Deserialize, Serialize};
 
-use super::{ProjectDataFile, decode_packet, encode_packet, prepare_project_with_warnings};
+use super::{ProjectDataFile, encode_packet, prepare_project_with_warnings};
 
 #[cfg(test)]
 pub(crate) fn load_program(
@@ -298,7 +298,7 @@ fn compile_phase_name(phase: CompilePhase) -> &'static str {
     }
 }
 
-const COMPILE_ARTIFACT_VERSION: u32 = 1;
+pub(crate) const COMPILE_ARTIFACT_VERSION: u32 = 2;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -306,6 +306,8 @@ struct CompileArtifactRef<'a> {
     version: u32,
     compiler_version: u32,
     cache_identity: &'a str,
+    instructions: usize,
+    #[serde(serialize_with = "brera_model::serialize_program_metadata")]
     program: &'a Program,
 }
 
@@ -315,26 +317,51 @@ struct CompileArtifact {
     version: u32,
     compiler_version: u32,
     cache_identity: String,
+    #[serde(default)]
+    instructions: usize,
     program: Program,
+}
+
+// The cache is a metadata packet followed by independently encoded instruction blocks.
+pub(crate) fn encode_artifact_part(
+    program: &Program,
+    cache_identity: &str,
+    part: usize,
+) -> Result<Vec<u8>, brera_codec::CodecError> {
+    if part == 0 {
+        return encode_packet(&CompileArtifactRef {
+            version: COMPILE_ARTIFACT_VERSION,
+            compiler_version: brera_core::COMPILER_SEMANTIC_VERSION,
+            cache_identity,
+            instructions: program.code.len(),
+            program,
+        });
+    }
+    match program.code.cache_block(part - 1) {
+        Some(block) => encode_packet(&block),
+        None => Ok(Vec::new()),
+    }
 }
 
 pub(crate) fn encode_compile_artifact(
     program: &Program,
     cache_identity: &str,
 ) -> Result<Vec<u8>, brera_codec::CodecError> {
-    encode_packet(&CompileArtifactRef {
-        version: COMPILE_ARTIFACT_VERSION,
-        compiler_version: brera_core::COMPILER_SEMANTIC_VERSION,
-        cache_identity,
-        program,
-    })
+    let mut bytes = encode_artifact_part(program, cache_identity, 0)?;
+    let mut index = 0;
+    while let Some(block) = program.code.cache_block(index) {
+        rmp_serde::encode::write_named(&mut bytes, &block)?;
+        index += 1;
+    }
+    Ok(bytes)
 }
 
 pub(crate) fn decode_compile_artifact(
     data: &[u8],
     cache_identity: Option<&str>,
 ) -> Result<Program, LoadProgramError> {
-    let artifact = decode_packet::<CompileArtifact>(data)
+    let mut reader = rmp_serde::Deserializer::new(std::io::Cursor::new(data));
+    let mut artifact = CompileArtifact::deserialize(&mut reader)
         .map_err(|error| LoadProgramError::Artifact(error.to_string()))?;
     if artifact.version != COMPILE_ARTIFACT_VERSION {
         return Err(LoadProgramError::Artifact(format!(
@@ -352,6 +379,19 @@ pub(crate) fn decode_compile_artifact(
         return Err(LoadProgramError::Artifact(
             "compile artifact source identity mismatch".into(),
         ));
+    }
+    let code = &mut artifact.program.code;
+    if !code.is_empty() || artifact.instructions > brera_model::MAX_COMPILE_INSTRUCTIONS {
+        return Err(LoadProgramError::Artifact(
+            "invalid cached instruction count".into(),
+        ));
+    }
+    while code.len() < artifact.instructions {
+        code.read_cache_block(&mut reader, artifact.instructions)
+            .map_err(|error| LoadProgramError::Artifact(error.to_string()))?;
+    }
+    if reader.position() != data.len() as u64 {
+        return Err(LoadProgramError::Artifact("trailing cache data".into()));
     }
     Ok(artifact.program)
 }

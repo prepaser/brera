@@ -1,10 +1,11 @@
-import { fileReadLimit, isQuickSavePath } from "./provider-http.js";
-import { openZip, writeZip } from "./extension-zip.js";
-import type { ProjectFileStore } from "./project-file.js";
+import { digestBytes, fileReadLimit, isQuickSavePath } from "./provider-http.js";
+import { openZip, writeZipStream } from "./extension-zip.js";
+import type { DirectoryIndex, ProjectFileStore } from "./project-file.js";
 import { foldPath, normalizePath } from "./provider-paths.js";
 
 const ROOT_SAVE = /^(?:save[0-9]+\.sav|global\.sav|txt[0-9]+\.txt)$/i;
 const DATA_SAVE = /^(?:chara|var)_[^/]+\.dat$/i;
+const MAX_RETAINED_PREVIOUS = 16 * 1024 * 1024;
 const MAX_FILES = 20_000;
 const MAX_BYTES = 512 * 1024 * 1024;
 
@@ -40,19 +41,8 @@ export async function exportSave(store: ProjectFileStore, path: string, signal?:
 
 export async function exportSaves(store: ProjectFileStore, signal?: AbortSignal): Promise<Blob> {
   const paths = await listSaves(store, signal);
-  const files: { path: string; data: Uint8Array }[] = [];
-  let bytes = 0;
-  for (const path of paths) {
-    signal?.throwIfAborted();
-    const data = await exportSave(store, path, signal);
-    bytes += data.byteLength;
-    if (bytes > MAX_BYTES) throw new Error("Save export exceeds 512 MiB");
-    files.push({ path, data });
-  }
-  if (!files.length) throw new Error("No save files found");
-  const archive = writeZip(files);
-  if (archive.size > MAX_BYTES) throw new Error("Save export exceeds 512 MiB");
-  return archive;
+  if (!paths.length) throw new Error("No save files found");
+  return writeZipStream(paths, path => exportSave(store, path, signal), { ...(signal && { signal }), maxBytes: MAX_BYTES });
 }
 
 export async function importSaves(
@@ -66,11 +56,9 @@ export async function importSaves(
     ? await openZip(file, { ...(signal && { signal }), maxBytes: MAX_BYTES, maxExpanded: MAX_BYTES, maxEntries: MAX_FILES, maxFileBytes: MAX_BYTES })
     : [{ path: file.name, size: file.size, read: () => file.arrayBuffer().then(data => new Uint8Array(data)) }];
   if (!entries.length) throw new Error("No save files found");
-  const files: { path: string; data: Uint8Array; previous: Uint8Array | null }[] = [];
-  const conflicts: string[] = [];
   const seen = new Set<string>();
   let total = 0;
-  for (const entry of entries) {
+  const destinations = entries.map(entry => {
     signal?.throwIfAborted();
     const name = entry.path;
     const root = ROOT_SAVE.test(name) && (zip || !options.useSaveFolder);
@@ -79,18 +67,36 @@ export async function importSaves(
     if (seen.has(key)) throw new Error(`Duplicate save path: ${path}`);
     seen.add(key);
     if (entry.size > fileReadLimit(path)) throw new Error(`${path} exceeds byte limit`);
-    const data = await entry.read(signal);
-    total += data.byteLength;
+    total += entry.size;
     if (total > MAX_BYTES) throw new Error("Save import exceeds 512 MiB");
+    return { path, entry };
+  });
+  const files: { path: string; data: Blob; previous: Uint8Array | string | null }[] = [];
+  const conflicts: string[] = [];
+  const directories: DirectoryIndex = new Map();
+  let remaining = MAX_RETAINED_PREVIOUS;
+  for (const { path, entry } of destinations) {
+    signal?.throwIfAborted();
+    const data = new Blob([await entry.read(signal) as Uint8Array<ArrayBuffer>]);
     const previous = await store.readFileForWrite(path, signal);
-    if (previous !== null || await store.readFile(path, signal) !== null) conflicts.push(path);
-    files.push({ path, data, previous });
+    if (previous !== null || await store.fileExists(path, signal, directories)) conflicts.push(path);
+    if (previous && previous.byteLength > remaining) {
+      files.push({ path, data, previous: await digestBytes(previous) });
+    } else {
+      remaining -= previous?.byteLength ?? 0;
+      files.push({ path, data, previous });
+    }
   }
+  signal?.throwIfAborted();
   if (conflicts.length && (!confirmOverwrite || !await confirmOverwrite(conflicts))) throw new Error("Save import cancelled");
   const done: string[] = [];
   try {
     for (const { path, data, previous } of files) {
-      if (!await store.writeFileIfCurrent(path, data, previous, signal)) throw new Error(`Save changed during import: ${path}`);
+      signal?.throwIfAborted();
+      const expected = typeof previous === "string" ? await store.readFileForWrite(path, signal) : previous;
+      if (typeof previous === "string" && (!expected || await digestBytes(expected) !== previous)) throw new Error(`Save changed during import: ${path}`);
+      const bytes = new Uint8Array(await data.arrayBuffer());
+      if (!await store.writeFileIfCurrent(path, bytes, expected, signal)) throw new Error(`Save changed during import: ${path}`);
       done.push(path);
     }
   } catch (cause) {

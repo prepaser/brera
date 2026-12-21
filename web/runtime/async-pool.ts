@@ -6,6 +6,7 @@ import type {
 import { SharedMemoryRevisionError, WorkerTransport, type TransportOptions } from "./transport.js";
 import { SharedMemoryStore, type SharedMemoryChange } from "./shared-memory.js";
 import { MAX_QUICK_SAVE_BYTES } from "./continuation.js";
+import { compileArtifactBlob } from "./compile-cache.js";
 
 export const MAX_ASYNC_TASK_SNAPSHOT_BYTES = MAX_QUICK_SAVE_BYTES;
 const UNSYNCHRONIZED_MEMORY = -1;
@@ -13,6 +14,12 @@ const UNSYNCHRONIZED_MEMORY = -1;
 type LoadRequest = Extract<RuntimeRequest, { type: "load" | "loadArtifact" }>;
 type StreamedLoadRequest = Extract<RuntimeRequest, { type: "loadStreamed" }>;
 type TaskLoadRequest = LoadRequest | StreamedLoadRequest;
+type StoredArtifactRequest = Omit<Extract<LoadRequest, { type: "loadArtifact" }>, "artifact"> & { readonly artifact: Uint8Array | Blob };
+
+function taskLoadRequest(request: TaskLoadRequest | StoredArtifactRequest): TaskContext["request"] {
+  if (request.type !== "loadArtifact") return request;
+  return { ...request, artifact: request.artifact instanceof Blob ? request.artifact : compileArtifactBlob(request.artifact) };
+}
 
 export type AsyncTaskResult =
   | { state: "complete"; value: RuntimeValue }
@@ -35,7 +42,7 @@ export function cancelledAsyncTaskHandle(): AsyncTaskHandle {
 
 interface TaskContext {
   readonly generation: number;
-  readonly request: TaskLoadRequest;
+  readonly request: Exclude<TaskLoadRequest, { type: "loadArtifact" }> | { readonly type: "loadArtifact"; readonly cacheIdentity: string; readonly artifact: Blob };
   readonly sourceTexts: readonly string[] | null;
 }
 
@@ -111,16 +118,16 @@ export class AdaptiveTaskPool {
     }
     this.#context = {
       generation: ++this.#generation,
-      request,
+      request: taskLoadRequest(request),
       sourceTexts: sourceTexts === undefined ? null : Object.freeze([...sourceTexts]),
     };
   }
 
-  promoteArtifact(request: Extract<LoadRequest, { type: "loadArtifact" }>): void {
+  promoteArtifact(request: StoredArtifactRequest): void {
     this.ensureActive();
     const current = this.#context;
     if (!current || current.request.cacheIdentity !== request.cacheIdentity) return;
-    this.#context = { generation: current.generation, request, sourceTexts: null };
+    this.#context = { generation: current.generation, request: taskLoadRequest(request), sourceTexts: null };
   }
 
   submitOwned(
@@ -361,9 +368,15 @@ export class AdaptiveTaskPool {
       await this.checkpoint(job);
       if (job.cancelled) { this.finish(job, { state: "cancelled" }); return; }
       if (slot.generation !== job.context.generation) {
+        const stored = job.context.request;
+        const request = stored.type === "loadArtifact"
+          ? { ...stored, artifact: new Uint8Array(await stored.artifact.arrayBuffer()) }
+          : stored;
+        await this.checkpoint(job);
+        if (job.cancelled || this.#disposed) { this.finish(job, { state: "cancelled" }); return; }
         const response = job.context.sourceTexts
-          ? await slot.transport.requestStreamed(job.context.request, job.context.sourceTexts)
-          : await slot.transport.request(job.context.request);
+          ? await slot.transport.requestStreamed(request as StreamedLoadRequest, job.context.sourceTexts)
+          : await slot.transport.request(request as LoadRequest);
         if (response.type === "error") throw new Error(response.message);
         if (response.type === "compileFailed") {
           throw new Error(

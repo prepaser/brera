@@ -199,14 +199,15 @@ try {
     await combined.waitForFunction((count) => document.querySelector("#select-extension-label")?.textContent?.includes(count),
       name === "external-a" ? "external-a" : "2 extensions");
   };
+  const waitForGame = () => combined.waitForFunction(() => !document.querySelector(".app")?.classList.contains("loading") &&
+      document.querySelector("#status")?.dataset.inputKind === "integer");
   const combinedLaunch = async () => {
     await combined.locator("#extension-review").check();
     await combined.locator("#select-folder").click();
     await combined.locator("#start-project").click();
     await combinedReport.waitFor();
     await combined.locator("#extension-continue").click();
-    await combined.waitForFunction(() => !document.querySelector(".app")?.classList.contains("loading") &&
-      document.querySelector("#status")?.dataset.inputKind === "integer");
+    await waitForGame();
   };
   const edit = async () => {
     await combined.locator("#manage-extensions").click();
@@ -241,6 +242,7 @@ try {
   await combinedReport.waitFor();
   await combined.locator("#extension-continue").click();
   await combined.locator("#extension-pending").waitFor({ state: "hidden" });
+  await waitForGame();
   assert.equal(await loaded.count(), 2);
   assert.match(await combined.locator("#console").textContent(), /base-auto[\s\S]*first-order/);
   await combined.locator("#toolbar-select").click();

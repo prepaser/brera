@@ -2,18 +2,23 @@ import type { ProviderKind } from "./provider-types.js";
 
 export class LocalReadTiming {
   #files = 0;
+  #bytes = 0;
   #cached = 0;
   #openMs = 0;
   #dataMs = 0;
 
-  readonly record = (openMs: number, dataMs: number, cached: boolean): void => {
+  readonly record = (openMs: number, dataMs: number, cached: boolean, bytes: number): void => {
     this.#files++;
+    this.#bytes += bytes;
     if (cached) this.#cached++;
     this.#openMs += openMs;
     this.#dataMs += dataMs;
   };
 
-  get cached(): number { return this.#cached; }
+  report(label: string): string {
+    if (!this.#files) return "";
+    return `\n${label} · ${this.#files} ${this.#files === 1 ? "check" : "checks"} · ${this.#cached} reused · ${this.#bytes} B · open ${Math.round(this.#openMs)} ms · data ${Math.round(this.#dataMs)} ms`;
+  }
 
   mean(): { open: number; data: number } | undefined {
     if (!this.#files) return;
@@ -25,6 +30,7 @@ export class LaunchTiming {
   readonly #lines: string[];
   readonly #start: number;
   readonly localReads = new LocalReadTiming();
+  readonly resourceReads = new LocalReadTiming();
 
   constructor(provider: ProviderKind, start: number) {
     this.#start = start;
@@ -51,9 +57,9 @@ export class LaunchTiming {
   }
 
   report(): string {
-    const lines = this.#lines.join("\n");
+    const lines = this.#lines.join("\n") + this.resourceReads.report("Local resources") + this.localReads.report("Local sources");
     const mean = this.localReads.mean();
     if (!mean) return lines;
-    return lines + `\nMean per file · open ${mean.open.toFixed(1)} ms · data ${mean.data.toFixed(1)} ms\nLocal files reused · ${this.localReads.cached}`;
+    return lines + `\nMean per file · open ${mean.open.toFixed(1)} ms · data ${mean.data.toFixed(1)} ms`;
   }
 }

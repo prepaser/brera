@@ -136,7 +136,7 @@ Physical case aliases are removed after a write. If cleanup fails, the completed
 
 IndexedDB stores the compressed archive in `brera-game-library`. A content digest and the selected root identify repeat imports. A separate game ID survives explicit updates and scopes writes in `brera-zip-writes`. Removing the archive keeps the ID and saved changes. When a dedicated external directory is selected, file contents are written there and the browser remembers the directory handle and deletions.
 
-The ZIP provider combines the archive directory with overrides and deletion markers. It verifies entry size and CRC when reading stored or deflated entries. Source verification can reuse a digest for an unchanged immutable entry. Resource inventory uses the archive digest and entry path, allowing unused images and audio to stay compressed. Replacing the archive can change a replay fingerprint even when a particular resource is unchanged.
+The ZIP provider combines the archive directory with overrides and deletion markers. Launch reads share bounded ranges for adjacent sources. Sparse entries and large files use individual reads. The reader yields between batches so loading progress and cancellation remain responsive. It verifies entry size and CRC when reading stored or deflated entries. Source verification can reuse a digest for an unchanged immutable entry. Resource inventory uses the archive digest and entry path, allowing unused images and audio to stay compressed. Replacing the archive can change a replay fingerprint even when a particular resource is unchanged.
 
 Game archives support single-disk ZIP files up to 1 GiB compressed and 2 GiB expanded, subject to browser storage and project limits. ZIP64 and encrypted entries are unsupported. Use UTF-8 filenames for reliable results. For unmarked legacy filenames, Brera tries UTF-8, then Shift JIS, then EUC-KR.
 
@@ -304,7 +304,7 @@ For slow local launches with at least 128 files, Brera compares throughput at di
 
 The first number on each stage line is elapsed time in milliseconds since launch began. Durations follow the stage name. Stages overlap, so their durations do not add up to the total. A project switch validates the new program before disposing the current one. On a fresh launch, compilation or cache restoration can run alongside the replay fingerprint and console font preparation.
 
-For local folders, **Mean per file** shows the average time spent opening a file (**open**) and waiting for its bytes, including time waiting for a group to fill (**data**). **Local files reused** counts cache hits, which contribute zero to the data wait. These measurements cover completed scan reads and exclude decoding, hashing, loading the cache and the separate verification pass. Multiple reads can overlap.
+For local folders, **Mean per file** shows the average time spent opening a file (**open**) and waiting for its bytes, including time waiting for a group to fill (**data**). Cache hits contribute zero to the data wait. These averages cover the source scan and exclude decoding, hashing, loading the cache and the separate verification pass. **Local sources** summarizes that scan. **Local resources** covers resource checks across launch scans. Both show file checks, cache hits, bytes read and cumulative open and data waits. Concurrent waits can overlap.
 
 **Worker send** shows the request packet size. Streamed sources travel separately. Cached loads break down the Worker time into request decoding, program decoding, verification and installation. The round trip also includes scheduling and transfer. **First input** marks the first VM input request. **Rendered** samples a subsequent animation frame after font readiness. A hidden tab can delay that frame.
 
@@ -318,6 +318,8 @@ Expression calls also reject excluded functions with `E_CALL_SKIPPED`, before ev
 
 During launch, Brera reuses local source and configuration bytes when the folder, relative path, byte length and positive modification timestamp match. This applies to the initial scan and its verification. Hot Reload, Editor reads and save checks still read the original files. Resources and saves stay outside the source cache.
 
+Within one launch, local resource verification reopens each file and can reuse its digest if the size and positive modification time match. A replacement preserving both values during launch can escape detection. The next launch starts with fresh resource digests. Replay verification and Hot Reload do not reuse this launch cache.
+
 IndexedDB stores up to four folder snapshots with up to 64 MiB of source bytes each. Multiple packages under a shared root use the same snapshot. Files beyond the limit and files without a usable timestamp are read directly. Without durable folder identity or browser storage, reuse is limited to the current launch.
 
 Long scans save completed reads in the background. The first update is eligible after 15 seconds. Further updates require another 15 seconds and twice as many new files as at the previous update. Cancelling also queues any outstanding changes. Partial updates preserve previously cached files the scan has yet to reach, within the same storage budget. The next launch still checks file metadata and folder membership.
@@ -326,7 +328,9 @@ An external edit that preserves both size and modification time can leave cached
 
 ## Compiled Program Cache
 
-Compiled programs are cached in IndexedDB. The cache key combines the optimized Wasm hash with a SHA-256 digest of the complete program bundle and project data files. Cached bytecode is decoded and verified inside Wasm before execution; corrupt or incompatible entries are ignored and recompiled. Fresh compilations become runnable before their bytecode artifact is serialized. Brera requests and persists that artifact during an idle `NeedInput` or `Halt` period, so cache encoding does not extend the initial compile critical path.
+Compiled programs are cached in IndexedDB. The cache key combines the optimized Wasm hash with a SHA-256 digest of the complete program bundle and project data files. Wasm decodes and verifies cached bytecode before execution. Corrupt or incompatible entries trigger recompilation.
+
+Brera schedules cache creation after one second at an untimed input prompt or after the VM halts. The worker serializes metadata and blocks of up to 4,096 instructions in separate requests. Input can run between blocks. The browser commits the completed artifact in one transaction. Async workers read their generation’s immutable Blob on demand, even if the cache entry has since been evicted. This internal format is independent of game saves and quick continuations.
 
 Artifact verification requires callable entry and dispatch functions while preserving isolation of skipped functions. Loads that reuse compiled bytecode refresh project data warnings from the current files and retain compiler diagnostics.
 
@@ -487,6 +491,8 @@ Registered map payloads reject duplicate UTF-16 keys before modifying VM state, 
 
 Sparse save arrays retain ordered default regions and explicit exceptions without expanding the logical array. Native binary save encoding streams their effective values and enforces its output budget before allocating oversized strings. Row/plane skips close a populated current axis before skipping empty structure.
 
+Browser-stored ZIP saves and saves in external ZIP folders support the same header reads as local files. A save inside the archive itself still requires a complete read to check its CRC.
+
 The built-in save and load menus read headers for the displayed page of up to 20 slots. Load also checks the autosave. Selecting another page by number reads its headers before a slot can be selected. The host shares a directory listing for the duration of a page scan. Standalone `CHKDATA` requests are independent.
 
 Local files can supply a prefix for ESAV and UTF-8 BOM headers. A long description or uncertain encoding falls back to the whole file. Selecting a load slot always reads and validates the complete document. The menu reports incompatible documents and lets the player choose again. An unreadable slot cannot bypass overwrite confirmation.
@@ -575,6 +581,8 @@ Import validates the project fingerprint and continuation before playback, then 
 ### Project identity
 
 The project fingerprint covers the versioned bundle, resources, and extension selection. Runtime and Wasm hashes are not part of that fingerprint, so runtime changes can instead fail continuation validation or cause divergence during playback. Canonicalized project record keys and versioned host fields avoid changes from unrelated packet fields while preserving source and output order.
+
+Large project fingerprints use a dedicated worker to hash the encoded chunks. The main thread limits outstanding data and can compute the same fingerprint locally if the worker is unavailable.
 
 Recording and import verify a fresh effective resource scan against the committed load or hot reload. A `resources/` memory overlay can mask an underlying file change. `sound/` and `font/` remain tied to their loaded baseline even when shadowed, because the active host can still use it. The inventory covers those three trees, but not arbitrary project-relative files or an atomic snapshot of external changes. A resource-only reload can preserve a recording when the effective identity remains unchanged.
 

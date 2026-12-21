@@ -106,6 +106,21 @@ export function abortableTimer(
   });
 }
 
+export function timeBudget() {
+  let deadline = performance.now() + 12;
+  let yielding: Promise<void> | undefined;
+  return async (signal?: AbortSignal) => {
+    signal?.throwIfAborted();
+    if (yielding || performance.now() >= deadline) {
+      await (yielding ??= schedulerYield().then(() => {
+        deadline = performance.now() + 12;
+        yielding = undefined;
+      }));
+      signal?.throwIfAborted();
+    }
+  };
+}
+
 export function schedulerYield(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }

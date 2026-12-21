@@ -9,7 +9,7 @@ await mkdir("build/runtime", { recursive: true });
 const bundle = "build/runtime/compile-cache-browser.js";
 await build({
   stdin: {
-    contents: 'export { CompileArtifactCache, MAX_COMPILE_ARTIFACT_BYTES } from "./web/runtime/compile-cache.ts";',
+    contents: 'export { CompileArtifactCache, MAX_COMPILE_ARTIFACT_BYTES, compileArtifactBlob } from "./web/runtime/compile-cache.ts";',
     resolveDir: process.cwd(),
     sourcefile: "compile-cache-browser-entry.ts",
   },
@@ -270,6 +270,16 @@ try {
       budgetKept,
     };
   });
+  const blobResult = await page.evaluate(async () => {
+    const cache = new BreraCompileCacheTest.CompileArtifactCache();
+    const original = new Blob([Uint8Array.of(4, 5, 6)]);
+    await cache.put("blob-artifact", original);
+    const bytes = await cache.get("blob-artifact");
+    const blob = BreraCompileCacheTest.compileArtifactBlob(bytes);
+    await cache.delete("blob-artifact");
+    return { bytes: [...bytes], retained: [...new Uint8Array(await blob.arrayBuffer())], size: blob.size };
+  });
+  assert.deepEqual(blobResult, { bytes: [4, 5, 6], retained: [4, 5, 6], size: 3 });
   assert.deepEqual(result, {
     reopened: [1],
     versioned: [2],

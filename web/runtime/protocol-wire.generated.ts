@@ -96,7 +96,8 @@ export const RUNTIME_REQUEST_SCHEMAS = {
   },
   "snapshot": {},
   "artifact": {
-    "cacheIdentity": "string"
+    "cacheIdentity": "string",
+    "part": "optional:u32"
   },
   "restore": {
     "data": "bytes",
@@ -471,6 +472,7 @@ export type RuntimeRequest =
   | {
       type: "artifact";
       cacheIdentity: string;
+      part?: number;
     }
   | {
       type: "restore";

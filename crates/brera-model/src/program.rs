@@ -43,6 +43,22 @@ pub struct CompileStats {
     pub instruction_count: u32,
 }
 
+thread_local! { static OMIT_CODE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+
+pub fn serialize_program_metadata<S: serde::Serializer>(
+    program: &Program,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    struct Reset(bool);
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            OMIT_CODE.set(self.0);
+        }
+    }
+    let _reset = Reset(OMIT_CODE.replace(true));
+    program.serialize(serializer)
+}
+
 pub(crate) const INSTRUCTION_CHUNK_SIZE: usize = 4096;
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -257,11 +273,71 @@ impl Serialize for InstructionStore {
     where
         S: serde::Serializer,
     {
+        if OMIT_CODE.get() {
+            return serializer.serialize_seq(Some(0))?.end();
+        }
         let mut sequence = serializer.serialize_seq(Some(self.len))?;
         for instruction in self.iter() {
             sequence.serialize_element(instruction)?;
         }
         sequence.end()
+    }
+}
+
+struct CacheBlockRef<'a>(&'a [Instruction]);
+
+impl Serialize for CacheBlockRef<'_> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_seq(self.0.iter().map(CachedInstructionRef::from))
+    }
+}
+
+impl InstructionStore {
+    pub fn cache_block(&self, index: usize) -> Option<impl Serialize + '_> {
+        self.chunks.get(index).map(|chunk| CacheBlockRef(chunk))
+    }
+
+    pub fn read_cache_block<'de, D: serde::Deserializer<'de>>(
+        &mut self,
+        decoder: D,
+        total: usize,
+    ) -> Result<(), D::Error> {
+        struct Block(usize);
+
+        impl<'de> serde::de::Visitor<'de> for Block {
+            type Value = Vec<Instruction>;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                write!(formatter, "a block of {} instructions", self.0)
+            }
+
+            fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
+                if seq.size_hint() != Some(self.0) {
+                    return Err(serde::de::Error::custom(
+                        "invalid cached instruction block size",
+                    ));
+                }
+                let mut block = Vec::with_capacity(self.0);
+                for i in 0..self.0 {
+                    let item = seq
+                        .next_element::<CachedInstruction>()?
+                        .ok_or_else(|| serde::de::Error::invalid_length(i, &self))?;
+                    block.push(Instruction::from(item));
+                }
+                Ok(block)
+            }
+        }
+
+        let count = total.saturating_sub(self.len).min(INSTRUCTION_CHUNK_SIZE);
+        if count == 0
+            || !self.len.is_multiple_of(INSTRUCTION_CHUNK_SIZE)
+            || total > crate::MAX_COMPILE_INSTRUCTIONS
+        {
+            return Err(serde::de::Error::custom("invalid cached instruction count"));
+        }
+        self.chunks.push(decoder.deserialize_seq(Block(count))?);
+        self.len += count;
+        Ok(())
     }
 }
 
@@ -881,9 +957,46 @@ boxed_instruction!(TimedWaitInstruction {
 boxed_instruction!(PickupCharactersInstruction { values: Vec<ExprCode>, allow_negative: Vec<bool>, span: Span });
 boxed_instruction!(AudioInstruction { command: AudioCommand, path: Option<ExprCode>, value: Option<ExprCode>, span: Span });
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "op", rename_all = "camelCase")]
-pub enum Instruction {
+macro_rules! instruction_types {
+    ($( $name:ident { $( $(#[$attr:meta])* $field:ident : $ty:ty, )* }, )* ; $( $tuple:ident ($item:ty), )*) => {
+        #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+        #[serde(tag = "op", rename_all = "camelCase")]
+        pub enum Instruction {
+            $( $name { $( $(#[$attr])* $field: $ty, )* }, )*
+            $( $tuple($item), )*
+        }
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        enum CachedInstructionRef<'a> {
+            $( $name { $( $field: &'a $ty, )* }, )*
+            $( $tuple(&'a $item), )*
+        }
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        enum CachedInstruction {
+            $( $name { $( $(#[$attr])* $field: $ty, )* }, )*
+            $( $tuple($item), )*
+        }
+        impl<'a> From<&'a Instruction> for CachedInstructionRef<'a> {
+            fn from(value: &'a Instruction) -> Self {
+                match value {
+                    $( Instruction::$name { $( $field, )* } => Self::$name { $( $field, )* }, )*
+                    $( Instruction::$tuple(value) => Self::$tuple(value), )*
+                }
+            }
+        }
+        impl From<CachedInstruction> for Instruction {
+            fn from(value: CachedInstruction) -> Self {
+                match value {
+                    $( CachedInstruction::$name { $( $field, )* } => Self::$name { $( $field, )* }, )*
+                    $( CachedInstruction::$tuple(value) => Self::$tuple(value), )*
+                }
+            }
+        }
+    };
+}
+
+instruction_types! {
     TrackBuiltin {
         builtin: u32,
         span: Span,
@@ -920,10 +1033,6 @@ pub enum Instruction {
         default_color: bool,
         span: Span,
     },
-    PrintData(Box<PrintDataInstruction>),
-    StringData(Box<StringDataInstruction>),
-    PrintButton(Box<PrintButtonInstruction>),
-    HtmlPrint(Box<HtmlPrintInstruction>),
     HtmlPrintIsland {
         value: ExprCode,
         span: Span,
@@ -931,7 +1040,6 @@ pub enum Instruction {
     HtmlPrintIslandClear {
         span: Span,
     },
-    PrintImage(Box<PrintImageInstruction>),
     PrintShape {
         kind: PrintShape,
         values: Vec<MixedExpression>,
@@ -966,25 +1074,16 @@ pub enum Instruction {
         mode: ExprCode,
         span: Span,
     },
-    Set(Arc<SetInstruction>),
     SetInternal {
         variable: VariableId,
         value: ExprCode,
         span: Span,
     },
-    SelectDispatch(Box<SelectDispatchInstruction>),
     ValidateCase {
         variable: VariableId,
         values: Vec<ExprCode>,
         span: Span,
     },
-    SetMany(Box<SetManyInstruction>),
-    DataTableColumnOptions(Box<DataTableColumnOptionsInstruction>),
-    Add(Box<AddInstruction>),
-    Update(Box<UpdateInstruction>),
-    Times(Box<TimesInstruction>),
-    VarSet(Box<VarSetInstruction>),
-    CharacterVarSet(Box<CharacterVarSetInstruction>),
     DeclareDynamic {
         variable: VariableId,
         value: Option<Box<ExprCode>>,
@@ -999,7 +1098,6 @@ pub enum Instruction {
         variable: VariableId,
         span: Span,
     },
-    SaveData(Box<SaveDataInstruction>),
     DeleteData {
         slot: ExprCode,
         span: Span,
@@ -1021,7 +1119,6 @@ pub enum Instruction {
         name: ExprCode,
         span: Span,
     },
-    SaveChara(Box<SaveCharaInstruction>),
     BindReference {
         target: VariableId,
         source: Box<ReferenceSource>,
@@ -1048,14 +1145,6 @@ pub enum Instruction {
         target: VariableId,
         span: Span,
     },
-    BitUpdate(Box<BitUpdateInstruction>),
-    Split(Box<SplitInstruction>),
-    HtmlTagSplit(Box<HtmlTagSplitInstruction>),
-    Swap(Box<SwapInstruction>),
-    ArrayCopy(Box<ArrayCopyInstruction>),
-    ArrayRemove(Box<ArrayRemoveInstruction>),
-    ArraySort(Box<ArraySortInstruction>),
-    ArrayShift(Box<ArrayShiftInstruction>),
     Jump {
         target: u32,
         span: Span,
@@ -1071,14 +1160,12 @@ pub enum Instruction {
         target: u32,
         span: Span,
     },
-    JumpIfLoopEnd(Arc<JumpIfLoopEndInstruction>),
     Call {
         function: FunctionId,
         arguments: Arc<[Option<ExprCode>]>,
         tail: bool,
         span: Span,
     },
-    DynamicCall(Box<DynamicCallInstruction>),
     DefaultTitle {
         #[serde(default)]
         force: bool,
@@ -1129,7 +1216,6 @@ pub enum Instruction {
         force: bool,
         span: Span,
     },
-    TimedWait(Box<TimedWaitInstruction>),
     ClearLine {
         lines: ExprCode,
         span: Span,
@@ -1178,7 +1264,6 @@ pub enum Instruction {
         values: Vec<ExprCode>,
         span: Span,
     },
-    PickupCharacters(Box<PickupCharactersInstruction>),
     SortCharacters {
         key: Box<VariableTarget>,
         descending: bool,
@@ -1238,7 +1323,6 @@ pub enum Instruction {
         command: ExprCode,
         span: Span,
     },
-    Audio(Box<AudioInstruction>),
     TextBox {
         command: TextBoxCommand,
         span: Span,
@@ -1248,7 +1332,6 @@ pub enum Instruction {
         arguments: Vec<ExprCode>,
         span: Span,
     },
-    Graphics(Box<GraphicsInstruction>),
     Tooltip {
         command: TooltipCommand,
         arguments: Vec<ExprCode>,
@@ -1260,6 +1343,37 @@ pub enum Instruction {
     Halt {
         span: Span,
     },
+    ;
+    PrintData(Box<PrintDataInstruction>),
+    StringData(Box<StringDataInstruction>),
+    PrintButton(Box<PrintButtonInstruction>),
+    HtmlPrint(Box<HtmlPrintInstruction>),
+    PrintImage(Box<PrintImageInstruction>),
+    Set(Arc<SetInstruction>),
+    SelectDispatch(Box<SelectDispatchInstruction>),
+    SetMany(Box<SetManyInstruction>),
+    DataTableColumnOptions(Box<DataTableColumnOptionsInstruction>),
+    Add(Box<AddInstruction>),
+    Update(Box<UpdateInstruction>),
+    Times(Box<TimesInstruction>),
+    VarSet(Box<VarSetInstruction>),
+    CharacterVarSet(Box<CharacterVarSetInstruction>),
+    SaveData(Box<SaveDataInstruction>),
+    SaveChara(Box<SaveCharaInstruction>),
+    BitUpdate(Box<BitUpdateInstruction>),
+    Split(Box<SplitInstruction>),
+    HtmlTagSplit(Box<HtmlTagSplitInstruction>),
+    Swap(Box<SwapInstruction>),
+    ArrayCopy(Box<ArrayCopyInstruction>),
+    ArrayRemove(Box<ArrayRemoveInstruction>),
+    ArraySort(Box<ArraySortInstruction>),
+    ArrayShift(Box<ArrayShiftInstruction>),
+    JumpIfLoopEnd(Arc<JumpIfLoopEndInstruction>),
+    DynamicCall(Box<DynamicCallInstruction>),
+    TimedWait(Box<TimedWaitInstruction>),
+    PickupCharacters(Box<PickupCharactersInstruction>),
+    Audio(Box<AudioInstruction>),
+    Graphics(Box<GraphicsInstruction>),
     Fault(Box<FaultInstruction>),
 }
 
@@ -1952,6 +2066,27 @@ mod instruction_store_tests {
         let decoded: InstructionStore =
             rmp_serde::from_slice(&encoded_store).expect("store decoding");
         assert_eq!(decoded, store);
+    }
+
+    #[test]
+    fn cache_instructions_preserve_public_format() {
+        let mut store = InstructionStore::default();
+        store.push(instruction(3));
+        store.push(Instruction::Halt {
+            span: Span::line(4, 1, 0),
+        });
+        let public = rmp_serde::to_vec_named(&store).unwrap();
+        let cache = rmp_serde::to_vec_named(&store.cache_block(0).unwrap()).unwrap();
+        let mut decoded = InstructionStore::default();
+        decoded
+            .read_cache_block(
+                &mut rmp_serde::Deserializer::new(cache.as_slice()),
+                store.len(),
+            )
+            .unwrap();
+        assert_eq!(decoded, store);
+        assert_eq!(rmp_serde::to_vec_named(&decoded).unwrap(), public);
+        assert!(rmp_serde::from_slice::<InstructionStore>(&cache).is_err());
     }
 
     #[test]

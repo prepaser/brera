@@ -4423,6 +4423,33 @@ assert.deepEqual(resourceRequests.sort(), ["", "font", "resources", "sound"]);
 const replayBundle = { profile: "emuEe", sources: [{ path: "MAIN.ERB", text: "@SYSTEM_TITLE\nRETURN\n", layer: 0 }] };
 const replayResourceFingerprint = await runtimeProjectFingerprint(replayBundle, resourceProvider, null);
 const verifiedInventory = await providerResourceInventory(resourceProvider);
+{
+  let modified = 1;
+  let data = Uint8Array.of(5);
+  let reads = 0;
+  const local = {
+    kind: "local",
+    async list(path) {
+      return path === "" ? [{ path: "resources", directory: true }] : [{ path: "resources/a.png", directory: false }];
+    },
+    async openFile() {
+      const file = new File([data], "a.png", { lastModified: modified });
+      const read = file.arrayBuffer.bind(file);
+      file.arrayBuffer = () => { reads++; return read(); };
+      return file;
+    },
+    async readFile() { return data.slice(); },
+  };
+  const localResources = { files: new WeakMap() };
+  const first = await providerResourceRevision(local, { localResources });
+  assert.equal(first, await providerResourceRevision(local, { localResources }));
+  assert.equal(reads, 1);
+  data = Uint8Array.of(6);
+  assert.notEqual(first, await providerResourceRevision(local));
+  modified++;
+  assert.notEqual(first, await providerResourceRevision(local, { localResources }));
+  assert.equal(reads, 2);
+}
 resourceRequests.length = 0;
 const verifiedFingerprint = await runtimeProjectFingerprintWithInventory(replayBundle, resourceProvider, null, {}, verifiedInventory);
 assert.equal(verifiedFingerprint.fingerprint, replayResourceFingerprint);

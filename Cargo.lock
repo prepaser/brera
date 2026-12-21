@@ -188,7 +188,9 @@ version = "1.0.2"
 dependencies = [
  "brera-codec",
  "brera-core",
+ "brera-model",
  "brera-vm",
+ "rmp-serde",
  "serde",
  "serde_bytes",
  "wasm-bindgen",

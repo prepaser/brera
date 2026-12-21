@@ -11,12 +11,16 @@ const bundle = await build({
   platform: "node",
   write: false,
 });
-const { writeZip, openZip } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
+const { writeZipStream, openZip } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
 const encoder = new TextEncoder();
-const game = async (message) => Buffer.from(await writeZip([
-  { path: "collection/game/ERB/MAIN.ERB", data: encoder.encode(`@SYSTEM_TITLE\nPRINTL ${message}\nINPUT\nRETURN\n`) },
-  { path: "collection/game/CSV/GAMEBASE.CSV", data: encoder.encode("version,1\n") },
-]).arrayBuffer());
+const game = async message => {
+  const sources = new Map([
+    ["collection/game/ERB/MAIN.ERB", `@SYSTEM_TITLE\nPRINTL ${message}\nINPUT\nRETURN\n`],
+    ["collection/game/CSV/GAMEBASE.CSV", "version,1\n"],
+  ]);
+  const zip = await writeZipStream([...sources.keys()], async path => encoder.encode(sources.get(path)));
+  return Buffer.from(await zip.arrayBuffer());
+};
 const inputFile = (name, buffer) => ({ name, mimeType: "application/zip", buffer });
 const html = await readFile(new URL("../brera.html", import.meta.url));
 const server = createServer((_, response) => response.writeHead(200, { "content-type": "text/html" }).end(html));
@@ -82,6 +86,13 @@ try {
   await saves();
   await slot("save01.sav").waitFor();
   assert.equal(await slot("save02.sav").count(), 0);
+  const damaged = await writeZipStream(["save01.sav", "save02.sav"], async path => encoder.encode("replacement-" + path));
+  const corrupt = Buffer.from(await damaged.arrayBuffer());
+  corrupt[corrupt.indexOf("replacement-save02.sav")] ^= 1;
+  await upload("#save-import-button", inputFile("damaged.zip", corrupt));
+  await page.locator("#save-manager").getByText(/Corrupt ZIP entry/).waitFor();
+  assert.equal((await download("#save-files button:last-child")).toString(), "persistent");
+
   await upload("#save-import-button", inputFile("saves.zip", backup));
   await slot("save02.sav").waitFor();
   assert.equal((await download("#save-files button:last-child")).toString(), "temporary");

@@ -471,11 +471,17 @@ pub(crate) fn dispatch(runtime: &mut super::Runtime, bytes: &[u8]) -> Vec<u8> {
                 event: vm.run(budget),
             },
         ),
-        Request::Artifact { cache_identity } => runtime.vm.as_ref().map_or_else(
+        Request::Artifact {
+            cache_identity,
+            part,
+        } => runtime.vm.as_ref().map_or_else(
             || Response::Error {
                 message: "runtime is not loaded".into(),
             },
-            |vm| match encode_compile_artifact(vm.program(), &cache_identity) {
+            |vm| match part.map_or_else(
+                || encode_compile_artifact(vm.program(), &cache_identity),
+                |part| compile::encode_artifact_part(vm.program(), &cache_identity, part as usize),
+            ) {
                 Ok(data) => Response::Bytes {
                     data: ByteBuf::from(data),
                 },

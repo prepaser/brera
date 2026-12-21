@@ -3496,7 +3496,8 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
     onProgress: scan.update,
     onLocalRead: localReads.record,
   };
-  const verification = (): RevisionOptions => ({ ...scan.verification(), localSources });
+  const localResources = { files: new WeakMap(), record: timing?.resourceReads.record };
+  const verification = (): RevisionOptions => ({ ...scan.verification(), localSources, localResources });
   if (projectSelect) projectSelect.hidden = true;
   setProjectLoading(true);
   let pendingWorkspace: EditorSourceWorkspace | null = null;
@@ -3518,7 +3519,7 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
       provider.invalidate?.();
       for (const source of sources) source.root.invalidate?.();
       const resourceScan = timing?.start("Resource scan");
-      const baseResources = await providerResourceRevision(provider, scan.verification());
+      const baseResources = await providerResourceRevision(provider, verification());
       resourceScan?.();
       const sourceScan = timing?.start("Source scan");
       const scannedProject = await scanProviderBundleSnapshot(provider, scanOptions);
@@ -3546,7 +3547,7 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
       }
       assertSelectionCurrent();
       if (sourceRevision !== persistentSourceRevision) continue;
-      const resourcesBeforeScan = await resourceRevisionForSelection(provider, loadedExtension, scan.verification(), baseResources);
+      const resourcesBeforeScan = await resourceRevisionForSelection(provider, loadedExtension, verification(), baseResources);
       const watch = createReloadWatch(provider, project, scannedProject.receipt, loadedExtension, projectName, sources);
       const verify = timing?.start("Revision check");
       const baseline = await abortable(watch.revision(verification()), scanController.signal);

@@ -14,8 +14,14 @@ import {
   openIdbDatabase,
   runIdbTransaction,
 } from "./idb.js";
-import { abortableHostWait } from "./runtime-helpers.js";
+import { abortableHostWait, timeBudget } from "./runtime-helpers.js";
 import { hasIsolatedSurrogate, type CompileSourceDescriptor, type ProgramSource } from "./protocol.js";
+
+const artifactBlobs = new WeakMap<Uint8Array, Blob>();
+
+export function compileArtifactBlob(bytes: Uint8Array): Blob {
+  return artifactBlobs.get(bytes) ?? new Blob([bytes as Uint8Array<ArrayBuffer>]);
+}
 
 export class CompileArtifactCache {
   async hashSources(sources: readonly ProgramSource[], signal?: AbortSignal) {
@@ -24,13 +30,14 @@ export class CompileArtifactCache {
     const descriptors = new Array<CompileSourceDescriptor>(sources.length);
     const digests = new Uint8Array(sources.length * SHA256_BYTES);
     let next = 0;
+    const checkpoint = timeBudget();
     await Promise.all(
       Array.from(
         { length: Math.min(HASH_CONCURRENCY, sources.length) },
         async () => {
           while (next < sources.length) {
-            throwIfAborted(signal);
             const index = next++;
+            await checkpoint(signal);
             const { path, layer, text: source } = sources[index]!;
             if (typeof source !== "string") throw new Error("streamed compile sources must be strings");
             if (hasIsolatedSurrogate(source)) {
@@ -78,18 +85,18 @@ export class CompileArtifactCache {
     return undefined;
   }
 
-  async put(key: string, artifact: Uint8Array, signal?: AbortSignal): Promise<void> {
+  async put(key: string, artifact: Uint8Array | Blob, signal?: AbortSignal): Promise<void> {
     throwIfAborted(signal);
-    if (artifact.byteLength > MAX_COMPILE_ARTIFACT_BYTES) return;
-    let data: ArrayBuffer | undefined;
+    if ((artifact instanceof Blob ? artifact.size : artifact.byteLength) > MAX_COMPILE_ARTIFACT_BYTES) return;
+    let data: ArrayBuffer | Blob | undefined;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       throwIfAborted(signal);
       let opened: IDBDatabase | undefined;
       try {
         opened = await openDatabase(signal);
-        data ??= artifact.buffer instanceof ArrayBuffer && artifact.byteLength === artifact.buffer.byteLength
-          ? artifact.buffer
-          : artifact.slice().buffer;
+        data ??= artifact instanceof Blob ? artifact
+          : artifact.buffer instanceof ArrayBuffer && artifact.byteLength === artifact.buffer.byteLength
+            ? artifact.buffer : artifact.slice().buffer;
         await writeArtifactWithQuotaRecovery(opened, key, data, signal);
         await trim(opened, key, signal);
         throwIfAborted(signal);
@@ -144,8 +151,8 @@ function metadataKey(key: string): IDBValidKey {
   return ["entry", key];
 }
 
-function decodeProgramArtifact(value: unknown): ArrayBuffer | undefined {
-  return value instanceof ArrayBuffer ? value : undefined;
+function decodeProgramArtifact(value: unknown): ArrayBuffer | Blob | undefined {
+  return value instanceof ArrayBuffer || value instanceof Blob ? value : undefined;
 }
 
 function decodeMetadata(value: unknown): CacheMetadata | undefined {
@@ -172,7 +179,7 @@ async function touchArtifact(
   key: string,
   signal?: AbortSignal,
 ): Promise<Uint8Array | undefined> {
-  let artifact: ArrayBuffer | undefined;
+  let artifact: ArrayBuffer | Blob | undefined;
   await runIdbTransaction(
     database,
     [STORE, META_STORE],
@@ -190,7 +197,7 @@ async function touchArtifact(
         artifact = value;
         const order = Math.max(counter, currentMetadata?.order ?? 0) + 1;
         track(metadata.put({
-          bytes: value.byteLength,
+          bytes: value instanceof Blob ? value.size : value.byteLength,
           lastUsed: Date.now(),
           order,
         }, metadataKey(key)));
@@ -220,13 +227,19 @@ async function touchArtifact(
     },
     signal,
   );
-  return artifact ? new Uint8Array(artifact) : undefined;
+  if (!artifact) return undefined;
+  if (artifact instanceof Blob) {
+    const bytes = new Uint8Array(await abortableHostWait(artifact.arrayBuffer(), signal));
+    artifactBlobs.set(bytes, artifact);
+    return bytes;
+  }
+  return new Uint8Array(artifact);
 }
 
 function writeArtifact(
   database: IDBDatabase,
   key: string,
-  artifact: ArrayBuffer,
+  artifact: ArrayBuffer | Blob,
   signal?: AbortSignal,
 ): Promise<void> {
   throwIfAborted(signal);
@@ -277,7 +290,7 @@ function writeArtifact(
         const order = decodeCounter(request.result) + 1;
         try {
           store.put(artifact, key);
-          metadata.put({ bytes: artifact.byteLength, lastUsed: Date.now(), order }, metadataKey(key));
+          metadata.put({ bytes: artifact instanceof Blob ? artifact.size : artifact.byteLength, lastUsed: Date.now(), order }, metadataKey(key));
           metadata.put({ value: order }, COUNTER_KEY);
         } catch (error) {
           pendingError = error;
@@ -302,7 +315,7 @@ function writeArtifact(
 async function writeArtifactWithQuotaRecovery(
   database: IDBDatabase,
   key: string,
-  artifact: ArrayBuffer,
+  artifact: ArrayBuffer | Blob,
   signal?: AbortSignal,
 ): Promise<void> {
   throwIfAborted(signal);

@@ -106,9 +106,9 @@ export async function scanProviderBundleSnapshot(
   const signal = options.signal;
   const progress = new ScanProgressReporter(options.onProgress, signal);
   const local = provider.kind === "local" && options.localSources;
-  const onRead: ScanBatchOptions["onRead"] = local ? (open, data, cached) => {
+  const onRead: ScanBatchOptions["onRead"] = local ? (open, data, cached, bytes) => {
     if (!cached) progress.localReads++;
-    options.onLocalRead?.(open, data, cached);
+    options.onLocalRead?.(open, data, cached, bytes);
   } : options.onLocalRead;
   const batch = provider.createScanBatch?.({
     ...(options.localSources && { localSources: options.localSources }),

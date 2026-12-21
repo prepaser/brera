@@ -44,6 +44,12 @@ export interface ProviderRequestOptions {
   readonly signal?: AbortSignal;
   readonly onProgress?: (bytes: number) => void;
   readonly expectedDigest?: string;
+  readonly localResources?: LocalResourceCache;
+}
+
+export interface LocalResourceCache {
+  readonly files: WeakMap<FileProvider, Map<string, { size: number; modified: number; digest: string }>>;
+  readonly record?: ScanBatchOptions["onRead"];
 }
 
 export interface ProviderFileRead {
@@ -84,14 +90,14 @@ export interface ProviderCapabilities {
   readonly delete: boolean;
 }
 
-export type ProviderReader = Pick<FileProvider, "readFile" | "readFileWithReceipt">;
+export type ProviderReader = Pick<FileProvider, "readFile" | "readFileWithReceipt" | "openFile">;
 export type ScanBatch = ProviderReader & Pick<FileProvider, "list">;
 
 export interface ScanBatchOptions {
   verifyOnly?: boolean;
   onEntry?: () => void;
   includeFiles?: boolean;
-  onRead?: (openMs: number, dataMs: number, cached: boolean) => void;
+  onRead?: (openMs: number, dataMs: number, cached: boolean, bytes: number) => void;
   localSources?: LocalSourceCache;
 }
 
@@ -103,6 +109,7 @@ export interface FileProvider {
   readonly writable: boolean;
   list(path: string, signal?: AbortSignal, onProgress?: ProviderProgressObserver): Promise<ProviderEntry[]>;
   listForWrite?(path: string, signal?: AbortSignal, onProgress?: ProviderProgressObserver): Promise<ProviderEntry[]>;
+  resolveUniqueWritePath?(path: string, signal?: AbortSignal): Promise<string | null>;
   loadProjectFiles?(options?: ProviderRequestOptions): Promise<readonly ProviderFile[] | null>;
   listProjectFiles?(options?: ProviderRequestOptions): Promise<readonly string[] | null>;
   createReadBatch?(): ProviderReader;
