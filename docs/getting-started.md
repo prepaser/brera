@@ -31,7 +31,9 @@ Brera copies the compressed archive into browser storage once and leaves the ori
 
 Use **Select** to reopen an installed game. **Update** replaces its archive while keeping its save location, saved files and edits. Local changes take precedence over files in the replacement archive. Opening a different ZIP with **Open ZIP** creates a separate game.
 
-**Remove** deletes the installed archive and its recent entries. Reopening the identical archive and choosing the same game restores the association with saved files. Clearing site data can remove both the library and browser saves. [Export a backup](#import-and-export) before clearing storage or changing browsers.
+**Remove** deletes the installed archive and its recent entries. Reopening the identical archive and choosing the same game restores the most recently removed copy’s saved files. Clearing site data can remove both the library and browser saves. [Export a backup](#import-and-export) before clearing storage or changing browsers.
+
+For older ZIPs, Brera reads Unicode path metadata when available and estimates whether legacy names use Shift_JIS or Korean CP949. If filenames look wrong or resources are missing, repack the game with UTF-8 filenames and use **Update**.
 
 ### Permissions and History
 

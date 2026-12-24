@@ -44,6 +44,7 @@ function createHarness(overrides = {}) {
   const messages = [];
   const listeners = new Set();
   const scope = {
+    location: { hash: "" },
     postMessage(value) { messages.push(value); },
     addEventListener(type, listener) {
       if (type === "message") listeners.add(listener);

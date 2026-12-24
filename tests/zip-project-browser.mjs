@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { crc32 } from "node:zlib";
 import { build } from "esbuild";
 import { launchChromium } from "./lib/browser.mjs";
 
@@ -13,6 +14,35 @@ const bundle = await build({
 });
 const { writeZipStream, openZip } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
 const encoder = new TextEncoder();
+async function legacyZip(name, unicode, checksum = crc32(name)) {
+  const file = await writeZipStream(["x".repeat(name.length)], async () => encoder.encode("data"));
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const end = bytes.subarray(-22);
+  const central = end.readUInt32LE(16);
+  bytes.writeUInt16LE(0, 6);
+  bytes.writeUInt16LE(0, central + 8);
+  name.copy(bytes, 30);
+  name.copy(bytes, central + 46);
+  if (!unicode) return new Blob([bytes]);
+  const field = Buffer.alloc(9 + Buffer.byteLength(unicode));
+  field.writeUInt16LE(0x7075);
+  field.writeUInt16LE(field.length - 4, 2);
+  field[4] = 1;
+  field.writeUInt32LE(checksum, 5);
+  field.write(unicode, 9);
+  bytes.writeUInt16LE(field.length, central + 30);
+  end.writeUInt32LE(end.readUInt32LE(12) + field.length, 12);
+  return new Blob([bytes.subarray(0, -22), field, end]);
+}
+const korean = Buffer.from("c7d1b1db2e747874", "hex");
+const japanese = Buffer.from("8365835883672e747874", "hex");
+assert.equal((await openZip(await legacyZip(korean)))[0].path, "한글.txt");
+assert.equal((await openZip(await legacyZip(japanese)))[0].path, "テスト.txt");
+assert.equal((await openZip(await legacyZip(korean, "원본.txt")))[0].path, "원본.txt");
+assert.equal((await openZip(await legacyZip(korean, "다른.txt", 0)))[0].path, "한글.txt");
+await assert.rejects(openZip(await legacyZip(korean, "../escape")), /unsafe ZIP path/);
+await assert.rejects(openZip(await legacyZip(korean), { utf8Only: true }), /UTF-8/);
+
 const game = async message => {
   const sources = new Map([
     ["collection/game/ERB/MAIN.ERB", `@SYSTEM_TITLE\nPRINTL ${message}\nINPUT\nRETURN\n`],
@@ -134,7 +164,19 @@ try {
   await upload("#zip-add", inputFile("renamed.zip", first));
   await page.waitForFunction(() => !document.querySelector("#start-project").disabled);
   await page.locator("#select-zip").click();
-  await upload('#zip-games [data-action="update"]', inputFile("version2.zip", await game("UPDATED")));
+  const second = inputFile("version2.zip", await game("UPDATED"));
+  await upload("#zip-add", second);
+  await page.locator("#zip-library").waitFor({ state: "hidden" });
+  await page.locator("#select-zip").click();
+  const separate = page.locator(".zip-game").filter({ hasText: "version2.zip" });
+  await separate.locator('[data-action="remove"]').click();
+  await separate.waitFor({ state: "detached" });
+  await upload('#zip-games [data-action="update"]', second);
+  await page.locator("#zip-library").waitFor({ state: "hidden" });
+  await page.locator("#select-zip").click();
+  await separate.locator('[data-action="remove"]').click();
+  await separate.waitFor({ state: "detached" });
+  await upload("#zip-add", second);
   await page.locator("#zip-library").waitFor({ state: "hidden" });
   await start("UPDATED");
   await saves();

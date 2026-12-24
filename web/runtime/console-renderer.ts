@@ -386,6 +386,8 @@ export class ConsoleRenderer {
       !previousState.open && !state.open && state.first === previousState.first && state.committed === previousState.committed &&
       plain && !this.#orderInvalid && this.#imageRefreshFrame === null && this.#pinnedBeforeImageRefresh === undefined) {
       this.#activeGeneration = activeGeneration;
+      if (isAtBottom(this.#element)) setScrollTop(this.#element, this.#element.scrollHeight);
+      rememberScrollGeometry(this.#element);
       return;
     }
     if (previousState && state && previousState.owner === state.owner && previousState.epoch === state.epoch &&

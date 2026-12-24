@@ -20,19 +20,22 @@ export interface ZipFile {
 const MAX_WINDOW = 128 * 1024;
 const EXTRA_BYTES = 64;
 
+function updateCrc(crc: number, data: Uint8Array, start: number, end: number): number {
+  for (let i = start; i < end; i++) crc = (crc >>> 8) ^ crcTable[(crc ^ data[i]!) & 0xff]!;
+  return crc;
+}
+
 async function crc32(data: Uint8Array, checkpoint: ReturnType<typeof timeBudget>, signal?: AbortSignal): Promise<number> {
   let crc = -1;
-  for (let i = 0; i < data.length;) {
+  for (let i = 0; i < data.length; i += 256 * 1024) {
     const end = Math.min(data.length, i + 256 * 1024);
-    while (i < end) crc = (crc >>> 8) ^ crcTable[(crc ^ data[i++]!) & 0xff]!;
-    if (i < data.length) await checkpoint(signal);
+    crc = updateCrc(crc, data, i, end);
+    if (end < data.length) await checkpoint(signal);
   }
   return (crc ^ -1) >>> 0;
 }
 
-function zipPath(bytes: Uint8Array): string {
-  let path: string;
-  try { path = decoder.decode(bytes); } catch { throw new Error("ZIP filenames must be UTF-8"); }
+function zipPath(path: string): string {
   const directory = path.endsWith("/");
   const parts = (directory ? path.slice(0, -1) : path).split("/");
   if (path.includes("\\") || path.includes("\0") || path.startsWith("/") ||
@@ -40,6 +43,42 @@ function zipPath(bytes: Uint8Array): string {
     throw new Error(`unsafe ZIP path: ${path}`);
   }
   return path;
+}
+
+function unicodePath(name: Uint8Array, view: DataView, start: number, end: number): string | undefined {
+  for (let offset = start; offset + 4 <= end;) {
+    const tag = view.getUint16(offset, true);
+    const length = view.getUint16(offset + 2, true);
+    offset += 4;
+    if (offset + length > end) break;
+    if (tag === 0x7075 && length > 5 && view.getUint8(offset) === 1 &&
+        view.getUint32(offset + 1, true) === ((updateCrc(-1, name, 0, name.length) ^ -1) >>> 0)) {
+      return decoder.decode(new Uint8Array(view.buffer, view.byteOffset + offset + 5, length - 5));
+    }
+    offset += length;
+  }
+}
+
+function tryDecode(name: Uint8Array, encoding: TextDecoder): string | undefined {
+  try { return encoding.decode(name); }
+  catch { return undefined; }
+}
+
+function decodeName(name: Uint8Array, strict: boolean, preferred?: string): { path: string; previousPath?: string } {
+  let original = tryDecode(name, decoder);
+  if (original === undefined) {
+    if (strict) throw new Error("ZIP filenames must be UTF-8");
+    const japanese = tryDecode(name, new TextDecoder("shift_jis", { fatal: true }));
+    const korean = tryDecode(name, new TextDecoder("euc-kr", { fatal: true }));
+    original = japanese ?? korean;
+    // CP949 Hangul can also decode as half-width kana or private-use characters.
+    if (japanese && korean && /[\uff61-\uff9f\ue000-\uf8ff]/u.test(japanese) && /[가-힣]/u.test(korean)) {
+      preferred ??= korean;
+    }
+  }
+  const path = preferred ?? original;
+  if (path === undefined) throw new Error("Invalid ZIP filename encoding");
+  return { path: zipPath(path), ...(original && path !== original && { previousPath: original }) };
 }
 
 async function inflate(input: Blob | Uint8Array, limit: number, signal?: AbortSignal): Promise<Uint8Array> {
@@ -99,6 +138,7 @@ export async function readExtensionZip(file: Blob): Promise<ZipFile[]> {
 
 export interface ZipEntry {
   readonly path: string;
+  readonly previousPath?: string;
   readonly size: number;
   readonly crc: number;
   readonly offset: number;
@@ -202,33 +242,26 @@ export async function openZip(file: Blob, options: ZipOptions = {}): Promise<Zip
     if (offset + 46 > central.length || u32(offset) !== 0x02014b50) throw new Error("Invalid ZIP directory entry");
     const flags = u16(offset + 8), method = u16(offset + 10), crc = u32(offset + 16);
     const compressed = u32(offset + 20), size = u32(offset + 24), nameLength = u16(offset + 28);
-    const entryEnd = offset + 46 + nameLength + u16(offset + 30) + u16(offset + 32);
+    const extraStart = offset + 46 + nameLength;
+    const extraEnd = extraStart + u16(offset + 30);
+    const entryEnd = extraEnd + u16(offset + 32);
     const localOffset = u32(offset + 42);
     if (entryEnd > central.length || u16(offset + 34) !== 0 || (flags & ~0x080e) ||
       (method !== 0 && method !== 8) || (method === 0 && compressed !== size) || localOffset + 30 > centralStart ||
       size > (options.maxFileBytes ?? 256 * 1024 * 1024) ||
       (total += size) > (options.maxExpanded ?? 2 * 1024 * 1024 * 1024)) throw new Error("Unsupported ZIP entry");
-    const name = central.slice(offset + 46, offset + 46 + nameLength);
-    let path: string;
-    try {
-      path = zipPath(name);
-    } catch (error) {
-      if (options.utf8Only || flags & 0x800 || !(error instanceof Error) || error.message !== "ZIP filenames must be UTF-8") throw error;
-      let decoded: string;
-      try {
-        decoded = new TextDecoder("shift_jis", { fatal: true }).decode(name);
-      } catch {
-        decoded = new TextDecoder("euc-kr", { fatal: true }).decode(name);
-      }
-      path = zipPath(new TextEncoder().encode(decoded));
-    }
+    const name = central.slice(offset + 46, extraStart);
+    const strict = !!options.utf8Only || !!(flags & 0x800);
+    const unicode = strict ? undefined : unicodePath(name, view, extraStart, extraEnd);
+    const decoded = decodeName(name, strict, unicode);
+    const { path } = decoded;
     const directory = path.endsWith("/");
     const folded = (directory ? path.slice(0, -1) : path).toLowerCase();
     if (paths.has(folded) || directories.has(folded)) throw new Error(`duplicate ZIP path: ${path}`);
     (directory ? directories : paths).add(folded);
     if (directory && size !== 0) throw new Error("Invalid ZIP directory");
     if (!directory) files.push({
-      path, size, crc, offset: localOffset, end: localOffset + 30 + name.length + compressed,
+      ...decoded, size, crc, offset: localOffset, end: localOffset + 30 + name.length + compressed,
       async read(readSignal?: AbortSignal, batch?: ZipReadBatch) {
         await checkpoint(readSignal);
         const headerEnd = Math.min(centralStart, localOffset + 30 + name.length + (compressed <= MAX_WINDOW ? compressed + EXTRA_BYTES : 0));
@@ -285,7 +318,7 @@ export async function writeZipStream(
   const checkpoint = timeBudget();
   for (const path of paths) {
     const name = encoder.encode(path);
-    if (zipPath(name) !== path || path.endsWith("/") || name.length > 65535) throw new Error("Invalid ZIP path");
+    if (zipPath(decoder.decode(name)) !== path || path.endsWith("/") || name.length > 65535) throw new Error("Invalid ZIP path");
     const folded = path.toLowerCase();
     if (seen.has(folded)) throw new Error(`duplicate ZIP path: ${path}`);
     seen.add(folded);

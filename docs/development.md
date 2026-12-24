@@ -219,9 +219,14 @@ Use focused, self-contained fixtures where they protect reproducible bugs, nontr
 
 ## Release
 
+Set the workspace version in `Cargo.toml` before building. Both the About panel and the VM embed this version.
+
 ```sh
 npm run build:min
 npm run test:release
+cp brera.html index.html
 ```
+
+Commit both HTML files and the updated Cargo lockfile with the version change. Between releases, update only `brera.html`.
 
 This rebuilds the minified distribution, then runs `test:release:portable` followed by `test:release:performance`. The portable stage runs precommit, fuzz, size, visual, and whitespace checks. The performance stage runs the absolute gates on the configured reference host. Both stages are required for release and may be run independently. `npm run test:acceptance` is an alias for the same release gate.

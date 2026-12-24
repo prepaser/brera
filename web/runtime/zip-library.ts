@@ -16,6 +16,7 @@ export interface GameZip {
   readonly prefix: string;
   readonly external?: FileSystemDirectoryHandle;
   readonly archive: Blob | null;
+  readonly removedAt?: number;
 }
 
 export interface InspectedGameZip {
@@ -36,6 +37,13 @@ async function database(signal?: AbortSignal): Promise<IDBDatabase> {
 
 async function entriesFor(archive: Blob, signal?: AbortSignal): Promise<ZipEntry[]> {
   return openZip(archive, { ...(signal ? { signal } : {}), maxBytes: MAX_ARCHIVE_BYTES, maxEntries: 65535 });
+}
+
+// Installed games may still refer to a folder by its former filename decoding.
+function resolvePrefix(entries: readonly ZipEntry[], prefix: string): string {
+  if (!prefix || entries.some(entry => entry.path.startsWith(prefix + "/"))) return prefix;
+  const entry = entries.find(entry => entry.previousPath?.startsWith(prefix + "/"));
+  return entry ? entry.path.split("/").slice(0, prefix.split("/").length).join("/") : prefix;
 }
 
 export async function inspectGameZip(file: File, signal: AbortSignal, progress: (percent: number) => void): Promise<InspectedGameZip> {
@@ -110,14 +118,17 @@ export async function installGameZip(inspected: InspectedGameZip, prefix: string
       const request = store.getAll();
       request.onsuccess = () => {
         const records = request.result as GameZip[];
-        const match = records.find(item => item.digest === inspected.digest && item.prefix === prefix);
-        if (options.updateId && match && match.id !== options.updateId) return;
-        const existing = options.updateId ? records.find(item => item.id === options.updateId) : match;
-        if (existing?.archive && !options.updateId) {
-          result = existing;
+        const matches = records.filter(item => item.digest === inspected.digest && resolvePrefix(inspected.entries, item.prefix) === prefix);
+        const installed = matches.find(item => item.archive);
+        if (installed && installed.id !== options.updateId) {
+          if (!options.updateId) result = installed;
           return;
         }
-        if (options.updateId && !existing) { request.transaction!.abort(); return; }
+        // An update can leave several removed games associated with the same archive.
+        const existing = options.updateId
+          ? records.find(item => item.id === options.updateId)
+          : matches.sort((a, b) => (b.removedAt ?? 0) - (a.removedAt ?? 0))[0];
+        if (options.updateId && !existing?.archive) { request.transaction!.abort(); return; }
         const external = existing ? existing.external : options.external;
         result = {
           id: existing?.id ?? crypto.randomUUID(),
@@ -142,7 +153,8 @@ export async function openGameZip(id: string, signal?: AbortSignal): Promise<{ g
   finally { db.close(); }
   if (!game?.archive) throw new Error("ZIP game is not installed");
   const entries = await entriesFor(game.archive, signal);
-  return { game, provider: new ZipFileProvider(game.id, entries, game.prefix, game.digest, game.external) };
+  const prefix = resolvePrefix(entries, game.prefix);
+  return { game: { ...game, prefix }, provider: new ZipFileProvider(game.id, entries, prefix, game.digest, game.external) };
 }
 
 export async function removeGameZip(id: string): Promise<void> {
@@ -151,7 +163,7 @@ export async function removeGameZip(id: string): Promise<void> {
     await runIdbTransaction(db, STORE, "readwrite", store => {
       const request = store.get(id);
       request.onsuccess = () => {
-        if (request.result) store.put({ ...request.result, archive: null }, id);
+        if (request.result?.archive) store.put({ ...request.result, archive: null, removedAt: Date.now() }, id);
       };
     });
   } finally { db.close(); }

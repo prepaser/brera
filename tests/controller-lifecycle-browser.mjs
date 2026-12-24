@@ -2109,18 +2109,23 @@ try {
   const compileBoundaries = await page.evaluate(async () => {
     const api = BreraControllerLifecycleTest;
     const results = [];
-    for (const method of ["prepareCompileCandidate", "requestCompileCandidate", "persistCompileArtifact"]) {
+    for (const [mode, method] of [
+      ["load", "prepareCompileCandidate"],
+      ["load", "requestCompileCandidate"],
+      ["reload", "prepareCompileCandidate"],
+      ["reload", "requestCompileCandidate"],
+    ]) {
       let reports = 0;
       let stopping;
       let requests = 0;
       const runtime = new api.RuntimeSession({ onLoadReport: () => { reports++; } });
-      const tag = `${method}-${crypto.randomUUID()}`;
+      const tag = `${mode}-${method}-${crypto.randomUUID()}`;
       const bundle = (label) => ({
         profile: "emuEe",
         sources: [{ path: "BOUNDARY.ERB", text: `@SYSTEM_TITLE\n; ${label} ${tag}\nRETURN\n`, layer: 0 }],
       });
       try {
-        if (method === "persistCompileArtifact") {
+        if (mode === "reload") {
           await runtime.load(bundle("original"));
           await runtime.start();
           reports = 0;
@@ -2138,19 +2143,20 @@ try {
             return request.apply(this, args);
           };
         }
-        if (method === "persistCompileArtifact") await api.hotReloadRuntime(runtime, bundle("changed"));
+        if (mode === "reload") await api.hotReloadRuntime(runtime, bundle("changed"));
         else await runtime.load(bundle("original"));
         if (!stopping) throw new Error(`compile boundary was not reached: ${method}`);
         await stopping;
-        results.push({ method, state: api.runtimeState(runtime), reports, requests });
+        results.push({ mode, method, state: api.runtimeState(runtime), reports, requests });
       } finally { await runtime.dispose(); }
     }
     return results;
   });
   assert.deepEqual(compileBoundaries, [
-    { method: "prepareCompileCandidate", state: "idle", reports: 0, requests: 0 },
-    { method: "requestCompileCandidate", state: "idle", reports: 0, requests: 0 },
-    { method: "persistCompileArtifact", state: "idle", reports: 0, requests: 0 },
+    { mode: "load", method: "prepareCompileCandidate", state: "idle", reports: 0, requests: 0 },
+    { mode: "load", method: "requestCompileCandidate", state: "idle", reports: 0, requests: 0 },
+    { mode: "reload", method: "prepareCompileCandidate", state: "idle", reports: 0, requests: 0 },
+    { mode: "reload", method: "requestCompileCandidate", state: "idle", reports: 0, requests: 0 },
   ]);
   const supersededRestores = await page.evaluate(async () => {
     const api = BreraControllerLifecycleTest;
