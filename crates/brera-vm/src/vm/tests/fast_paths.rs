@@ -157,6 +157,30 @@ fn call_arguments_after_a_function_see_its_writes() {
 }
 
 #[test]
+fn indexed_loop_tests_match_the_expression_machine() {
+    let fast = "#DIM A, 4\n#DIM I\n#DIM TOTAL\n@SYSTEM_TITLE\nI = 1\nFOR A:I, 0, 4\nTOTAL += A:I\nNEXT\nFOR A:2, 5, 0, -2\nTOTAL += A:2\nNEXT\nPRINTVL TOTAL\nPRINTVL A:1\nPRINTVL A:2\nRETURN\n";
+    let slow = fast
+        .replace("FOR A:I,", "FOR A:TOINT(TOSTR(I)),")
+        .replace("FOR A:2,", "FOR A:TOINT(\"2\"),");
+    assert_eq!(run_output(fast), "15\n4\n-1");
+    assert_eq!(run_output(fast), run_output(&slow));
+
+    let fast = "#DIM A, 2\n#DIM I\n@SYSTEM_TITLE\nFOR A:I, 0, 4\nI = 2\nNEXT\nRETURN\n";
+    let slow = fast.replace("FOR A:I,", "FOR A:TOINT(TOSTR(I)),");
+    assert_eq!(fault_code(fast), fault_code(&slow));
+}
+
+#[test]
+fn integer_branches_preserve_short_circuit_and_argument_order() {
+    let source = "#DIM V, 2\n@SYSTEM_TITLE\nV:0 = 2\nIF V:0 || V:9\nV:1 = MAX(V:0, BUMP(), V:0)\nENDIF\nSIF V:1 == 0 && BUMP()\nPRINTL unexpected\nPRINTVL V:0\nPRINTVL V:1\nRETURN\n@BUMP()\n#FUNCTION\nV:0 += 1\nRETURNF 1\n";
+    assert_eq!(run_output(source), "3\n3");
+    assert_eq!(
+        fault_code(&source.replace("V:0 ||", "V:0 &&")),
+        "E_INDEX_RANGE"
+    );
+}
+
+#[test]
 fn character_integer_reads_follow_the_expression_machine() {
     let source = "#DIM CHARADATA C, 2\n#DIM I\n@SYSTEM_TITLE\nADDVOIDCHARA\nADDVOIDCHARA\nC:0:1 = 7\nC:1:1 = 11\nFOR TARGET, 0, 2\nI = 1\nPRINTVL C:TARGET:I + 5\nPRINTVL C:I\nX = C:TARGET:I + C:I + 5\nPRINTVL X\nNEXT\nRETURN\n";
     let slow = source.replace("C:TARGET:I", "TOINT(TOSTR(C:TARGET:I))");

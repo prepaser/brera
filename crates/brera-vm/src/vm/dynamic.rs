@@ -991,6 +991,8 @@ impl Vm {
     }
 
     pub(in crate::vm) fn set_current_function(&mut self, function: Option<u32>) {
+        #[cfg(feature = "vm-profile")]
+        self.profile.switch(&self.call_stack, function);
         self.current_function = function;
         if let Some(function) = function
             && let Some(executed) = self.executed_functions.get_mut(function as usize)

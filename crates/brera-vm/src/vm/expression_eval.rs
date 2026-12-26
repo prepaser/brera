@@ -6,20 +6,45 @@ use super::*;
 mod mutation;
 
 impl Vm {
-    fn integer_operand(&self, op: &ExprOp) -> Option<i64> {
+    pub(super) fn simple_indices(&self, codes: &[ExprCode]) -> Option<SmallVec<[i64; 4]>> {
+        let mut indices = SmallVec::new();
+        for code in codes {
+            indices.push(self.single_integer(code)?);
+        }
+        Some(indices)
+    }
+
+    fn plain_operand(&self, op: &ExprOp) -> Option<&Value> {
         match op {
-            ExprOp::Int(value) => Some(*value),
-            ExprOp::Load(variable) => self.plain_integer_load(*variable),
+            ExprOp::Load(variable) => self.plain_value_at(*variable, &[]),
             ExprOp::LoadIndexed(expression) => {
-                let indices = expression
-                    .indices
-                    .iter()
-                    .map(|index| self.single_integer(index))
-                    .collect::<Option<SmallVec<[i64; 4]>>>()?;
-                self.plain_integer_at(expression.variable, &indices)
-                    .or_else(|| self.plain_character_integer_at(expression.variable, &indices))
+                let indices = self.simple_indices(&expression.indices)?;
+                self.plain_value_at(expression.variable, &indices)
             }
             _ => None,
+        }
+    }
+
+    fn integer_operand(&self, op: &ExprOp) -> Option<i64> {
+        if let ExprOp::Int(value) = op {
+            return Some(*value);
+        }
+        match self.plain_operand(op)? {
+            Value::Int(value) => Some(*value),
+            _ => None,
+        }
+    }
+
+    pub(super) fn single_value(&self, code: &ExprCode) -> Option<Value> {
+        let [op] = code.as_slice() else { return None };
+        match op {
+            ExprOp::Int(value) => Some(Value::Int(*value)),
+            ExprOp::String(id) => Some(Value::string(self.dynamic_strings.get(*id)?)),
+            _ => match self.plain_operand(op)? {
+                Value::Text(_) if self.program.translations.has_name_tables() => None,
+                Value::Empty => None,
+                value => Some(value.clone()),
+            },
         }
     }
 
@@ -33,65 +58,72 @@ impl Vm {
         code: &ExprCode,
         span: Span,
     ) -> Option<Result<i64, VmEvent>> {
-        match code.as_slice() {
-            [op] => {
-                if let Some(value) = self.integer_operand(op) {
-                    return Some(Ok(value));
-                }
-            }
-            [left, right, ExprOp::Binary(operation)] => {
-                if let (Some(left), Some(right)) =
-                    (self.integer_operand(left), self.integer_operand(right))
-                {
-                    return Some(self.binary_integer(*operation, left, right, span));
-                }
-            }
-            _ => {}
+        let (call, negate) = match code.as_slice() {
+            [ExprOp::Builtin(call)] => (call, false),
+            [ExprOp::Builtin(call), ExprOp::Unary(UnaryOp::Not)] => (call, true),
+            _ => return self.read_integer_expression(code, span),
+        };
+        match call.builtin {
+            builtin_id::MAX
+            | builtin_id::MIN
+            | builtin_id::LIMIT
+            | builtin_id::INRANGE
+            | builtin_id::GETBIT
+            | builtin_id::ABS
+            | builtin_id::SIGN
+            | builtin_id::ISNUMERIC
+            | builtin_id::TOINT => {}
+            builtin_id::STRLENS | builtin_id::STRLENSU if self.program.translations.is_empty() => {}
+            _ => return None,
         }
-        for op in code {
-            match op {
-                ExprOp::Int(_) | ExprOp::Load(_) | ExprOp::Unary(_) | ExprOp::Binary(_) => {}
-                ExprOp::LoadIndexed(_) => {
-                    if !code.iter().all(|op| match op {
-                        ExprOp::Int(_) | ExprOp::Unary(_) | ExprOp::Binary(_) => true,
-                        ExprOp::Load(_) | ExprOp::LoadIndexed(_) => {
-                            self.integer_operand(op).is_some()
-                        }
-                        _ => false,
-                    }) {
-                        return None;
-                    }
-                    break;
-                }
-                ExprOp::BinaryRightFirst(_) => {
-                    if !self.simple_integer_expression_supported(code) {
-                        return None;
-                    }
-                    break;
-                }
-                _ => return None,
-            }
+        let mut args = SmallVec::<[Value; 3]>::new();
+        for argument in &call.arguments {
+            args.push(if argument.len() == 1 {
+                self.single_value(argument)?
+            } else {
+                Value::Int(self.read_integer_expression(argument, span)?.ok()?)
+            });
         }
-        self.eval_integer_ops(code, span)
+        Some(self.eval_builtin(call.builtin, &args, span).map(|v| {
+            if negate {
+                i64::from(!v.truthy())
+            } else {
+                v.as_int()
+            }
+        }))
     }
 
-    fn eval_integer_ops(&mut self, code: &ExprCode, span: Span) -> Option<Result<i64, VmEvent>> {
-        if let [ExprOp::Int(right), ExprOp::BinaryRightFirst(expression)] = code.as_slice() {
-            return self.eval_right_first(expression, *right, span);
+    // Only read plain operands. An unsupported operation can restart on the expression machine.
+    fn read_integer_expression(&self, code: &ExprCode, span: Span) -> Option<Result<i64, VmEvent>> {
+        match code.as_slice() {
+            [op] => return self.integer_operand(op).map(Ok),
+            [
+                left,
+                ExprOp::String(id),
+                ExprOp::Binary(op @ (BinaryOp::Equal | BinaryOp::NotEqual)),
+            ] if !self.program.translations.has_name_tables() => {
+                let Value::Text(value) = self.plain_operand(left)? else {
+                    return None;
+                };
+                let equal = value.as_str()? == self.dynamic_strings.get(*id)?;
+                return Some(Ok(i64::from(equal == (*op == BinaryOp::Equal))));
+            }
+            [left, right, ExprOp::Binary(operation)] => {
+                return Some(self.binary_integer(
+                    *operation,
+                    self.integer_operand(left)?,
+                    self.integer_operand(right)?,
+                    span,
+                ));
+            }
+            _ => {}
         }
         let mut stack = SmallVec::<[i64; 4]>::new();
         for op in code {
             let value = match op {
-                ExprOp::Int(value) => *value,
-                ExprOp::Load(variable) => match self.plain_integer_load(*variable) {
-                    Some(value) => value,
-                    None => match self.get_checked(*variable, &[], span) {
-                        Ok(value) if matches!(value, Value::Int(_)) => value.as_int(),
-                        Ok(_) => return None,
-                        Err(event) => return Some(Err(event)),
-                    },
-                },
-                ExprOp::LoadIndexed(_) => self.integer_operand(op)?,
+                ExprOp::Int(_) | ExprOp::Load(_) | ExprOp::LoadIndexed(_) => {
+                    self.integer_operand(op)?
+                }
                 ExprOp::Unary(operation) => {
                     let value = stack.pop()?;
                     match operation {
@@ -109,35 +141,40 @@ impl Vm {
                         Err(event) => return Some(Err(event)),
                     }
                 }
-                ExprOp::BinaryRightFirst(expression) => {
+                ExprOp::LogicalAnd(right) | ExprOp::LogicalOr(right) => {
+                    let left = stack.pop()? != 0;
+                    if left == matches!(op, ExprOp::LogicalOr(_)) {
+                        i64::from(left)
+                    } else {
+                        match self.read_integer_expression(right, span)? {
+                            Ok(value) => i64::from(value != 0),
+                            Err(event) => return Some(Err(event)),
+                        }
+                    }
+                }
+                ExprOp::BinaryRightFirst(expression)
+                    if matches!(expression.operation, BinaryOp::Div | BinaryOp::Rem) =>
+                {
                     let right = stack.pop()?;
-                    match self.eval_right_first(expression, right, span)? {
+                    if right == 0 {
+                        return Some(self.binary_integer(expression.operation, 0, right, span));
+                    }
+                    let left = self.read_integer_expression(&expression.left, span)?;
+                    match left
+                        .and_then(|v| self.binary_integer(expression.operation, v, right, span))
+                    {
                         Ok(value) => value,
                         Err(event) => return Some(Err(event)),
                     }
                 }
-                _ => unreachable!("integer expression was prevalidated"),
+                _ => return None,
             };
             stack.push(value);
         }
-        Some(if stack.len() == 1 {
-            Ok(stack.pop().unwrap_or_default())
-        } else {
-            Err(self.fault("E_EXPR_RESULT", "invalid expression result", span))
-        })
-    }
-
-    fn eval_right_first(
-        &mut self,
-        expression: &brera_core::BinaryRightFirstExpr,
-        right: i64,
-        span: Span,
-    ) -> Option<Result<i64, VmEvent>> {
-        if right == 0 {
-            return Some(self.binary_integer(expression.operation, 0, right, span));
+        if stack.len() != 1 {
+            return None;
         }
-        let left = self.eval_integer_ops(&expression.left, span)?;
-        Some(left.and_then(|value| self.binary_integer(expression.operation, value, right, span)))
+        stack.pop().map(Ok)
     }
 
     pub(super) fn eval_simple_expression(
@@ -3776,11 +3813,7 @@ impl Vm {
                 }
                 ExprOp::LoadIndexed(expression) => {
                     let IndexedExpr { variable, indices } = *expression;
-                    let direct = indices
-                        .iter()
-                        .map(|index| self.single_integer(index))
-                        .collect::<Option<SmallVec<[i64; 4]>>>();
-                    if let Some(direct) = direct {
+                    if let Some(direct) = self.simple_indices(&indices) {
                         let value = self.get_checked(variable, &direct, span)?;
                         let table = if translation.all_reads {
                             Some(brera_core::TranslationTable::All)

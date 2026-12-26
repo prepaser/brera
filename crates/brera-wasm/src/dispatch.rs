@@ -281,6 +281,9 @@ fn finish_streamed_compile(runtime: &mut super::Runtime) -> Response {
 unsafe extern "C" {
     #[wasm_bindgen(js_namespace = performance, js_name = now)]
     fn performance_now() -> f64;
+    #[cfg(feature = "vm-profile")]
+    #[wasm_bindgen(js_namespace = console, js_name = debug)]
+    fn profile_log(message: &str);
 }
 
 fn timing_now(enabled: bool) -> f64 {
@@ -340,9 +343,26 @@ fn load_artifact(
     }
 }
 
+#[cfg(all(feature = "vm-profile", target_arch = "wasm32"))]
+fn run(vm: &mut Vm, budget: u32) -> VmEvent {
+    let event = vm.run_profiled(budget, performance_now);
+    if matches!(
+        event,
+        VmEvent::NeedInput { .. } | VmEvent::Halt { .. } | VmEvent::Fault { .. }
+    ) {
+        profile_log(&vm.take_profile());
+    }
+    event
+}
+
+#[cfg(not(all(feature = "vm-profile", target_arch = "wasm32")))]
+fn run(vm: &mut Vm, budget: u32) -> VmEvent {
+    vm.run(budget)
+}
+
 fn resume_host(vm: &mut Vm, id: u64, response: HostResponse) -> Response {
     let event = match vm.resume_host(id, response) {
-        Ok(()) => vm.run(1),
+        Ok(()) => run(vm, 1),
         Err(fault) => VmEvent::Fault { fault },
     };
     Response::Event { event }
@@ -537,7 +557,7 @@ pub(crate) fn dispatch(runtime: &mut super::Runtime, bytes: &[u8], save_files: b
                 message: "runtime is not loaded".into(),
             },
             |vm| Response::Event {
-                event: vm.run(budget),
+                event: run(vm, budget),
             },
         ),
         Request::Artifact {
@@ -587,7 +607,7 @@ pub(crate) fn dispatch(runtime: &mut super::Runtime, bytes: &[u8], save_files: b
                 match result {
                     Ok(()) => {
                         vm.set_macro_message_skip(message_skip.unwrap_or(false));
-                        Response::Event { event: vm.run(1) }
+                        Response::Event { event: run(vm, 1) }
                     }
                     Err(error) => Response::Error {
                         message: error.message.into(),
@@ -634,7 +654,7 @@ pub(crate) fn dispatch(runtime: &mut super::Runtime, bytes: &[u8], save_files: b
                     button_text,
                 },
             ) {
-                Ok(()) => Response::Event { event: vm.run(1) },
+                Ok(()) => Response::Event { event: run(vm, 1) },
                 Err(error) => Response::Error {
                     message: error.message.into(),
                 },
@@ -659,7 +679,7 @@ pub(crate) fn dispatch(runtime: &mut super::Runtime, bytes: &[u8], save_files: b
                 message: "runtime is not loaded".into(),
             },
             |vm| match vm.resume_timeout(generation) {
-                Ok(()) => Response::Event { event: vm.run(1) },
+                Ok(()) => Response::Event { event: run(vm, 1) },
                 Err(error) => Response::Error {
                     message: error.message.into(),
                 },

@@ -552,8 +552,17 @@ impl Vm {
             .get(variable as usize)
             .is_some_and(|layout| !layout.dimensions.is_empty())
         {
-            let sparse = self.take_sparse_variable(variable);
-            let defaults = self.data.sparse_defaults.take_variable(variable);
+            self.invalidate_array_find_cache(variable);
+            let sparse = if dense.is_some() {
+                Vec::new()
+            } else {
+                self.take_sparse_variable(variable)
+            };
+            let defaults = if self.data.sparse_defaults.is_empty() {
+                Vec::new()
+            } else {
+                self.data.sparse_defaults.take_variable(variable)
+            };
             (sparse, defaults)
         } else {
             (Vec::new(), Vec::new())
@@ -648,8 +657,9 @@ impl Vm {
     }
 
     fn take_sparse_variable(&mut self, variable: VariableId) -> Vec<(Vec<i64>, Value)> {
-        self.invalidate_array_find_cache(variable);
-        if !self.data.sparse_variable_ids.remove(&variable) {
+        if self.data.sparse_variable_ids.is_empty()
+            || !self.data.sparse_variable_ids.remove(&variable)
+        {
             return Vec::new();
         }
         self.data
@@ -715,7 +725,14 @@ impl Vm {
                 continue;
             }
             let default = default_value(layout);
-            self.take_sparse_variable(variable);
+            if self
+                .data
+                .dense_variables
+                .get(variable as usize)
+                .is_none_or(Option::is_none)
+            {
+                self.take_sparse_variable(variable);
+            }
             if let Some(length) = self.frame_dense_length(variable)
                 && self.reset_dense_array(variable, length, &default)
             {
@@ -1142,19 +1159,20 @@ impl Vm {
             self.invalidate_array_find_cache(state.variable);
             if let Some(target) = state.reference {
                 self.data.reference_bindings.insert(state.variable, target);
-            } else {
+            } else if !self.data.reference_bindings.is_empty() {
                 self.data.reference_bindings.remove(&state.variable);
             }
             if let Some(storage) = state.reference_storage {
                 self.data
                     .reference_storage_bindings
                     .insert(state.variable, storage);
-            } else {
+            } else if !self.data.reference_storage_bindings.is_empty() {
                 self.data.reference_storage_bindings.remove(&state.variable);
             }
             if let Some(slot) = self.data.variables.get_mut(state.variable as usize) {
                 *slot = state.scalar;
             }
+            let mut was_dense = false;
             if let Some(slot) = self.data.dense_variables.get_mut(state.variable as usize) {
                 let mut dirty_slot = self.data.dense_dirty.get_mut(state.variable as usize);
                 let mut indices_slot = self
@@ -1171,6 +1189,7 @@ impl Vm {
                     });
                 }
                 let current = slot.take();
+                was_dense = current.is_some();
                 let current_dirty = dirty_slot.as_mut().and_then(|slot| slot.take());
                 let current_indices = indices_slot.as_mut().and_then(|slot| slot.take());
                 *slot = state.dense;
@@ -1198,11 +1217,15 @@ impl Vm {
                 .filter(|layout| !layout.dimensions.is_empty())
                 .map(|layout| layout.character)
             {
-                self.take_sparse_variable(state.variable);
-                if character {
-                    self.data.sparse_defaults.remove_variable(state.variable);
-                } else {
-                    self.data.sparse_defaults.remove_scope(state.variable, None);
+                if !was_dense {
+                    self.take_sparse_variable(state.variable);
+                }
+                if !self.data.sparse_defaults.is_empty() {
+                    if character {
+                        self.data.sparse_defaults.remove_variable(state.variable);
+                    } else {
+                        self.data.sparse_defaults.remove_scope(state.variable, None);
+                    }
                 }
             }
             for (indices, value) in state.sparse {

@@ -807,6 +807,7 @@ async function buildRuntime(options = {}) {
     const { stdout } = await exec(rustc, ["--print", "sysroot"], { cwd: root, env: environment, signal: options.signal });
     const wasmCargo = runtimeWasmCargoConfiguration(environment, cargoTargetDir, stdout.trimEnd());
     await exec("cargo", ["build", "-p", "brera-wasm", "--release", "--target", "wasm32-unknown-unknown",
+      ...(environment.BRERA_VM_PROFILE === "1" ? ["--features", "vm-profile"] : []),
       "--config", "profile.release.package.brera-core.opt-level=3", ...wasmCargo.args], {
       cwd: root,
       env: { ...wasmCargo.env, CARGO_BUILD_JOBS: environment.CARGO_BUILD_JOBS ?? "2" },

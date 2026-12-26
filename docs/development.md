@@ -66,6 +66,12 @@ Both commands compile TypeScript and generate `brera.html`. The distribution bui
 
 When `CARGO_TARGET_DIR` is set, the runtime build uses a separate subdirectory under `brera-worktrees/` for each checkout. This keeps concurrent builds from picking up another checkout's Wasm.
 
+### VM profiling
+
+Run `BRERA_VM_PROFILE=1 go run ./cmd/brera-gen -src runtime -out brera-profile.html -minify` for a local diagnostic build. Open the browser console, enable debug messages and filter for `BRERA_PROFILE`. The worker prints a tab-separated report at each input prompt, halt or fault.
+
+Each row shows function entries, time in the function itself and time including callees, in milliseconds. Times cover VM execution between prompts and exclude waits for input and host responses. Inclusive times overlap. Use a regular build for latency comparisons because timing each call adds overhead.
+
 ### Native Applications
 
 Both desktop builds stage their embedded HTML separately from the source tree. To run either executable, Linux needs WebKitGTK 4.1 or 6.0, Windows needs the WebView2 Runtime, and macOS uses its built-in WebKit framework.

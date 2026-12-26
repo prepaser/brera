@@ -84,6 +84,8 @@ mod host_resume;
 mod input;
 mod inspection;
 mod persistence;
+#[cfg(feature = "vm-profile")]
+mod profile;
 mod regex;
 mod reload_mapping;
 mod repl;
@@ -1913,6 +1915,8 @@ struct VmDataState {
 }
 
 pub struct Vm {
+    #[cfg(feature = "vm-profile")]
+    profile: profile::Profile,
     program: Arc<Program>,
     snapshot_program_id: u64,
 
@@ -2188,6 +2192,8 @@ impl Vm {
         let dense_variables = vec![None; variable_count];
         let mut vm = Self {
             snapshot_program_id: program.program_id,
+            #[cfg(feature = "vm-profile")]
+            profile: Default::default(),
 
             map_allocation: None,
             xml_query_cache: Vec::new(),
@@ -3328,9 +3334,9 @@ impl Vm {
             if let Some(code) = arguments.get(index).and_then(Option::as_ref) {
                 // A queued expression may change any later argument.
                 if jobs.is_empty()
-                    && let Some(value) = self.single_integer(code)
+                    && let Some(value) = self.single_value(code)
                 {
-                    values[index] = Some(PreparedCallArgument::Value(Value::Int(value)));
+                    values[index] = Some(PreparedCallArgument::Value(value));
                     continue;
                 }
                 jobs.push(ExpressionArgumentJob {

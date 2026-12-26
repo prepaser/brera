@@ -339,6 +339,10 @@ impl Vm {
         let variable = self.resolve_reference_checked(target.variable, span)?;
         let mut indices = Vec::with_capacity(target.indices.len());
         for (dimension, index) in target.indices.iter().enumerate() {
+            if let Some(value) = self.single_integer(index) {
+                indices.push(value);
+                continue;
+            }
             let value = self.eval_non_suspending(
                 index.clone(),
                 span,
@@ -352,7 +356,12 @@ impl Vm {
                 span,
             )?);
         }
-        let indices = self.normalize_variable_indices(variable, &indices, span)?;
+        if self
+            .resolved_layout(variable)
+            .is_none_or(|layout| layout.character)
+        {
+            indices = self.normalize_variable_indices(variable, &indices, span)?;
+        }
         Ok((variable, indices))
     }
 
@@ -1134,42 +1143,29 @@ impl Vm {
         self.plain_integer_at(id, &[])
     }
 
-    pub(in crate::vm) fn plain_integer_at(&self, id: VariableId, indices: &[i64]) -> Option<i64> {
-        let layout = self.resolved_layout(id)?;
-        if layout.forbidden
-            || layout.character
-            || layout.reference
-            || layout.computed != ComputedVariable::None
-            || flatten_index(&layout.dimensions, indices).is_none()
-        {
-            return None;
-        }
-        match self.get_resolved(id, indices) {
+    pub(super) fn plain_integer_at(&self, id: VariableId, indices: &[i64]) -> Option<i64> {
+        match self.plain_value_at(id, indices)? {
             Value::Int(value) => Some(*value),
             Value::Text(_) | Value::Empty => None,
         }
     }
 
-    pub(super) fn plain_character_integer_at(
-        &self,
-        id: VariableId,
-        indices: &[i64],
-    ) -> Option<i64> {
+    pub(super) fn plain_value_at(&self, id: VariableId, indices: &[i64]) -> Option<&Value> {
         let layout = self.resolved_layout(id)?;
-        if !layout.character
-            || layout.reference
-            || layout.forbidden
-            || layout.computed != ComputedVariable::None
-        {
+        if layout.forbidden || layout.reference || layout.computed != ComputedVariable::None {
             return None;
         }
-        let indices = self
-            .normalized_variable_indices(id, indices, Span::default())
-            .ok()?;
-        match self.get_resolved(id, &indices) {
-            Value::Int(value) => Some(*value),
-            Value::Text(_) | Value::Empty => None,
+        if layout.character {
+            if indices.is_empty() {
+                return None;
+            }
+            let indices = self
+                .character_indices(id, indices, &layout.dimensions, Span::default())
+                .ok()?;
+            return Some(self.get_resolved(id, &indices));
         }
+        flatten_index(&layout.dimensions, indices)?;
+        Some(self.get_resolved(id, indices))
     }
 
     pub(in crate::vm) fn normalize_variable_indices(
@@ -1194,7 +1190,17 @@ impl Vm {
         if !layout.character {
             return Ok(SmallVec::from_slice(indices));
         }
-        let rank = layout.dimensions.len();
+        self.character_indices(id, indices, &layout.dimensions, span)
+    }
+
+    fn character_indices(
+        &self,
+        id: VariableId,
+        indices: &[i64],
+        dimensions: &[u32],
+        span: Span,
+    ) -> Result<SmallVec<[i64; 4]>, VmEvent> {
+        let rank = dimensions.len();
         let resolved = match indices.len() {
             length if length <= rank => {
                 let mut resolved = SmallVec::with_capacity(rank + 1);
@@ -1225,7 +1231,7 @@ impl Vm {
         }
         if resolved[1..]
             .iter()
-            .zip(&layout.dimensions)
+            .zip(dimensions)
             .any(|(&index, &length)| index < 0 || index >= i64::from(length))
         {
             return Err(self.indexed_fault(

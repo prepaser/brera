@@ -404,30 +404,7 @@ impl Vm {
                     ExpressionContinuation::SetInternal { variable },
                     span,
                 ),
-                Instruction::SelectDispatch(value) => {
-                    let target = match self.get(value.variable, &[]) {
-                        Value::Int(selected) => value
-                            .integers
-                            .binary_search_by_key(selected, |case| case.value)
-                            .ok()
-                            .map(|index| value.integers[index].target),
-                        Value::Text(selected) => selected.as_str().and_then(|selected| {
-                            value
-                                .strings
-                                .binary_search_by(|case| {
-                                    self.dynamic_strings
-                                        .get(case.value)
-                                        .unwrap_or_default()
-                                        .cmp(selected)
-                                })
-                                .ok()
-                                .map(|index| value.strings[index].target)
-                        }),
-                        Value::Empty => None,
-                    };
-                    self.pc = target.unwrap_or(value.fallback);
-                    None
-                }
+                Instruction::SelectDispatch(_) => unreachable!(),
                 Instruction::ValidateCase { .. } => None,
                 Instruction::SetMany(value) => {
                     let brera_core::SetManyInstruction {
@@ -1143,14 +1120,21 @@ impl Vm {
                     span,
                 } => {
                     if let [code] = values.as_ref()
-                        && let Some(value) = self.single_integer(code)
+                        && let Some(result) = self.eval_simple_integer_expression(code, span)
                     {
-                        self.finish_return(
-                            vec![Value::Int(value)],
-                            function_value,
-                            return_depth,
-                            span,
-                        )
+                        match result {
+                            Ok(value) if function_value => {
+                                self.function_result = Value::Int(value);
+                                self.return_from_frame(self.result, return_depth, span)
+                            }
+                            Ok(value) => self.finish_return(
+                                vec![Value::Int(value)],
+                                false,
+                                return_depth,
+                                span,
+                            ),
+                            Err(event) => Some(event),
+                        }
                     } else if let Some(first) = values.first().cloned() {
                         self.continue_expression(PendingExpression::Return {
                             machine: self.expression_machine(first, span, false),
@@ -1722,6 +1706,38 @@ impl Vm {
                 self.pc = *target;
                 Some(Ok(()))
             }
+            Instruction::SelectDispatch(value) => {
+                let target = match self.get(value.variable, &[]) {
+                    Value::Int(selected) => value
+                        .integers
+                        .binary_search_by_key(selected, |case| case.value)
+                        .ok()
+                        .map(|index| value.integers[index].target),
+                    Value::Text(selected) => selected.as_str().and_then(|selected| {
+                        value
+                            .strings
+                            .binary_search_by(|case| {
+                                self.dynamic_strings
+                                    .get(case.value)
+                                    .unwrap_or_default()
+                                    .cmp(selected)
+                            })
+                            .ok()
+                            .map(|index| value.strings[index].target)
+                    }),
+                    Value::Empty => None,
+                };
+                self.pc = target.unwrap_or(value.fallback);
+                Some(Ok(()))
+            }
+            Instruction::SetInternal {
+                variable,
+                value,
+                span,
+            } => {
+                let value = self.single_value(value)?;
+                Some(self.set_checked(*variable, Vec::new(), value, *span))
+            }
             Instruction::ValidateCase { .. } => Some(Ok(())),
             Instruction::Add(value)
                 if value.target.indices.is_empty()
@@ -1808,6 +1824,19 @@ impl Vm {
                         })
                     })
             }
+            Instruction::Set(value) if self.simple_character_target_supported(&value.target) => {
+                let right = match self.eval_simple_integer_expression(&value.value, value.span)? {
+                    Ok(v) => v,
+                    Err(event) => return Some(Err(event)),
+                };
+                let indices = self.simple_indices(&value.target.indices)?;
+                Some(self.set_checked(
+                    value.target.variable,
+                    indices.into_vec(),
+                    Value::Int(right),
+                    value.span,
+                ))
+            }
             Instruction::Set(value)
                 if self.simple_integer_target_supported(&value.target, &value.value) =>
             {
@@ -1893,13 +1922,16 @@ impl Vm {
                     })
                 }),
             Instruction::JumpIfLoopEnd(value)
-                if value.variable.indices.is_empty()
-                    && value.end.indices.is_empty()
-                    && value.step.indices.is_empty() =>
+                if value.end.indices.is_empty() && value.step.indices.is_empty() =>
             {
-                let current = self.plain_integer_load(value.variable.variable)?;
-                let end = self.plain_integer_load(value.end.variable)?;
                 let step = self.plain_integer_load(value.step.variable)?;
+                if step == 0 && !value.variable.indices.is_empty() {
+                    self.pc = value.target;
+                    return Some(Ok(()));
+                }
+                let indices = self.simple_indices(&value.variable.indices)?;
+                let current = self.plain_integer_at(value.variable.variable, &indices)?;
+                let end = self.plain_integer_load(value.end.variable)?;
                 self.jump_if_loop_end(current, end, step, value.target);
                 Some(Ok(()))
             }
@@ -2043,7 +2075,7 @@ impl Vm {
         self.simple_integer_target_supported(target, value)
     }
 
-    pub(super) fn simple_integer_expression_supported(&self, code: &ExprCode) -> bool {
+    fn simple_integer_expression_supported(&self, code: &ExprCode) -> bool {
         let mut depth = 0_usize;
         for op in code {
             match op {

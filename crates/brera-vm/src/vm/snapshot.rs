@@ -500,6 +500,8 @@ impl Vm {
             .unwrap_or(snapshot.font_name != program.project_config.font_name);
         Ok(Self {
             snapshot_program_id: snapshot.program_id,
+            #[cfg(feature = "vm-profile")]
+            profile: Default::default(),
             data_table_append_allocation: None,
             data_table_append_allocation_lru: Vec::new(),
             data_table_index_cache: None,
