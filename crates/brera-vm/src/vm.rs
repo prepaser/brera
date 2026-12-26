@@ -1844,6 +1844,12 @@ impl GenerationProjection {
 }
 
 #[derive(Clone)]
+struct LiveReferenceStorage {
+    frame: FrameVariableState,
+    positions: OnceLock<HashMap<Vec<i64>, usize>>,
+}
+
+#[derive(Clone)]
 struct VmDataState {
     variables: Vec<Value>,
     dense_variables: Vec<Option<Vec<Value>>>,
@@ -1854,7 +1860,7 @@ struct VmDataState {
     sparse_defaults: SparseDefaults,
     sparse_variable_ids: HashSet<VariableId>,
     reference_bindings: HashMap<VariableId, VariableId>,
-    reference_storages: HashMap<u64, FrameVariableState>,
+    reference_storages: HashMap<u64, LiveReferenceStorage>,
     reference_storage_bindings: HashMap<VariableId, u64>,
     next_reference_storage: u64,
     character_count: u32,

@@ -14,6 +14,7 @@ const entry = await build({
       'export { ConsoleModel } from "./web/runtime/console-model.ts";',
       'export { ConsoleRenderer } from "./web/runtime/console-renderer.ts";',
       'export { ProjectHost } from "./web/runtime/project.ts";',
+      'export { createMemoryWriteOverlay, writeMemoryOverlay } from "./web/runtime/project-memory-overlay.ts";',
       'export { decodeQuickContinuation, encodeQuickContinuation } from "./web/runtime/continuation.ts";',
       'export { decodePacket, encodePacket } from "./web/runtime/protocol.ts";',
     ].join("\n"),
@@ -444,6 +445,7 @@ try {
     const large = new Uint8Array(65 * 1024 * 1024);
     const overlay = { files: new Map([["large.dat", { path: "large.dat", data: large }]]), deleted: new Set() };
     const model = new api.ConsoleModel();
+    let onSnapshot;
     let stored = Uint8Array.of(42);
     let wrote = false;
     let status = "";
@@ -470,7 +472,10 @@ try {
       snapshotRuntimeForQuickSave: async () => runtimeBytes,
       runtimeState: () => "waitingInput",
       getConsoleSnapshot: () => model.snapshot(),
-      getPrompt: () => ({ value: "", position: null }),
+      getPrompt: () => {
+        if (onSnapshot) queueMicrotask(onSnapshot);
+        return { value: "", position: null };
+      },
       setStatus: (value) => { status = value; },
       setNotice: () => {},
       updateInputAvailability: () => {},
@@ -493,6 +498,15 @@ try {
     await ui.save();
     small[0] = 9;
     const saved = api.decodeQuickContinuation(stored);
+    const owned = api.createMemoryWriteOverlay();
+    session.memoryOverlay = owned;
+    const replace = value => api.writeMemoryOverlay(owned.files, owned.deleted, "large.dat", "large.dat", new Uint8Array(2 * 1024 * 1024).fill(value));
+    replace(4);
+    onSnapshot = () => replace(8);
+    await ui.save();
+    const captured = api.decodeQuickContinuation(stored).memoryOverlay.files[0].data;
+    onSnapshot = undefined;
+    session.memoryOverlay = overlay;
     const file = new Uint8Array(32 * 1024 * 1024);
     runtimeBytes = new Uint8Array(33 * 1024 * 1024);
     overlay.files.clear();
@@ -513,12 +527,14 @@ try {
     return {
       rejected,
       saved: [...saved.memoryOverlay.files[0].data],
+      replaced: [captured[0], captured.at(-1), owned.files.get("large.dat").data[0]],
       combined: { copies, status, wrote, stored: [...stored], busy: ui.busy() },
     };
   });
   assert.deepEqual(overlaySave, {
     rejected: { copies: 0, status: "Quick save failed: quick save exceeds 64 MiB; memory-only files and runtime state share this limit", wrote: false, stored: [42], busy: false },
     saved: [4],
+    replaced: [4, 4, 8],
     combined: { copies: 0, status: "Quick save failed: quick save exceeds 64 MiB; memory-only files and runtime state share this limit", wrote: false, stored: [43], busy: false },
   });
 

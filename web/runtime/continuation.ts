@@ -49,6 +49,7 @@ export async function encodeQuickContinuation(
   memoryOverlay: QuickMemoryOverlay = { files: [], deleted: [] },
   prompt?: QuickPrompt,
   signal?: AbortSignal,
+  stableBuffers?: ReadonlySet<ArrayBufferLike>,
 ): Promise<Uint8Array> {
   signal?.throwIfAborted();
   if (!scope || !QUICK_SCOPE_PATTERN.test(scope)) throw new Error("invalid quick continuation scope");
@@ -71,7 +72,8 @@ export async function encodeQuickContinuation(
   for await (const chunk of encodePacketChunks(continuation, signal, { snapshot: false })) {
     length += chunk.byteLength;
     if (length > MAX_QUICK_SAVE_BYTES) throw new Error(`quick save exceeds ${MAX_QUICK_SAVE_BYTES} bytes`);
-    chunks.push(chunk.slice());
+    // Scratch is reused; stable buffers must remain unchanged until encoding completes.
+    chunks.push(stableBuffers?.has(chunk.buffer) ? chunk : chunk.slice());
   }
   const data = new Uint8Array(length);
   let offset = 0;
@@ -90,6 +92,11 @@ export async function encodeQuickContinuation(
 }
 
 export function decodeQuickContinuation(data: Uint8Array): QuickContinuation {
+  const continuation = decodeQuickContinuationView(data);
+  return { ...continuation, memoryOverlay: copyMemoryOverlay(continuation.memoryOverlay) };
+}
+
+export function decodeQuickContinuationView(data: Uint8Array): QuickContinuation {
   assertQuickContinuationSize(data);
   let value: Partial<QuickContinuation>;
   try {
@@ -106,7 +113,7 @@ export function decodeQuickContinuation(data: Uint8Array): QuickContinuation {
     typeof value.scope !== "string" || !QUICK_SCOPE_PATTERN.test(value.scope) ||
     !isMemoryOverlay(value.memoryOverlay)
   ) throw new Error("invalid quick continuation");
-  return { ...value, memoryOverlay: copyMemoryOverlay(value.memoryOverlay) } as QuickContinuation;
+  return value as QuickContinuation;
 }
 
 function isMemoryOverlay(value: unknown): value is QuickMemoryOverlay {

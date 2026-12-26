@@ -5,8 +5,8 @@ use crate::store::unflatten_index;
 use super::shop::ShopStage;
 use super::{
     CallFrame, DISPATCH_STAGE, ExpressionContinuation, ExpressionProgress, FrameInitializationCall,
-    FrameVariableState, MAX_REFERENCE_STORAGES, PendingExpression, RuntimePhase, Value, Vm,
-    VmEvent, default_value, next_dispatch,
+    FrameVariableState, LiveReferenceStorage, MAX_REFERENCE_STORAGES, PendingExpression,
+    RuntimePhase, Value, Vm, VmEvent, default_value, next_dispatch,
 };
 
 const MAX_FRAME_REPLACEMENT_VALUES: usize = 1_000_000;
@@ -429,7 +429,9 @@ impl Vm {
                 continue;
             }
             self.data.next_reference_storage = id.wrapping_add(1).max(1);
-            self.data.reference_storages.insert(id, storage);
+            self.data
+                .reference_storages
+                .insert(id, LiveReferenceStorage::new(storage));
             state.storage = Some(id);
             return Ok(id);
         }
@@ -441,7 +443,7 @@ impl Vm {
             .data
             .reference_storages
             .get(&storage)
-            .map(|state| state.variable)
+            .map(|stored| stored.frame.variable)
         {
             self.invalidate_array_find_cache(source);
         }
@@ -1131,10 +1133,11 @@ impl Vm {
         let mut states = states;
         for mut state in states.drain(..) {
             if let Some(storage) = state.storage.take()
-                && let Some(mut stored) = self.data.reference_storages.remove(&storage)
+                && let Some(stored) = self.data.reference_storages.remove(&storage)
             {
-                stored.variable = state.variable;
-                state = stored;
+                let variable = state.variable;
+                state = stored.frame;
+                state.variable = variable;
             }
             self.invalidate_array_find_cache(state.variable);
             if let Some(target) = state.reference {

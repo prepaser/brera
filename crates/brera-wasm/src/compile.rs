@@ -298,7 +298,7 @@ fn compile_phase_name(phase: CompilePhase) -> &'static str {
     }
 }
 
-pub(crate) const COMPILE_ARTIFACT_VERSION: u32 = 2;
+pub(crate) const COMPILE_ARTIFACT_VERSION: u32 = 3;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -322,7 +322,7 @@ struct CompileArtifact {
     program: Program,
 }
 
-// The cache is a metadata packet followed by independently encoded instruction blocks.
+// Metadata can omit fields and needs names. Only the private instruction blocks are positional.
 pub(crate) fn encode_artifact_part(
     program: &Program,
     cache_identity: &str,
@@ -338,7 +338,7 @@ pub(crate) fn encode_artifact_part(
         });
     }
     match program.code.cache_block(part - 1) {
-        Some(block) => encode_packet(&block),
+        Some(block) => Ok(rmp_serde::to_vec(&block)?),
         None => Ok(Vec::new()),
     }
 }
@@ -350,7 +350,7 @@ pub(crate) fn encode_compile_artifact(
     let mut bytes = encode_artifact_part(program, cache_identity, 0)?;
     let mut index = 0;
     while let Some(block) = program.code.cache_block(index) {
-        rmp_serde::encode::write_named(&mut bytes, &block)?;
+        rmp_serde::encode::write(&mut bytes, &block)?;
         index += 1;
     }
     Ok(bytes)

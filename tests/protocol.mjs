@@ -24,6 +24,7 @@ const {
   decodePacket,
   encodePacket,
   encodePacketChunks,
+  encodeRuntimePacket,
 } = await import(`${pathToFileURL(`${process.cwd()}/${outfile}`).href}?${Date.now()}`);
 
 const isolatedSurrogate = `A${String.fromCharCode(0xd83d)}B`;
@@ -323,22 +324,17 @@ assert.throws(
     }),
   /invalid Brera loadStreamed request/,
 );
-assert.equal(
-  assertRequest({
-    type: "loadArtifact",
-    cacheIdentity: "core:source",
-    artifact: new Uint8Array([1, 2, 3]),
-  }).type,
-  "loadArtifact",
-);
-assert.equal(
-  assertRequest({
-    type: "reloadArtifact",
-    cacheIdentity: "core:source",
-    artifact: new Uint8Array([1, 2, 3]),
-  }).type,
-  "reloadArtifact",
-);
+for (const type of ["loadArtifact", "reloadArtifact"]) {
+  for (const size of [255, 256, 65535, 65536]) {
+    const artifact = new Uint8Array(size + 2).subarray(1, -1).fill(42);
+    const request = { type, cacheIdentity: "core:source", artifact };
+    assert.equal(assertRequest(request).type, type);
+    const packet = encodeRuntimePacket(request);
+    assert.deepEqual(packet, encodePacket({ protocol: PROTOCOL_VERSION, request }));
+    structuredClone(packet, { transfer: [packet.buffer] });
+    assert.equal(artifact.byteLength, size);
+  }
+}
 assert.throws(
   () =>
     assertRequest({

@@ -54,4 +54,48 @@ evicted.activateChoices(12, true);
 assert.equal(evicted.lines[0].text, "[1]");
 assert.equal(evicted.lines[0].segments[0].inputGeneration, "12");
 
+const mixed = new ConsoleModel();
+mixed.setWrapOptions(false, false, 4);
+mixed.apply([
+  { op: "plainText", text: "old" },
+  { op: "newline" },
+  { op: "button", label: "A", value: { type: "int", value: 1 } },
+  { op: "newline" },
+  { op: "button", label: "B", value: { type: "int", value: 2 } },
+  { op: "newline" },
+  { op: "plainText", text: "middle" },
+  { op: "newline" },
+  { op: "button", label: "C", value: { type: "int", value: 3 } },
+  { op: "newline" },
+]);
+assert.equal(mixed.snapshot().pendingChoices.length, 3);
+mixed.apply([{ op: "plainText", text: "new" }, { op: "newline" }]);
+mixed.activateChoices(13, true);
+assert.deepEqual(mixed.lines.flatMap((line) => line.segments)
+  .filter((segment) => segment.input)
+  .map((segment) => [segment.text, segment.inputGeneration]), [["B", "13"], ["C", "13"]]);
+
+const division = (label) => ({
+  op: "division",
+  x: 0, xPx: true, y: 0, yPx: true, width: 100, widthPx: true, height: 100, heightPx: true,
+  depth: 0, color: null, relative: false, margin: [], marginPx: [], padding: [], paddingPx: [],
+  border: [], borderPx: [], radius: [], radiusPx: [], borderColors: [], head: "<div>",
+  ops: [{ op: "button", label, value: { type: "int", value: 1 } }, { op: "newline" }],
+});
+const trimmed = new ConsoleModel();
+trimmed.apply([
+  division("removed"), { op: "newline" },
+  { op: "button", label: "discarded", value: { type: "int", value: 2 } }, { op: "newline" },
+  { op: "plainText", text: "kept" }, { op: "newline" },
+  division("retained"), { op: "newline" },
+]);
+const removedDivision = trimmed.lines[0].segments[0].division;
+const retainedDivision = trimmed.lines[3].segments[0].division;
+trimmed.setWrapOptions(false, false, 2);
+trimmed.activateChoices(14, true);
+assert.deepEqual(trimmed.lines.map((line) => line.text), ["kept", "retained"]);
+assert.equal(removedDivision.lines[0].segments[0].inputGeneration, undefined);
+assert.equal(retainedDivision.lines[0].segments[0].inputGeneration, "14");
+assert.equal(trimmed.snapshot().pendingChoices.length, 0);
+
 console.log("console line tracking ok");

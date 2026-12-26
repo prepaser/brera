@@ -77,7 +77,10 @@ impl Serialize for SnapshotView<'_> {
         let compacted = compacted_variables(
             &vm.data.dense_variables,
             &vm.call_stack,
-            vm.data.reference_storages.values(),
+            vm.data
+                .reference_storages
+                .values()
+                .map(|storage| &storage.frame),
             vm.data.indexed_variables.iter().map(|(id, _, _)| id),
             &vm.program,
         );
@@ -93,7 +96,12 @@ impl Serialize for SnapshotView<'_> {
                 vm.call_stack
                     .iter()
                     .flat_map(|frame| &frame.frame_state)
-                    .chain(vm.data.reference_storages.values())
+                    .chain(
+                        vm.data
+                            .reference_storages
+                            .values()
+                            .map(|storage| &storage.frame),
+                    )
                     .filter(|state| !compacted.contains(&state.variable))
                     .filter_map(|state| state.dense.as_ref())
                     .flatten(),
@@ -174,10 +182,10 @@ impl Serialize for SnapshotView<'_> {
             .data
             .reference_storages
             .iter()
-            .map(|(id, state)| ReferenceStorageView {
+            .map(|(id, storage)| ReferenceStorageView {
                 id: *id,
-                state,
-                compact: compacted.contains(&state.variable),
+                state: &storage.frame,
+                compact: compacted.contains(&storage.frame.variable),
             })
             .collect::<Vec<_>>();
         reference_storages.sort_unstable_by_key(|storage| storage.id);
@@ -209,7 +217,12 @@ impl Serialize for SnapshotView<'_> {
             sparse_defaults: sparse_defaults.len(),
             reference_bindings: references.len(),
             reference_storage_bindings: reference_storage_bindings.len(),
-            reference_storages: vm.data.reference_storages.values().collect(),
+            reference_storages: vm
+                .data
+                .reference_storages
+                .values()
+                .map(|storage| &storage.frame)
+                .collect(),
             data_tables: &vm.data.data_tables,
             retired_data_tables: retired_tables.values().copied().collect(),
             validate_tables: false,

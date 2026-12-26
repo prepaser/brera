@@ -1,6 +1,5 @@
 import type { LaunchTiming } from "./launch-timing.js";
 import type {
-  RuntimePacket,
   RuntimeRequest,
   RuntimeResponse,
   WorkerMessage,
@@ -16,14 +15,13 @@ import {
   assertWorkerMessage,
   assertWorkerReady,
   decodePacket,
-  encodePacket,
+  encodeRuntimePacket,
 } from "./protocol.js";
 import type { SharedMemoryChange, SharedMemoryDescriptor } from "./shared-memory.js";
 import { createReferencedCompileSourceSession, type CompileSourceSession } from "./compile-source-store.js";
 import {
   COMPILE_SOURCE_CHUNK_BYTES,
   isCompileSourceRequest,
-  takePacketBuffer,
   type CompileSourceReadAheadChunk,
   type CompileSourceRequest,
 } from "./compile-source-transfer.js";
@@ -275,10 +273,7 @@ export class WorkerTransport {
   prepare(request: RuntimeRequest, timing?: LaunchTiming): PreparedRequest {
     assertRequest(request);
     return {
-      packet: new Uint8Array(takePacketBuffer(encodePacket({
-        protocol: PROTOCOL_VERSION,
-        request,
-      } satisfies RuntimePacket))),
+      packet: encodeRuntimePacket(request),
       [PREPARED_REQUEST]: true,
       ...(timing ? { timing, measureArtifact: request.type === "loadArtifact" } : {}),
     };

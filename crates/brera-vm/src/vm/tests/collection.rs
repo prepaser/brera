@@ -2453,6 +2453,38 @@ fn recursive_reference_storage_survives_snapshot_restore() {
 }
 
 #[test]
+fn recursive_sparse_reference_aliases_survive_mutation_and_restore() {
+    let mut original = vm(
+        "#DIM ROOT, 1\n@SYSTEM_TITLE\nCALL RECURSE, 2, ROOT\nRETURN\n\
+         @RECURSE(ARG, DATA)\n#DIM DYNAMIC BUFFER, 65536\n#DIM REF DATA\n#DIM REF ALIAS\n\
+         IF ARG > 1\nCALL RECURSE, ARG - 1, BUFFER\nPRINTFORML {BUFFER:10},{BUFFER:11},{BUFFER:299}\n\
+         ELSE\nFOR LOCAL, 0, 300\nDATA:LOCAL = LOCAL + 1\nNEXT\nREF ALIAS, DATA\nINPUT\n\
+         PRINTFORML {DATA:0},{DATA:149},{DATA:299}\nALIAS:10 = 0\nDATA:299 = 777\nINPUT\nVARSET DATA, 0, 0, 100\nDATA:10 = 5\n\
+         PRINTFORML {DATA:10},{DATA:11},{DATA:299}\nENDIF\nRETURN\n",
+    );
+    let generation = run_to_input(&mut original);
+    let restored = Vm::restore(original.program.clone(), original.snapshot()).unwrap();
+    for mut runtime in [original, restored] {
+        runtime.resume_input(generation, Value::Int(0)).unwrap();
+        assert_eq!(
+            runtime.run(10_000),
+            VmEvent::OutputBatch {
+                ops: text_lines(&["1,150,300"]),
+            }
+        );
+        let generation = run_to_input(&mut runtime);
+        let mut runtime = Vm::restore(runtime.program.clone(), runtime.snapshot()).unwrap();
+        runtime.resume_input(generation, Value::Int(0)).unwrap();
+        assert_eq!(
+            runtime.run(10_000),
+            VmEvent::OutputBatch {
+                ops: text_lines(&["5,0,777", "5,0,777"]),
+            }
+        );
+    }
+}
+
+#[test]
 fn recursive_reference_bulk_operations_use_the_parent_backing_array() {
     let mut vm = vm(
         "#DIM ROOT, 3\n@SYSTEM_TITLE\nCALL BRIDGE, 2, ROOT\nPRINTFORML {ROOT:0},{ROOT:1},{ROOT:2}\nRETURN\n\
@@ -2502,7 +2534,12 @@ fn recursive_sparse_reference_arraycopy_preserves_defaults_and_entry_order() {
                 Value::Int(number)
             }
         };
-        let state = original.data.reference_storages.get_mut(&storage).unwrap();
+        let state = original
+            .data
+            .reference_storages
+            .get_mut(&storage)
+            .unwrap()
+            .frame_mut();
         assert!(state.dense.is_none());
         state.sparse = vec![
             (vec![9], value(9)),
@@ -2515,7 +2552,7 @@ fn recursive_sparse_reference_arraycopy_preserves_defaults_and_entry_order() {
         for mut runtime in [original, restored] {
             runtime.resume_input(generation, Value::Int(0)).unwrap();
             run_to_input(&mut runtime);
-            let state = &runtime.data.reference_storages[&storage];
+            let state = &runtime.data.reference_storages[&storage].frame;
             assert_eq!(state.sparse_defaults, vec![(vec![], vec![16], value(5))]);
             assert_eq!(
                 state.sparse,

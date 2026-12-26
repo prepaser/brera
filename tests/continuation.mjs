@@ -22,6 +22,7 @@ await build({
 const {
   MAX_QUICK_SAVE_BYTES,
   decodeQuickContinuation,
+  decodeQuickContinuationView,
   encodeQuickContinuation,
   encodePacket,
 } = await import(`${pathToFileURL(`${process.cwd()}/${outfile}`).href}?${Date.now()}`);
@@ -84,9 +85,30 @@ assert.deepEqual(largeEncoded, encodePacket({
   kind: "brera-quick-continuation", version: 1, runtime: Uint8Array.of(2),
   console: largeSnapshot, scope: "a".repeat(64), memoryOverlay: largeOverlay,
 }));
+const binary = new Uint8Array(3 * 1024 * 1024 + 16).fill(31);
+const runtimeView = binary.subarray(3, 1024 * 1024 + 3);
+const fileView = binary.subarray(1024 * 1024 + 5, 3 * 1024 * 1024 + 5);
+const borrowedOverlay = { files: [{ key: "sav/a.sav", path: "sav/a.sav", data: fileView }], deleted: [] };
+const borrowed = await encodeQuickContinuation(runtimeView, largeSnapshot, "a".repeat(64), undefined,
+  borrowedOverlay, undefined, undefined, new Set([binary.buffer]));
+assert.deepEqual(borrowed, encodePacket({
+  kind: "brera-quick-continuation", version: 1, runtime: runtimeView,
+  console: largeSnapshot, scope: "a".repeat(64), memoryOverlay: borrowedOverlay,
+}));
+binary.fill(99);
+const viewed = decodeQuickContinuationView(borrowed);
+assert.equal(viewed.runtime[0], 31);
+assert.equal(viewed.memoryOverlay.files[0].data[0], 31);
+assert.equal(viewed.memoryOverlay.files[0].data.buffer, borrowed.buffer);
+
 const controller = new AbortController();
 controller.abort();
 await assert.rejects(() => encodeQuickContinuation(Uint8Array.of(1), consoleSnapshot, "a".repeat(64), undefined, undefined, undefined, controller.signal), /abort/i);
+const interrupted = new AbortController();
+const pending = encodeQuickContinuation(runtimeView, largeSnapshot, "a".repeat(64), undefined,
+  borrowedOverlay, undefined, interrupted.signal, new Set([binary.buffer]));
+interrupted.abort();
+await assert.rejects(pending, /abort/i);
 assert.throws(() => decodeQuickContinuation(encodePacket({
   kind: "brera-quick-continuation", version: 2, runtime: Uint8Array.of(1), console: consoleSnapshot,
   scope: "a".repeat(64), memoryOverlay: { files: [], deleted: [] },

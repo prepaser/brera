@@ -157,6 +157,7 @@ pub struct Compiler {
     builtin_usage: BTreeSet<u32>,
     builtin_sites: Vec<(u32, u32)>,
     compile_approximations: Vec<crate::CompileApproximation>,
+    approximation_indices: HashMap<Span, smallvec::SmallVec<[usize; 1]>>,
     recoverable_branch_spans: HashMap<Span, RecoverableBranchKind>,
     deferred_line_errors: Vec<Diagnostic>,
     diagnostics: Vec<Diagnostic>,
@@ -244,6 +245,7 @@ impl Compiler {
             builtin_usage: BTreeSet::new(),
             builtin_sites: Vec::new(),
             compile_approximations: Vec::new(),
+            approximation_indices: HashMap::new(),
             recoverable_branch_spans: HashMap::new(),
             deferred_line_errors: Vec::new(),
             diagnostics: Vec::new(),
@@ -1224,13 +1226,15 @@ impl Compiler {
     }
 
     fn record_compile_approximation(&mut self, builtin: &str, reason: &str, span: Span) {
-        if let Some(event) = self
-            .compile_approximations
-            .iter_mut()
-            .find(|event| event.builtin == builtin && event.reason == reason && event.span == span)
-        {
+        let indices = self.approximation_indices.entry(span).or_default();
+        if let Some(index) = indices.iter().copied().find(|&index| {
+            let event = &self.compile_approximations[index];
+            event.builtin == builtin && event.reason == reason
+        }) {
+            let event = &mut self.compile_approximations[index];
             event.count = event.count.saturating_add(1);
         } else {
+            indices.push(self.compile_approximations.len());
             self.compile_approximations
                 .push(crate::CompileApproximation {
                     builtin: builtin.into(),

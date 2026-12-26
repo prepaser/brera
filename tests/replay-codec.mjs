@@ -911,6 +911,28 @@ try {
   assert.equal(recent.steps[0].generation, "2");
   rolling.cancel();
 
+  const retainedHistory = new ReplayRecorder(1, 10 * 1024 * 1024);
+  retainedHistory.start(fingerprint, Uint8Array.of(0), consoleSnapshot, true);
+  const retainedSnapshots = [];
+  for (let index = 0; index < 3; index += 1) {
+    const pending = { text: "choice", input: 1n };
+    const history = [
+      { id: 1, text: index < 2 ? "old" : "changed", segments: [{ text: index < 2 ? "old" : "changed", extra: undefined }], alignment: "LEFT", noBreak: false, single: false, transient: false },
+      { id: 2, text: "choice", segments: [pending], alignment: "LEFT", noBreak: false, single: false, transient: false },
+    ];
+    const captured = { ...consoleSnapshot, history, pendingChoices: [pending] };
+    retainedSnapshots.push(structuredClone(captured));
+    retainedHistory.input(index, "integer", { type: "value", value: String(index) });
+    retainedHistory.checkpoint(index + 1, "integer", captured, async () => Uint8Array.of(index + 1));
+    const current = await retainedHistory.snapshot();
+    if (index > 0) {
+      assert.deepEqual(current.console, retainedSnapshots[index - 1]);
+      assert.equal(current.console.pendingChoices[0], current.console.history[1].segments[0]);
+      assert.equal(Object.hasOwn(current.console.history[0].segments[0], "extra"), true);
+    }
+  }
+  retainedHistory.cancel();
+
   const resourceRolling = new ReplayRecorder();
   const resourceOverlay = { files: new Map(), deleted: new Set() };
   let currentFingerprint = fingerprint;

@@ -86,7 +86,7 @@ try {
 
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   const providerBundle = await build({
-    stdin: { contents: 'export { ZipFileProvider, ZipPathConflict } from "./web/runtime/zip-provider.ts";', resolveDir: process.cwd(), loader: "ts" },
+    stdin: { contents: 'export { ZipFileProvider, ZipPathConflict } from "./web/runtime/zip-provider.ts"; export { ProjectFileStore } from "./web/runtime/project-file.ts"; export { importSaves } from "./web/runtime/save-transfer.ts"; export { writeZipStream } from "./web/runtime/extension-zip.ts";', resolveDir: process.cwd(), loader: "ts" },
     bundle: true, format: "iife", globalName: "ZipProviderTest", platform: "browser", write: false,
   });
   await page.addScriptTag({ content: providerBundle.outputFiles[0].text });
@@ -113,6 +113,7 @@ try {
     const provider = new ZipProviderTest.ZipFileProvider(id, archive, "", "test");
     const external = await navigator.storage.getDirectory();
     const separate = new ZipProviderTest.ZipFileProvider(crypto.randomUUID(), archive, "", "test", external);
+    if (await separate.checkFileTarget("sav/log") !== null) throw new Error("External folder bypassed the listing check");
     await expectConflict(separate.writeFile("sav/log/slot.sav", bytes));
     await separate.deleteFile("sav/log");
     await separate.writeFile("sav/log/slot.sav", bytes);
@@ -132,6 +133,75 @@ try {
     await expectConflict(provider.validateTree());
     const recovery = await provider.recoveryFiles();
     if (recovery.length !== 2 || new TextDecoder().decode(await recovery[1].read()) !== "child") throw new Error("conflicting saves unavailable for recovery");
+  });
+  await page.evaluate(async () => {
+    const bytes = new TextEncoder().encode("new");
+    const id = crypto.randomUUID();
+    const archive = [
+      { path: "resources/first/image.png", size: 1, read: async () => Uint8Array.of(1) },
+      ...["sav/σ.sav", "sav/ς.sav", "sav/deleted"].map(path => ({ path, size: bytes.length, read: async () => bytes })),
+    ];
+    const provider = new ZipProviderTest.ZipFileProvider(id, archive, "", "test");
+    const other = new ZipProviderTest.ZipFileProvider(id, archive, "", "test");
+    const store = new ZipProviderTest.ProjectFileStore(provider, () => true);
+    if (await provider.checkFileTarget("sav/Σ.sav") !== null) throw new Error("Case ambiguity bypassed the listing check");
+    try {
+      await store.assertFileTarget("sav/Σ.sav");
+      throw new Error("Accepted ambiguous file names");
+    } catch (error) {
+      if (!String(error).includes("has ambiguous case-insensitive matches")) throw error;
+    }
+    await other.deleteFile("sav/deleted");
+    await store.assertFileTarget("sav/deleted/child.sav");
+    await other.writeFile("sav/parent", bytes);
+    try {
+      await store.assertFileTarget("sav/parent/child.sav");
+      throw new Error("Accepted a file as a directory");
+    } catch (error) {
+      if (error.name !== "TypeMismatchError") throw error;
+    }
+    await store.writeFile("resources/first/temporary.png", bytes);
+    const getAll = IDBObjectStore.prototype.getAll;
+    let listings = 0;
+    IDBObjectStore.prototype.getAll = function (...args) {
+      if (this.name === "files") listings++;
+      return getAll.apply(this, args);
+    };
+    try {
+      const first = await store.listFiles("resources", true, undefined, undefined, true);
+      if (first.paths.join() !== "resources/first/image.png,resources/first/temporary.png") throw new Error("Inventory lost an entry");
+      if (listings !== 2) throw new Error(`Inventory read ${listings} listings`);
+      await other.writeFile("resources/second/image.png", bytes);
+      const second = await store.listFiles("resources", true, undefined, undefined, true);
+      if (!second.paths.includes("resources/second/image.png")) throw new Error("Inventory reused a stale listing");
+    } finally {
+      IDBObjectStore.prototype.getAll = getAll;
+    }
+
+    const names = ["sav/first.sav", "sav/second.sav"];
+    const blob = await ZipProviderTest.writeZipStream(names, async () => bytes);
+    const originalWrite = store.writeFileIfCurrent.bind(store);
+    store.writeFileIfCurrent = async (...args) => {
+      const result = await originalWrite(...args);
+      if (args[0] === names[0]) await other.writeFile("sav/second.sav/extra.dat", bytes);
+      return result;
+    };
+    try {
+      await ZipProviderTest.importSaves(store, new File([blob], "backup.zip"), { useSaveFolder: true });
+      throw new Error("Import hid a directory created during the operation");
+    } catch (error) {
+      if (!String(error).includes("stopped after 1 of 2")) throw error;
+    }
+    if (!(await other.readFile("sav/second.sav/extra.dat"))) throw new Error("Import lost the external change");
+    if (!(await store.readFile("sav/first.sav"))) throw new Error("Import lost the completed file");
+    const cancelled = new AbortController();
+    cancelled.abort();
+    try {
+      await store.assertFileTarget("sav/new.sav", cancelled.signal);
+      throw new Error("Accepted a cancelled check");
+    } catch (error) {
+      if (error.name !== "AbortError") throw error;
+    }
   });
   await page.locator("#select-zip").click();
   const first = await game("READY");

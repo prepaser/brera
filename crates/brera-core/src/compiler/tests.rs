@@ -4,6 +4,36 @@ use crate::{
 };
 
 #[test]
+fn compile_approximation_index_preserves_order_and_counts() {
+    let mut compiler = super::Compiler::new(CompatibilityProfile::default());
+    let first = crate::Span::line(0, 1, 5);
+    let second = crate::Span::line(0, 2, 5);
+    for (builtin, reason, span) in [
+        ("A", "first", first),
+        ("B", "second", first),
+        ("A", "first", second),
+        ("A", "first", first),
+        ("B", "second", first),
+    ] {
+        compiler.record_compile_approximation(builtin, reason, span);
+    }
+    let events = compiler.compile_approximations;
+    assert_eq!(events.len(), 3);
+    assert_eq!(
+        (events[0].builtin.as_str(), events[0].span, events[0].count),
+        ("A", first, 2)
+    );
+    assert_eq!(
+        (events[1].builtin.as_str(), events[1].span, events[1].count),
+        ("B", first, 2)
+    );
+    assert_eq!(
+        (events[2].builtin.as_str(), events[2].span, events[2].count),
+        ("A", second, 1)
+    );
+}
+
+#[test]
 fn root_hotkey_aliases_are_excluded_from_sources_and_identity() {
     let source = |path: &str, text: &str, layer| ProgramSource {
         path: path.into(),

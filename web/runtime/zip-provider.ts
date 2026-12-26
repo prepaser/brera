@@ -152,11 +152,11 @@ export class ZipFileProvider implements FileProvider {
     }
   }
 
-  createScanBatch({ onEntry, verifyOnly }: ScanBatchOptions = {}): ScanBatch {
+  createScanBatch({ onEntry, verifyOnly, includeFiles }: ScanBatchOptions = {}): ScanBatch {
     let pending: Promise<Map<string, Change>> | undefined;
     const changes = (signal?: AbortSignal) => pending ??= this.#changes(signal);
     const externalPaths = new Set<string>();
-    const batch = verifyOnly ? undefined : new ZipReadBatch([...this.#files.values()].filter(entry => isProjectFile(entry.path)));
+    const batch = verifyOnly || includeFiles === false ? undefined : new ZipReadBatch([...this.#files.values()].filter(entry => isProjectFile(entry.path)));
     return {
       list: async (path, signal) => {
         const entries = await this.#list(path, await changes(signal), signal, externalPaths);
@@ -186,8 +186,12 @@ export class ZipFileProvider implements FileProvider {
     return this.#list(path, await this.#changes(signal), signal);
   }
 
+  #hasUniqueKey(path: string): boolean {
+    return !this.#external && !/[\u03a3\u03c2\u03c3]/u.test(path);
+  }
+
   async resolveUniqueWritePath(path: string, signal?: AbortSignal): Promise<string | null> {
-    if (this.#external || /[\u03a3\u03c2\u03c3]/u.test(path)) return null;
+    if (!this.#hasUniqueKey(path)) return null;
     const key = foldPath(normalizePath(path));
     const change = await this.#transaction<Change>("readonly", store => store.get([this.identity, key]), signal);
     if (change?.data) return change.path;
@@ -198,6 +202,19 @@ export class ZipFileProvider implements FileProvider {
     const parent = foldPath(path.slice(0, slash));
     const directory = this.#tree.get(parent.slice(0, Math.max(0, parent.lastIndexOf("/"))))?.get(parent);
     return directory?.directory ? directory.path + path.slice(slash) : path;
+  }
+
+  async checkFileTarget(path: string, signal?: AbortSignal): Promise<boolean | null> {
+    signal?.throwIfAborted();
+    if (!this.#hasUniqueKey(path)) return null;
+    const normalized = normalizePath(path);
+    try {
+      await this.#assertFileTarget(normalized, foldPath(normalized), signal);
+      return true;
+    } catch (error) {
+      if (error instanceof ZipPathConflict) return false;
+      throw error;
+    }
   }
 
   async #list(path: string, changes: Map<string, Change>, signal?: AbortSignal, externalPaths?: Set<string>): Promise<ProviderEntry[]> {

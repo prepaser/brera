@@ -880,9 +880,12 @@ export class ConsoleModel {
   }
 
   private discardPending(segments: readonly ConsoleSegment[]): void {
-    const removed = new Set(segments);
-    this.#pendingChoices = this.#pendingChoices.filter((segment) => !removed.has(segment));
-    for (const segment of removed) this.#pendingChoiceSet.delete(segment);
+    if (this.#pendingChoices.length && segments.some((segment) => this.#pendingChoiceSet.has(segment))) {
+      const removed = new Set(segments);
+      this.#pendingChoices = this.#pendingChoices.filter((segment) => !removed.has(segment));
+      for (const segment of removed) this.#pendingChoiceSet.delete(segment);
+    }
+    if (!this.#divisions.size) return;
     const divisions = new Set(
       segments.flatMap((segment) => (segment.division ? [segment.division] : [])),
     );
@@ -949,10 +952,9 @@ export class ConsoleModel {
   }
 
   private trimHistory(): void {
-    while (this.#history.length > this.historyLineLimit()) {
-      const [removed] = this.removeHistory(0, 1);
-      if (removed) this.discardPending(removed.segments);
-    }
+    const excess = this.#history.length - this.historyLineLimit();
+    if (excess <= 0) return;
+    this.discardPending(this.removeHistory(0, excess).flatMap((line) => line.segments));
   }
 
   private appendOpenSegment(segment: ConsoleSegment): boolean {

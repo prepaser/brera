@@ -110,6 +110,7 @@ export interface FileProvider {
   list(path: string, signal?: AbortSignal, onProgress?: ProviderProgressObserver): Promise<ProviderEntry[]>;
   listForWrite?(path: string, signal?: AbortSignal, onProgress?: ProviderProgressObserver): Promise<ProviderEntry[]>;
   resolveUniqueWritePath?(path: string, signal?: AbortSignal): Promise<string | null>;
+  checkFileTarget?(path: string, signal?: AbortSignal): Promise<boolean | null>;
   loadProjectFiles?(options?: ProviderRequestOptions): Promise<readonly ProviderFile[] | null>;
   listProjectFiles?(options?: ProviderRequestOptions): Promise<readonly string[] | null>;
   createReadBatch?(): ProviderReader;

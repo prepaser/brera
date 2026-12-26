@@ -2122,7 +2122,7 @@ mod instruction_store_tests {
             span: Span::line(4, 1, 0),
         });
         let public = rmp_serde::to_vec_named(&store).unwrap();
-        let cache = rmp_serde::to_vec_named(&store.cache_block(0).unwrap()).unwrap();
+        let cache = rmp_serde::to_vec(&store.cache_block(0).unwrap()).unwrap();
         let mut decoded = InstructionStore::default();
         decoded
             .read_cache_block(

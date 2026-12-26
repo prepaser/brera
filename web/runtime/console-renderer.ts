@@ -384,7 +384,8 @@ export class ConsoleRenderer {
     const plain = this.#choiceRows.size === 0;
     if (previousState && state && previousState.owner === state.owner && previousState.epoch === state.epoch &&
       !previousState.open && !state.open && state.first === previousState.first && state.committed === previousState.committed &&
-      plain && !this.#orderInvalid && this.#imageRefreshFrame === null && this.#pinnedBeforeImageRefresh === undefined) {
+      !this.#orderInvalid && this.#imageRefreshFrame === null && this.#pinnedBeforeImageRefresh === undefined &&
+      this.#onlyHistoricalChoices(activeGeneration)) {
       this.#activeGeneration = activeGeneration;
       if (isAtBottom(this.#element)) setScrollTop(this.#element, this.#element.scrollHeight);
       rememberScrollGeometry(this.#element);
@@ -616,6 +617,16 @@ export class ConsoleRenderer {
       this.#layoutRows.delete(owner);
     }
     return cached?.line.segments.some((segment) => segment.division !== undefined) ?? false;
+  }
+
+  #onlyHistoricalChoices(next: string | null): boolean {
+    for (const buttons of this.#choiceRows.values()) {
+      for (const button of buttons) {
+        const generation = button.dataset.inputGeneration;
+        if (generation === undefined || generation === this.#activeGeneration || generation === next) return false;
+      }
+    }
+    return true;
   }
 
   #trackChoiceRow(id: number, element: HTMLElement): boolean {

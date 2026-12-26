@@ -391,6 +391,30 @@ function captureReplayConsole(console: ReplayBoundaryValue<ConsoleSnapshot>): Co
   return typeof console === "function" ? console() : structuredClone(console);
 }
 
+function sameConsoleValue(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true;
+  if (!left || !right || typeof left !== "object" || typeof right !== "object") return false;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return Array.isArray(left) && Array.isArray(right) && left.length === right.length &&
+      left.every((item, i) => sameConsoleValue(item, right[i]));
+  }
+  const a = left as Record<string, unknown>;
+  const b = right as Record<string, unknown>;
+  const keys = Object.keys(a);
+  const prior = Object.keys(b);
+  return keys.length === prior.length && keys.every((key, i) => key === prior[i] && sameConsoleValue(a[key], b[key]));
+}
+
+function shareConsoleHistory(console: ConsoleSnapshot, previous: ConsoleSnapshot): ConsoleSnapshot {
+  const previousRows = new Map(previous.history.map((line) => [line.id, line]));
+  const pending = new Set(console.pendingChoices);
+  const history = console.history.map((line) => {
+    const prior = previousRows.get(line.id);
+    return prior && !line.segments.some((segment) => pending.has(segment)) && sameConsoleValue(line, prior) ? prior : line;
+  });
+  return { ...console, history };
+}
+
 export interface ReplayBoundary<TConsole, TConsoleState, TRuntime> {
   readonly digests: ReplayBoundaryDigests;
   readonly console: () => TConsole;
@@ -1085,7 +1109,7 @@ export class ReplayRecorder {
     const consoleBytes = encodePacket(console).byteLength;
     const boundary = {
       runtime: runtime.slice(),
-      console,
+      console: shareConsoleHistory(console, recording.boundaries.at(-1)?.console ?? recording.document.console),
       sharedMemoryNextHandle: requireReplaySharedMemoryHandle(sharedMemoryNextHandle),
       prompt: prompt && structuredClone(prompt),
       bytes: runtime.byteLength + consoleBytes + 8 + (prompt ? encodePacket(prompt).byteLength : 0),

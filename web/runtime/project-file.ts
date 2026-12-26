@@ -309,11 +309,14 @@ export class ProjectFileStore {
     };
     const pending = [providerDirectory ?? directory];
     const visited = new Set(pending);
+    const reader = inventory && recursive && this.#provider.kind === "zip"
+      ? this.#provider.createScanBatch?.({ includeFiles: false, verifyOnly: true }) ?? this.#provider
+      : this.#provider;
     let directories = 0;
     while (pending.length) {
       signal?.throwIfAborted();
       const current = pending.pop() ?? "";
-      const entries = await this.#provider.list(current, signal);
+      const entries = await reader.list(current, signal);
       signal?.throwIfAborted();
       const candidatesByName = new Map<string, { path: string; directory: boolean }[]>();
       for (const entry of entries) {
@@ -773,6 +776,11 @@ export class ProjectFileStore {
 
   async assertFileTarget(path: string, signal?: AbortSignal, scan?: DirectoryIndex): Promise<void> {
     this.assertOverlayFileTarget(path);
+    if (!scan && this.#provider.checkFileTarget) {
+      const valid = await this.#provider.checkFileTarget(path, signal);
+      if (valid === false) throw fileTypeMismatch(path);
+      if (valid === true) return;
+    }
     let parent = "";
     const parts = path.split("/");
     for (const [index, segment] of parts.entries()) {

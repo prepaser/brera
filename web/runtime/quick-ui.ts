@@ -1,6 +1,6 @@
 import {
   encodeQuickContinuation,
-  decodeQuickContinuation,
+  decodeQuickContinuationView,
   MAX_QUICK_SAVE_BYTES,
   type QuickMemoryOverlay,
   type QuickPrompt,
@@ -20,7 +20,7 @@ import {
   type QuickSaveMode,
 } from "./quick-store.js";
 import type { MemoryWriteOverlay } from "./project.js";
-import { prepareMemoryWriteOverlayReplacement } from "./project-memory-overlay.js";
+import { isOwnedMemoryOverlayFile, prepareMemoryWriteOverlayReplacement } from "./project-memory-overlay.js";
 import { validateConsoleSnapshot, type ConsoleSnapshot } from "./console-model.js";
 import type { VmEvent } from "./protocol.js";
 
@@ -160,7 +160,9 @@ export function createQuickUi(options: QuickUiOptions): QuickUi {
         if (!current()) return;
         const consoleSnapshot = options.getConsoleSnapshot();
         validateConsoleSnapshot(consoleSnapshot);
-        const memoryOverlay = snapshotQuickMemoryOverlay(session.memoryOverlay, false);
+        const stableBuffers = new Set<ArrayBufferLike>();
+        if (runtimeSnapshot.buffer instanceof ArrayBuffer) stableBuffers.add(runtimeSnapshot.buffer);
+        const memoryOverlay = snapshotQuickMemoryOverlay(session.memoryOverlay, stableBuffers);
         const fileBytes = memoryOverlay.files.reduce((total, file) => total + file.data.byteLength, 0);
         if (fileBytes + runtimeSnapshot.byteLength >= MAX_QUICK_SAVE_BYTES) {
           throw new Error("quick save exceeds 64 MiB; memory-only files and runtime state share this limit");
@@ -173,6 +175,7 @@ export function createQuickUi(options: QuickUiOptions): QuickUi {
           memoryOverlay,
           options.getPrompt(),
           signal,
+          stableBuffers,
         );
         if (!current()) return;
         const location = await session.store.write(data, mode, memory, signal);
@@ -253,7 +256,7 @@ export function createQuickUi(options: QuickUiOptions): QuickUi {
           return;
         }
         if (data.byteLength > MAX_QUICK_SAVE_BYTES) throw new Error("quick save exceeds 64 MiB");
-        const continuation = decodeQuickContinuation(data);
+        const continuation = decodeQuickContinuationView(data);
         if (continuation.scope !== session.quickScope) {
           throw new Error("quick save belongs to a different project or extension. Select the original project and extensions.");
         }
@@ -381,12 +384,18 @@ function describeQuickError(error: unknown): string {
 
 function snapshotQuickMemoryOverlay(
   overlay: MemoryWriteOverlay | null,
-  copyData = true,
+  stableBuffers: Set<ArrayBufferLike>,
 ): QuickMemoryOverlay {
   if (!overlay) return { files: [], deleted: [] };
+  const unstableBuffers = new Set<ArrayBufferLike>();
+  for (const file of overlay.files.values()) {
+    if (isOwnedMemoryOverlayFile(file) && file.data.buffer instanceof ArrayBuffer) stableBuffers.add(file.data.buffer);
+    else unstableBuffers.add(file.data.buffer);
+  }
+  for (const buffer of unstableBuffers) stableBuffers.delete(buffer);
   return {
     files: [...overlay.files]
-      .map(([key, file]) => ({ key, path: file.path, data: copyData ? file.data.slice() : file.data }))
+      .map(([key, file]) => ({ key, path: file.path, data: file.data }))
       .sort(({ key: left }, { key: right }) => left.localeCompare(right)),
     deleted: [...overlay.deleted].sort(),
   };

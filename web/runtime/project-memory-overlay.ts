@@ -94,6 +94,10 @@ function storedFile(path: string, data: Uint8Array): { path: string; data: Uint8
   return file;
 }
 
+export function isOwnedMemoryOverlayFile(file: { path: string; data: Uint8Array }): boolean {
+  return trustedFiles.has(file);
+}
+
 function overlayBytes(files: Map<string, { path: string; data: Uint8Array }>): number {
   const indexed = files instanceof OverlayFiles ? files.bytes() : null;
   if (indexed !== null) return indexed;

@@ -6,6 +6,8 @@ const MAX_EXPANDED_BYTES = 256 * 1024 * 1024;
 const MAX_FILE_BYTES = 128 * 1024 * 1024;
 const MAX_FILES = 4096;
 const decoder = new TextDecoder("utf-8", { fatal: true });
+let shiftJis: TextDecoder | undefined;
+let eucKr: TextDecoder | undefined;
 const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
   let crc = value;
   for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
@@ -68,8 +70,8 @@ function decodeName(name: Uint8Array, strict: boolean, preferred?: string): { pa
   let original = tryDecode(name, decoder);
   if (original === undefined) {
     if (strict) throw new Error("ZIP filenames must be UTF-8");
-    const japanese = tryDecode(name, new TextDecoder("shift_jis", { fatal: true }));
-    const korean = tryDecode(name, new TextDecoder("euc-kr", { fatal: true }));
+    const japanese = tryDecode(name, shiftJis ??= new TextDecoder("shift_jis", { fatal: true }));
+    const korean = tryDecode(name, eucKr ??= new TextDecoder("euc-kr", { fatal: true }));
     original = japanese ?? korean;
     // CP949 Hangul can also decode as half-width kana or private-use characters.
     if (japanese && korean && /[\uff61-\uff9f\ue000-\uf8ff]/u.test(japanese) && /[가-힣]/u.test(korean)) {

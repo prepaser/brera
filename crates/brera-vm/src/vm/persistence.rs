@@ -3492,7 +3492,7 @@ pub(in crate::vm) struct LoadDocumentState {
     indexed_variables: SparseVariables,
     sparse_defaults: SparseDefaults,
     sparse_variable_ids: HashSet<VariableId>,
-    reference_storages: HashMap<u64, FrameVariableState>,
+    reference_storages: HashMap<u64, LiveReferenceStorage>,
     reference_storage_bindings: HashMap<VariableId, u64>,
     next_reference_storage: u64,
     array_find_cache: HashMap<VariableId, HashMap<ArrayFindCacheKey, i64>>,

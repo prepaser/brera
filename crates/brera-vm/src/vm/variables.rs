@@ -3,6 +3,58 @@ use super::*;
 pub(in crate::vm) const SPARSE_FIRST_LENGTH: usize = 65_536;
 pub(in crate::vm) const SPARSE_FIRST_NONDEFAULT_LIMIT: usize = 256;
 
+impl LiveReferenceStorage {
+    pub(super) fn new(frame: FrameVariableState) -> Self {
+        Self {
+            frame,
+            positions: OnceLock::new(),
+        }
+    }
+
+    pub(super) fn frame_mut(&mut self) -> &mut FrameVariableState {
+        self.positions.take();
+        &mut self.frame
+    }
+
+    fn position(&self, indices: &[i64], build: bool) -> Option<usize> {
+        let entries = &self.frame.sparse;
+        if build && entries.len() >= SPARSE_FIRST_NONDEFAULT_LIMIT {
+            self.positions.get_or_init(|| {
+                entries
+                    .iter()
+                    .enumerate()
+                    .map(|(i, (key, _))| (key.clone(), i))
+                    .collect()
+            });
+        }
+        match self.positions.get() {
+            Some(index) => index.get(indices).copied(),
+            None => entries.iter().position(|(saved, _)| saved == indices),
+        }
+    }
+
+    fn set_sparse(&mut self, indices: Vec<i64>, value: Value, is_default: bool) {
+        // Keep snapshot order. A run of deletions must not rebuild the index on every removal.
+        if let Some(position) = self.position(&indices, !is_default) {
+            if !is_default {
+                self.frame.sparse[position].1 = value;
+                return;
+            }
+            self.frame.sparse.remove(position);
+            if position != self.frame.sparse.len() {
+                self.positions.take();
+            } else if let Some(index) = self.positions.get_mut() {
+                index.remove(&indices);
+            }
+        } else if !is_default {
+            if let Some(index) = self.positions.get_mut() {
+                index.insert(indices.clone(), self.frame.sparse.len());
+            }
+            self.frame.sparse.push((indices, value));
+        }
+    }
+}
+
 fn enumeration_upper(value: &str) -> String {
     value
         .chars()
@@ -466,7 +518,7 @@ impl Vm {
             .reference_storage_bindings
             .get(&variable)
             .and_then(|storage| self.data.reference_storages.get(storage))
-            .map_or(variable, |state| state.variable)
+            .map_or(variable, |stored| stored.frame.variable)
     }
 
     pub(super) fn is_reference_storage_bound(&self, variable: VariableId) -> bool {
@@ -491,7 +543,7 @@ impl Vm {
         }
         self.reference_storage_binding(variable)
             .and_then(|storage| self.data.reference_storages.get(&storage))
-            .and_then(|state| state.dense.as_ref().map(Vec::len))
+            .and_then(|stored| stored.frame.dense.as_ref().map(Vec::len))
             .or_else(|| {
                 self.data
                     .frame_dense_lengths
@@ -532,7 +584,7 @@ impl Vm {
                 length.checked_mul(*dimension as usize)
             })?;
         let state = match self.reference_storage_binding(variable) {
-            Some(storage) => Some(self.data.reference_storages.get(&storage)?),
+            Some(storage) => Some(&self.data.reference_storages.get(&storage)?.frame),
             None => None,
         };
         let dense = match state {
@@ -646,7 +698,12 @@ impl Vm {
         let Some(storage) = self.reference_storage_binding(variable) else {
             return false;
         };
-        let Some(state) = self.data.reference_storages.get(&storage) else {
+        let Some(state) = self
+            .data
+            .reference_storages
+            .get(&storage)
+            .map(|stored| &stored.frame)
+        else {
             return false;
         };
         if layout.character {
@@ -675,7 +732,12 @@ impl Vm {
             }
         }
         self.invalidate_reference_storage_caches(storage);
-        let state = self.data.reference_storages.get_mut(&storage).unwrap();
+        let state = self
+            .data
+            .reference_storages
+            .get_mut(&storage)
+            .unwrap()
+            .frame_mut();
         if let Some(dense) = &mut state.dense {
             dense.clone_from_slice(values);
             return true;
@@ -712,7 +774,7 @@ impl Vm {
         end: usize,
     ) -> Option<Vec<Value>> {
         let storage = self.reference_storage_binding(variable)?;
-        let state = self.data.reference_storages.get(&storage)?;
+        let state = &self.data.reference_storages.get(&storage)?.frame;
         let layout = self.resolved_layout(variable)?;
         if state.dense.is_some() {
             return None;
@@ -760,7 +822,12 @@ impl Vm {
         let Some(storage) = self.reference_storage_binding(variable) else {
             return false;
         };
-        let Some(state) = self.data.reference_storages.get(&storage) else {
+        let Some(state) = self
+            .data
+            .reference_storages
+            .get(&storage)
+            .map(|stored| &stored.frame)
+        else {
             return false;
         };
         let Some(layout) = self.resolved_layout(variable).cloned() else {
@@ -799,7 +866,12 @@ impl Vm {
             }
         }
         self.invalidate_reference_storage_caches(storage);
-        let state = self.data.reference_storages.get_mut(&storage).unwrap();
+        let state = self
+            .data
+            .reference_storages
+            .get_mut(&storage)
+            .unwrap()
+            .frame_mut();
         let mut entries = std::mem::take(&mut state.sparse);
         entries.retain_mut(|(saved, value)| {
             let Some(index) = offset(saved) else {
@@ -851,9 +923,10 @@ impl Vm {
 
     fn get_reference_storage<'a>(
         &'a self,
-        state: &'a FrameVariableState,
+        storage: &'a LiveReferenceStorage,
         indices: &[i64],
     ) -> &'a Value {
+        let state = &storage.frame;
         let Some(layout) = self.program.variable_layouts.get(state.variable as usize) else {
             return &Value::Empty;
         };
@@ -867,10 +940,9 @@ impl Vm {
         } else {
             normalized_multi_indices(&layout.dimensions, indices.to_vec())
         };
-        state
-            .sparse
-            .iter()
-            .find(|(saved, _)| saved == &indices)
+        storage
+            .position(&indices, true)
+            .map(|position| &state.sparse[position])
             .map_or_else(
                 || Self::reference_storage_default_value(state, layout, &indices),
                 |(_, value)| value,
@@ -1521,7 +1593,12 @@ impl Vm {
     ) -> Result<bool, VmEvent> {
         if let Some(storage) = self.reference_storage_binding(id) {
             self.clear_array_find_cache();
-            let Some(state) = self.data.reference_storages.get_mut(&storage) else {
+            let Some(state) = self
+                .data
+                .reference_storages
+                .get_mut(&storage)
+                .map(LiveReferenceStorage::frame_mut)
+            else {
                 return Ok(false);
             };
             if state.dense.is_some() {
@@ -1857,7 +1934,7 @@ impl Vm {
             .data
             .reference_storages
             .get(&storage)
-            .map(|state| state.variable)
+            .map(|stored| stored.frame.variable)
         {
             self.invalidate_array_find_cache(source);
         }
@@ -1865,16 +1942,17 @@ impl Vm {
 
     fn set_reference_storage(&mut self, storage: u64, indices: Vec<i64>, value: Value) {
         self.invalidate_reference_storage_caches(storage);
-        let Some(mut state) = self.data.reference_storages.remove(&storage) else {
+        let Some(mut stored) = self.data.reference_storages.remove(&storage) else {
             return;
         };
+        let state = &mut stored.frame;
         let Some(layout) = self
             .program
             .variable_layouts
             .get(state.variable as usize)
             .cloned()
         else {
-            self.data.reference_storages.insert(storage, state);
+            self.data.reference_storages.insert(storage, stored);
             return;
         };
         if let Some(values) = state.dense.as_mut()
@@ -1897,17 +1975,10 @@ impl Vm {
             } else {
                 normalized_multi_indices(&layout.dimensions, indices)
             };
-            if let Some(position) = state.sparse.iter().position(|(saved, _)| saved == &indices) {
-                if value == self.reference_storage_default(&state, &layout, &indices) {
-                    state.sparse.remove(position);
-                } else {
-                    state.sparse[position].1 = value;
-                }
-            } else if value != self.reference_storage_default(&state, &layout, &indices) {
-                state.sparse.push((indices, value));
-            }
+            let is_default = value == self.reference_storage_default(state, &layout, &indices);
+            stored.set_sparse(indices, value, is_default);
         }
-        self.data.reference_storages.insert(storage, state);
+        self.data.reference_storages.insert(storage, stored);
     }
 
     fn reference_storage_default(
@@ -1977,7 +2048,8 @@ impl Vm {
                 .data
                 .reference_storages
                 .get(&storage)
-                .is_some_and(|state| {
+                .is_some_and(|stored| {
+                    let state = &stored.frame;
                     state.dense.is_some()
                         || self
                             .data
@@ -2104,7 +2176,11 @@ impl Vm {
     pub(in crate::vm) fn mark_dense_dirty(&mut self, variable: VariableId) {
         self.invalidate_array_find_cache(variable);
         if let Some(storage) = self.reference_storage_binding(variable)
-            && let Some(state) = self.data.reference_storages.get_mut(&storage)
+            && let Some(state) = self
+                .data
+                .reference_storages
+                .get_mut(&storage)
+                .map(|stored| &mut stored.frame)
         {
             if let Some(dirty) = state.dense_dirty.as_mut() {
                 for (index, flag) in dirty.iter_mut().enumerate() {
@@ -2253,7 +2329,7 @@ impl Vm {
         let source_layout_variable = source.and_then(|source| {
             source_storage
                 .and_then(|storage| self.data.reference_storages.get(&storage))
-                .map(|state| state.variable)
+                .map(|stored| stored.frame.variable)
                 .or(Some(source))
         });
         let valid = source_layout_variable
@@ -2280,7 +2356,7 @@ impl Vm {
                     .data
                     .reference_storages
                     .get(&storage)
-                    .map(|state| state.variable)
+                    .map(|stored| stored.frame.variable)
             {
                 self.invalidate_array_find_cache(source);
             }

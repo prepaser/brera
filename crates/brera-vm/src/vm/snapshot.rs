@@ -529,7 +529,7 @@ impl Vm {
                 reference_storages: snapshot
                     .reference_storages
                     .into_iter()
-                    .map(|storage| (storage.id, storage.state))
+                    .map(|storage| (storage.id, LiveReferenceStorage::new(storage.state)))
                     .collect(),
                 reference_storage_bindings: snapshot
                     .reference_storage_bindings
@@ -941,9 +941,9 @@ impl Vm {
                 .data
                 .reference_storages
                 .iter()
-                .map(|(id, state)| ReferenceStorage {
+                .map(|(id, storage)| ReferenceStorage {
                     id: *id,
-                    state: state.clone(),
+                    state: storage.frame.clone(),
                 })
                 .collect(),
             call_stack: self.call_stack.clone(),

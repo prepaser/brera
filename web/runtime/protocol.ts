@@ -393,9 +393,21 @@ function preparePacket(value: unknown, depth = 1): unknown {
   );
 }
 
-export function encodePacket(value: unknown): Uint8Array {
-  const encoder = new Encoder({ extensionCodec, useBigInt64: true });
+export function encodePacket(value: unknown, options: { initialBufferSize?: number } = {}): Uint8Array {
+  const encoder = new Encoder({ extensionCodec, useBigInt64: true, ...options });
   return new Uint8Array(takePacketBuffer(encoder.encodeSharedRef(preparePacket(value))));
+}
+
+export function encodeRuntimePacket(request: RuntimeRequest): Uint8Array {
+  const packet: RuntimePacket = { protocol: PROTOCOL_VERSION, request };
+  if ((request.type === "loadArtifact" || request.type === "reloadArtifact") && request.artifact.byteLength >= 0x1_0000) {
+    // Measure the envelope alone so the encoder never doubles a full-sized cached program.
+    const empty = encodePacket({ ...packet, request: { ...request, artifact: new Uint8Array() } });
+    const bytes = request.artifact.byteLength;
+    const initialBufferSize = empty.byteLength - encodeBinaryHeader(0).length + encodeBinaryHeader(bytes).length + bytes;
+    return encodePacket(packet, { initialBufferSize });
+  }
+  return encodePacket(packet);
 }
 
 export const PACKET_CHUNK_BYTES = 1 << 20;
