@@ -231,10 +231,11 @@ async function boot(): Promise<void> {
       let remainingGraphicsBudget = graphicsBudget;
       measured = message.measureArtifact === true;
       if (measured) runtime.set_artifact_timing(true);
+      const execute = (packet: Uint8Array) => message.saveFiles ? runtime.dispatch_files(packet) : runtime.dispatch(packet);
       let encodedResponse = graphicsBudget && request?.type === "run"
-        ? runtime.dispatch(encodePacket({ protocol: PROTOCOL_VERSION,
+        ? execute(encodePacket({ protocol: PROTOCOL_VERSION,
           request: { type: "run", budget: request.budget - graphicsBudget } } satisfies RuntimePacket))
-        : runtime.dispatch(new Uint8Array(packet));
+        : execute(new Uint8Array(packet));
       const timing = measured ? runtime.take_artifact_timing() : undefined;
       let response = assertResponse(decodePacket<unknown>(encodedResponse));
       const graphicsExchanges: [HostRequest, HostResponse][] = [];
@@ -246,7 +247,7 @@ async function boot(): Promise<void> {
           if (response.event.type === "yield" && graphicsExchanges.length) {
             const budget = Math.min(64, remainingGraphicsBudget);
             remainingGraphicsBudget -= budget;
-            encodedResponse = runtime.dispatch(encodePacket({ protocol: PROTOCOL_VERSION,
+            encodedResponse = execute(encodePacket({ protocol: PROTOCOL_VERSION,
               request: { type: "run", budget } } satisfies RuntimePacket));
             response = assertResponse(decodePacket<unknown>(encodedResponse));
             continue;
@@ -259,7 +260,7 @@ async function boot(): Promise<void> {
           }
           graphicsExchanges.push([response.event.request, hostResponse]);
           remainingGraphicsBudget -= 1;
-          encodedResponse = runtime.dispatch(encodePacket({ protocol: PROTOCOL_VERSION,
+          encodedResponse = execute(encodePacket({ protocol: PROTOCOL_VERSION,
             request: { type: "hostResponse", id: response.event.id, response: hostResponse } } satisfies RuntimePacket));
           response = assertResponse(decodePacket<unknown>(encodedResponse));
         }

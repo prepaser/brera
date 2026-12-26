@@ -3,6 +3,13 @@ use super::persistence::LoadDocumentState;
 use super::*;
 
 impl Vm {
+    pub fn pending_host_request(&self, id: u64) -> Option<&HostRequest> {
+        self.host_wait
+            .as_ref()
+            .filter(|wait| wait.id == id)
+            .map(|wait| &wait.request)
+    }
+
     pub fn resume_host(&mut self, id: u64, response: HostResponse) -> Result<(), RuntimeFault> {
         if self.halted {
             return Err(self.runtime_fault("E_HOST_STATE", "VM is halted", Span::default()));

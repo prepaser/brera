@@ -308,6 +308,7 @@ export interface WorkerMessage {
   compileMemory?: number;
   artifactTiming?: Float64Array;
   cacheGraphics?: boolean;
+  saveFiles?: boolean;
   graphicsRead?: GraphicsReadCache;
   graphicsExchanges?: [HostRequest, HostResponse][];
 }
@@ -846,6 +847,7 @@ export function assertWorkerMessage(value: unknown): WorkerMessage {
     (value.measureArtifact !== undefined && typeof value.measureArtifact !== "boolean") ||
     (value.compileMemory !== undefined && (!Number.isSafeInteger(value.compileMemory) || Number(value.compileMemory) <= 0)) ||
     (value.artifactTiming !== undefined && (!(value.artifactTiming instanceof Float64Array) || value.artifactTiming.length !== 4)) ||
+    (value.saveFiles !== undefined && typeof value.saveFiles !== "boolean") ||
     (value.cacheGraphics !== undefined && typeof value.cacheGraphics !== "boolean") ||
     (value.graphicsRead !== undefined && !isGraphicsReadCache(value.graphicsRead)) ||
     (value.graphicsExchanges !== undefined &&

@@ -12,6 +12,7 @@ export interface RuntimeHostHooks {
   hostExchange?(request: HostRequest, response: HostResponse): void | Promise<void>;
   beforeOutput?(event: Extract<import("./protocol.js").VmEvent, { type: "outputBatch" }>): void | Promise<void>;
   cacheGraphicsHost?(): boolean;
+  useSaveFiles?(): boolean;
 }
 
 export interface RuntimeHostBridgeOptions {

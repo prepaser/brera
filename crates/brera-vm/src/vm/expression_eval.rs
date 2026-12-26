@@ -11,11 +11,13 @@ impl Vm {
             ExprOp::Int(value) => Some(*value),
             ExprOp::Load(variable) => self.plain_integer_load(*variable),
             ExprOp::LoadIndexed(expression) => {
-                let [index] = expression.indices.as_slice() else {
-                    return None;
-                };
-                let index = self.single_integer(index)?;
-                self.plain_integer_at(expression.variable, &[index])
+                let indices = expression
+                    .indices
+                    .iter()
+                    .map(|index| self.single_integer(index))
+                    .collect::<Option<SmallVec<[i64; 4]>>>()?;
+                self.plain_integer_at(expression.variable, &indices)
+                    .or_else(|| self.plain_character_integer_at(expression.variable, &indices))
             }
             _ => None,
         }
@@ -49,6 +51,18 @@ impl Vm {
         for op in code {
             match op {
                 ExprOp::Int(_) | ExprOp::Load(_) | ExprOp::Unary(_) | ExprOp::Binary(_) => {}
+                ExprOp::LoadIndexed(_) => {
+                    if !code.iter().all(|op| match op {
+                        ExprOp::Int(_) | ExprOp::Unary(_) | ExprOp::Binary(_) => true,
+                        ExprOp::Load(_) | ExprOp::LoadIndexed(_) => {
+                            self.integer_operand(op).is_some()
+                        }
+                        _ => false,
+                    }) {
+                        return None;
+                    }
+                    break;
+                }
                 ExprOp::BinaryRightFirst(_) => {
                     if !self.simple_integer_expression_supported(code) {
                         return None;
@@ -77,6 +91,7 @@ impl Vm {
                         Err(event) => return Some(Err(event)),
                     },
                 },
+                ExprOp::LoadIndexed(_) => self.integer_operand(op)?,
                 ExprOp::Unary(operation) => {
                     let value = stack.pop()?;
                     match operation {
@@ -3911,25 +3926,15 @@ impl Vm {
                         arguments,
                     } = *expression;
                     self.validate_expression_call_target(function, span)?;
-                    let (mut values, mut jobs) =
+                    let (values, mut jobs) =
                         self.prepare_scheduled_arguments(function, &arguments, span)?;
-                    // Stop at the first expression that might change a later argument.
-                    let mut next = 0;
-                    while let Some(job) = jobs.get_mut(next)
-                        && let Some(value) =
-                            job.code.as_ref().and_then(|code| self.single_integer(code))
-                    {
-                        values[job.index] = Some(PreparedCallArgument::Value(Value::Int(value)));
-                        job.code = None;
-                        next += 1;
-                    }
-                    if let Some(code) = jobs.get_mut(next).and_then(|job| job.code.take()) {
+                    if let Some(code) = jobs.first_mut().and_then(|job| job.code.take()) {
                         machine.push(
                             code,
                             ExpressionSink::FunctionArgument {
                                 function,
                                 jobs,
-                                next: next + 1,
+                                next: 1,
                                 values,
                             },
                         );

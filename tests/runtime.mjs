@@ -542,7 +542,8 @@ try {
     try {
       await waitForRuntime(timedInputRuntime, timedInputEvents, "timed input runtime", async () => {
         globalThis.setTimeout = (callback, delay, ...args) => {
-          if (delay === 1000 && staleTimeout === null) {
+          const input = timedInputEvents.at(-1);
+          if (staleTimeout === null && input?.type === "needInput" && input.timeoutMs === 1000 && delay <= input.timeoutMs) {
             staleTimeout = () => callback(...args);
             return 2_147_483_647;
           }

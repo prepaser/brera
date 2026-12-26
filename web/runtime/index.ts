@@ -4232,6 +4232,7 @@ async function launch(
         if (sourceReloadBusy) sourceProgressStatusRevision = statusRevision;
       },
       cacheGraphicsHost: () => !replaySession.playing,
+      useSaveFiles: () => !replaySession.playing && !replayRecorder.recording && !rollingReplayRecorder.recording,
       beforeOutput: (event) => {
         if (!replayRecorder.recording && !rollingReplayRecorder.recording && !replaySession.playing) return;
         if (activeInput && isCurrentRuntime(session, epoch) && runtimeState(session) !== "waitingInput") {

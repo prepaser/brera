@@ -3,6 +3,8 @@ use super::protocol_generated::{
 };
 use super::*;
 use brera_core::Value;
+use brera_vm::{HostRequest, HostResponse};
+use std::borrow::Cow;
 
 pub(crate) struct StreamedCompileState {
     pub(crate) session: StreamedCompileSession,
@@ -338,7 +340,74 @@ fn load_artifact(
     }
 }
 
-pub(crate) fn dispatch(runtime: &mut super::Runtime, bytes: &[u8]) -> Vec<u8> {
+fn resume_host(vm: &mut Vm, id: u64, response: HostResponse) -> Response {
+    let event = match vm.resume_host(id, response) {
+        Ok(()) => vm.run(1),
+        Err(fault) => VmEvent::Fault { fault },
+    };
+    Response::Event { event }
+}
+
+fn decode_file(vm: &Vm, id: u64, response: HostResponse) -> HostResponse {
+    let HostResponse::File { data } = response else {
+        return response;
+    };
+    let file_type = match vm.pending_host_request(id) {
+        Some(HostRequest::ReadSaveData { .. }) => 0,
+        Some(HostRequest::ReadGlobalData { .. }) => 1,
+        Some(HostRequest::ReadDataFile { file_type, .. }) => *file_type,
+        _ => return HostResponse::File { data },
+    };
+    match data
+        .as_deref()
+        .map(|bytes| codec::decode_save_document(bytes, file_type, None, Some(vm)))
+        .transpose()
+    {
+        Ok(document) => HostResponse::SaveData { document },
+        Err(error) => HostResponse::Error {
+            message: error.to_string(),
+        },
+    }
+}
+
+// The VM retains the original host wait. Only the player-facing event carries raw bytes.
+fn save_file_request(
+    vm: &Vm,
+    request: HostRequest,
+) -> Result<HostRequest, brera_codec::CodecError> {
+    let (path, document, file_type, binary, compressed, utf8) = match request {
+        HostRequest::ReadSaveData { path }
+        | HostRequest::ReadGlobalData { path }
+        | HostRequest::ReadDataFile { path, .. } => return Ok(HostRequest::ReadFile { path }),
+        HostRequest::WriteSaveData {
+            path,
+            document,
+            binary,
+            compressed,
+            utf8,
+        } => (path, document, 0, binary, compressed, utf8),
+        HostRequest::WriteDataFile {
+            path,
+            document,
+            file_type,
+            binary,
+            compressed,
+            utf8,
+        } => (path, document, file_type, binary, compressed, utf8),
+        other => return Ok(other),
+    };
+    let data = codec::encode_save_document(
+        Cow::Borrowed(&document),
+        file_type,
+        compressed,
+        !binary,
+        utf8,
+        Some(vm),
+    )?;
+    Ok(HostRequest::WriteFile { path, data })
+}
+
+pub(crate) fn dispatch(runtime: &mut super::Runtime, bytes: &[u8], save_files: bool) -> Vec<u8> {
     runtime.artifact_timing.clear();
     let started = timing_now(runtime.artifact_timing_enabled);
     let packet = match brera_codec::decode_packet_borrowed::<RequestPacket<'_>>(bytes) {
@@ -600,11 +669,13 @@ pub(crate) fn dispatch(runtime: &mut super::Runtime, bytes: &[u8]) -> Vec<u8> {
             || Response::Error {
                 message: "runtime is not loaded".into(),
             },
-            |vm| match vm.resume_host(id, response) {
-                Ok(()) => Response::Event { event: vm.run(1) },
-                Err(fault) => Response::Event {
-                    event: VmEvent::Fault { fault },
-                },
+            |vm| {
+                let response = if save_files {
+                    decode_file(vm, id, response)
+                } else {
+                    response
+                };
+                resume_host(vm, id, response)
             },
         ),
         Request::Inspect {
@@ -1018,7 +1089,7 @@ pub(crate) fn dispatch(runtime: &mut super::Runtime, bytes: &[u8]) -> Vec<u8> {
             utf8,
         } => {
             match codec::encode_save_document(
-                document,
+                Cow::Owned(document),
                 file_type,
                 compressed,
                 legacy_text,
@@ -1041,6 +1112,25 @@ pub(crate) fn dispatch(runtime: &mut super::Runtime, bytes: &[u8]) -> Vec<u8> {
             Response::Stopped
         }
     };
+    if save_files
+        && let Some(vm) = runtime.vm.as_mut()
+        && let Response::Event {
+            event: VmEvent::HostRequest { id, request },
+        } = response
+    {
+        return encode(&match save_file_request(vm, request) {
+            Ok(request) => Response::Event {
+                event: VmEvent::HostRequest { id, request },
+            },
+            Err(error) => resume_host(
+                vm,
+                id,
+                HostResponse::Error {
+                    message: error.to_string(),
+                },
+            ),
+        });
+    }
     encode(&response)
 }
 

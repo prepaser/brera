@@ -151,6 +151,31 @@ fn character_add_with_computed_index_evaluates_side_effects_once() {
 }
 
 #[test]
+fn call_arguments_after_a_function_see_its_writes() {
+    let source = "#DIM XVAL\n@SYSTEM_TITLE\nXVAL = 1\nCALL REPORT, XVAL, BUMP(), XVAL\nRETURN\n@REPORT(ARG:0, ARG:1, ARG:2)\nPRINTVL ARG:0\nPRINTVL ARG:1\nPRINTVL ARG:2\nRETURN\n@BUMP()\n#FUNCTION\nXVAL += 1\nRETURNF 7\n";
+    assert_eq!(run_output(source), "1\n7\n2");
+}
+
+#[test]
+fn character_integer_reads_follow_the_expression_machine() {
+    let source = "#DIM CHARADATA C, 2\n#DIM I\n@SYSTEM_TITLE\nADDVOIDCHARA\nADDVOIDCHARA\nC:0:1 = 7\nC:1:1 = 11\nFOR TARGET, 0, 2\nI = 1\nPRINTVL C:TARGET:I + 5\nPRINTVL C:I\nX = C:TARGET:I + C:I + 5\nPRINTVL X\nNEXT\nRETURN\n";
+    let slow = source.replace("C:TARGET:I", "TOINT(TOSTR(C:TARGET:I))");
+    assert_eq!(run_output(source), "12\n7\n19\n16\n11\n27");
+    assert_eq!(run_output(source), run_output(&slow));
+
+    for index in ["-1", "1"] {
+        let fast = format!(
+            "#DIM CHARADATA C, 2\n@SYSTEM_TITLE\nADDVOIDCHARA\nPRINTVL C:{index}:1 + 5\nRETURN\n"
+        );
+        let slow = fast.replace(
+            &format!("C:{index}:1 + 5"),
+            &format!("TOINT(TOSTR(C:{index}:1)) + 5"),
+        );
+        assert_eq!(fault_code(&fast), fault_code(&slow));
+    }
+}
+
+#[test]
 fn simple_integer_indexed_assignments_match_the_expression_machine() {
     let fast = "#DIM A, 8\n#DIM I\n@SYSTEM_TITLE\nFOR I, 0, 4\nA:(I % 8) = I + 1\nNEXT\nPRINTVL A:0\nPRINTVL A:1\nPRINTVL A:2\nPRINTVL A:3\nPRINTVL A:4\nRETURN\n";
     let slow = "#DIM A, 8\n#DIM I\n@SYSTEM_TITLE\nFOR I, 0, 4\nA:(TOINT(TOSTR(I)) % 8) = TOINT(TOSTR(I)) + 1\nNEXT\nPRINTVL A:0\nPRINTVL A:1\nPRINTVL A:2\nPRINTVL A:3\nPRINTVL A:4\nRETURN\n";

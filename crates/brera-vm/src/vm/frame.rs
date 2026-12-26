@@ -262,11 +262,11 @@ impl Vm {
         {
             return;
         }
-        let Some(function) = function.and_then(|id| self.program.function(id)) else {
+        let program = self.program.clone();
+        let Some(function) = function.and_then(|id| program.function(id)) else {
             return;
         };
-        let variables = function.local_variables.clone();
-        for variable in variables {
+        for &variable in &function.local_variables {
             if self
                 .program
                 .variable_layouts

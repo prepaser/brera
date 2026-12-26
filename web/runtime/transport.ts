@@ -43,9 +43,10 @@ export interface WorkerCompileProgress {
   readonly instructionCount: number;
 }
 
-export interface GraphicsExecutionOptions {
-  enabled: boolean;
-  read?: GraphicsReadCache;
+export interface WorkerExecutionOptions {
+  saveFiles?: boolean;
+  cacheGraphics: boolean;
+  graphicsRead?: GraphicsReadCache;
   onExchanges?: (exchanges: [HostRequest, HostResponse][]) => void | Promise<void>;
 }
 
@@ -243,8 +244,8 @@ export class WorkerTransport {
     return this.#failure !== null;
   }
 
-  async request(request: RuntimeRequest, graphics?: GraphicsExecutionOptions, timing?: LaunchTiming): Promise<RuntimeResponse> {
-    return this.requestStored(this.prepare(request, timing), undefined, undefined, undefined, graphics);
+  async request(request: RuntimeRequest, execution?: WorkerExecutionOptions, timing?: LaunchTiming): Promise<RuntimeResponse> {
+    return this.requestStored(this.prepare(request, timing), undefined, undefined, undefined, execution);
   }
 
   async requestStreamed(
@@ -318,7 +319,7 @@ export class WorkerTransport {
     sources?: CompileSourceSession,
     compileDeadline?: number,
     signal?: AbortSignal,
-    graphics?: GraphicsExecutionOptions,
+    execution?: WorkerExecutionOptions,
   ): Promise<RuntimeResponse> {
     this.ensureAvailable();
     if (prepared[PREPARED_REQUEST] !== true) {
@@ -345,7 +346,7 @@ export class WorkerTransport {
         : Math.max(1, compileDeadline - performance.now());
       const pending = { resolve, reject, timer: null as number | null,
         ...(prepared.timing ? { onReply: prepared.timing.worker(packet.byteLength) } : {}),
-        ...(graphics?.onExchanges ? { onExchanges: graphics.onExchanges } : {}) };
+        ...(execution?.onExchanges ? { onExchanges: execution.onExchanges } : {}) };
       this.#pending.set(id, pending);
       if (sources) this.#sourceSessions.set(id, { session: sources, reading: false });
       try {
@@ -354,10 +355,11 @@ export class WorkerTransport {
           packet,
           ...(prepared.measureArtifact ? { measureArtifact: true } : {}),
           ...(sources ? { compileSourceCount: sources.length } : {}),
-          ...(graphics?.enabled ? { cacheGraphics: true } : {}),
-          ...(graphics?.read ? { graphicsRead: graphics.read } : {}),
+          ...(execution?.saveFiles ? { saveFiles: true } : {}),
+          ...(execution?.cacheGraphics ? { cacheGraphics: true } : {}),
+          ...(execution?.graphicsRead ? { graphicsRead: execution.graphicsRead } : {}),
         } satisfies WorkerMessage & { compileSourceCount?: number },
-        graphics?.read ? [packet, graphics.read.data] : [packet]);
+        execution?.graphicsRead ? [packet, execution.graphicsRead.data] : [packet]);
       } catch (error) {
         this.fail(asError(error));
         return;

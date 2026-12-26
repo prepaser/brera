@@ -754,6 +754,53 @@ try {
   assert.equal(reconciliation.retained, true);
   assert.deepEqual(reconciliation.rows, ["b", "c", "d"]);
   assert.equal(reconciliation.depthQueries, 0);
+  const changedWindow = await page.evaluate(() => {
+    const root = document.createElement("div");
+    root.style.cssText = "font:16px monospace;width:400px;height:150px;overflow:auto";
+    document.body.append(root);
+    const renderer = new BreraConsoleRendererTest.ConsoleRenderer(root, { limit: 2000 });
+    const line = (id) => ({
+      id,
+      text: String(id),
+      segments: [{ text: String(id), ...(id === 1000 ? { input: { type: "int", value: 1n }, inputGeneration: "1" } : {}) }],
+      alignment: "LEFT",
+      noBreak: false,
+      single: false,
+      transient: false,
+    });
+    const first = Array.from({ length: 2000 }, (_, i) => line(i + 1));
+    renderer.render(first, "1", true, "integer");
+    root.children[999].querySelector("button").focus();
+    root.scrollTop = root.children[999].offsetTop - root.offsetTop;
+    const anchor = root.children[999];
+    const top = anchor.getBoundingClientRect().top;
+    const previous = new Set(root.children);
+    const next = [...first.slice(25, 1700), line(3001), ...first.slice(1701), ...Array.from({ length: 25 }, (_, i) => line(2001 + i))];
+    let retainedMoves = 0;
+    const insert = root.insertBefore.bind(root);
+    root.insertBefore = (node, reference) => {
+      if (previous.has(node)) retainedMoves += 1;
+      return insert(node, reference);
+    };
+    renderer.render(next, "1", true, "integer");
+    const window = {
+      retainedMoves,
+      rows: [...root.children].map((row) => row.textContent),
+      anchor: anchor.getBoundingClientRect().top - top,
+      focus: document.activeElement === anchor.querySelector("button"),
+    };
+    const reordered = [...next];
+    [reordered[10], reordered[11], reordered[12]] = [reordered[12], reordered[10], reordered[11]];
+    renderer.render(reordered, "1", true, "integer");
+    const order = [...root.children].map((row) => row.textContent);
+    root.remove();
+    return { ...window, expected: next.map((row) => row.text), order, reordered: reordered.map((row) => row.text) };
+  });
+  assert.deepEqual(changedWindow.rows, changedWindow.expected);
+  assert.deepEqual(changedWindow.order, changedWindow.reordered);
+  assert.ok(changedWindow.retainedMoves < 10, `moved ${changedWindow.retainedMoves} retained rows`);
+  assert.equal(changedWindow.anchor, 0);
+  assert.equal(changedWindow.focus, true);
   console.log("console renderer browser ok");
 } finally {
   await browser.close();

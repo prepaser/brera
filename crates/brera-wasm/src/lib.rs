@@ -114,7 +114,11 @@ impl Runtime {
     }
 
     pub fn dispatch(&mut self, bytes: &[u8]) -> Vec<u8> {
-        dispatch::dispatch(self, bytes)
+        dispatch::dispatch(self, bytes, false)
+    }
+
+    pub fn dispatch_files(&mut self, bytes: &[u8]) -> Vec<u8> {
+        dispatch::dispatch(self, bytes, true)
     }
 
     pub fn prepare_compatibility_step(&self) -> bool {

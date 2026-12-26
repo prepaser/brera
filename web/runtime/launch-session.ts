@@ -3,11 +3,12 @@ import {
   type RuntimeController,
 } from "./controller.js";
 import type { CompileDiagnostic, HostRequest, HostResponse, VmEvent } from "./protocol.js";
+import type { RuntimeHostHooks } from "./runtime-host-bridge.js";
 import type { WorkerCompileProgress } from "./transport.js";
 import type { RuntimeHostAdapter } from "./runtime-host-adapter.js";
 import type { HostCapabilities, RuntimeLoadReport } from "./runtime-types.js";
 
-export interface LaunchSessionOptions {
+export interface LaunchSessionOptions extends RuntimeHostHooks {
   readonly epoch: number;
   readonly isLaunchCurrent: (epoch: number) => boolean;
   readonly isRuntimeCurrent: (runtime: RuntimeController, epoch: number) => boolean;
@@ -16,11 +17,6 @@ export interface LaunchSessionOptions {
   readonly onDiagnostic: (diagnostic: CompileDiagnostic) => void;
   readonly onCompileProgress: (progress: WorkerCompileProgress) => void;
   readonly onLoadReport?: (report: RuntimeLoadReport) => void;
-  readonly beforeExecution?: (lineString: string) => void;
-  readonly resolveHost?: (request: HostRequest) => HostResponse | undefined;
-  readonly hostExchange?: (request: HostRequest, response: HostResponse) => void | Promise<void>;
-  readonly beforeOutput?: (event: Extract<VmEvent, { type: "outputBatch" }>) => void | Promise<void>;
-  readonly cacheGraphicsHost?: () => boolean;
 }
 
 export interface LaunchSession {
@@ -72,6 +68,7 @@ export function createPreparedLaunchRuntime(
       attached?.options.hostExchange?.(request, response),
     beforeOutput: (event: Extract<VmEvent, { type: "outputBatch" }>): void | Promise<void> =>
       attached?.active() ? attached.options.beforeOutput?.(event) : undefined,
+    useSaveFiles: (): boolean => attached?.active() === true && attached.options.useSaveFiles?.() === true,
     cacheGraphicsHost: (): boolean => attached?.active() === true && attached.options.cacheGraphicsHost?.() === true,
   };
   runtime = new RuntimeSession(
@@ -181,16 +178,11 @@ export function createLaunchSession(
       runtime = prepared.runtime;
       prepared.adopt(options, active);
     } else {
-      const hooks: {
-        beforeExecution?: (lineString: string) => void;
-        resolveHost?: (request: HostRequest) => HostResponse | undefined;
-        hostExchange?: (request: HostRequest, response: HostResponse) => void | Promise<void>;
-        beforeOutput?: (event: Extract<VmEvent, { type: "outputBatch" }>) => void | Promise<void>;
-        cacheGraphicsHost?: () => boolean;
-      } = {};
+      const hooks: RuntimeHostHooks = {};
       if (options.resolveHost) hooks.resolveHost = options.resolveHost;
       if (options.hostExchange) hooks.hostExchange = options.hostExchange;
       if (options.beforeOutput) hooks.beforeOutput = (event) => active() ? options.beforeOutput?.(event) : undefined;
+      if (options.useSaveFiles) hooks.useSaveFiles = options.useSaveFiles;
       if (options.cacheGraphicsHost) hooks.cacheGraphicsHost = options.cacheGraphicsHost;
       if (options.beforeExecution) hooks.beforeExecution = (lineString) => {
         if (active()) options.beforeExecution?.(lineString);

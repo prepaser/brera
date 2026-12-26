@@ -520,19 +520,17 @@ export class ConsoleRenderer {
       }
     }
     const mounted = new Set<Element>(elements);
-    for (const child of this.#element.children) {
-      if (!mounted.has(child)) cleanupRenderResources(child, this.#imageMaps);
+    for (const child of [...this.#element.children]) {
+      if (!mounted.has(child)) {
+        cleanupRenderResources(child, this.#imageMaps);
+        child.remove();
+      }
     }
     if (!appendCompatible) {
       for (let index = 0; index < elements.length; index += 1) {
         const expected = elements[index];
         const current = this.#element.children[index];
         if (expected && current !== expected) this.#element.insertBefore(expected, current ?? null);
-      }
-      while (this.#element.children.length > elements.length) {
-        const child = this.#element.lastElementChild;
-        if (child) cleanupRenderResources(child, this.#imageMaps);
-        child?.remove();
       }
     }
     this.#activeGeneration = activeGeneration;

@@ -1597,11 +1597,12 @@ export class RuntimeSession implements RuntimeController {
         break;
       }
     }
-    const enabled = (request.type === "run" || (request.type === "hostResponse" && graphicsRead !== undefined)) && this.#canCacheGraphics();
+    const cacheGraphics = (request.type === "run" || (request.type === "hostResponse" && graphicsRead !== undefined)) && this.#canCacheGraphics();
     const epoch = this.#lifecycleEpoch;
     const response = await this.#transport.request(request, {
-      enabled,
-      ...(enabled && graphicsRead ? { read: graphicsRead } : {}),
+      cacheGraphics,
+      saveFiles: this.#hooks.useSaveFiles?.() === true,
+      ...(cacheGraphics && graphicsRead ? { graphicsRead } : {}),
       onExchanges: async (exchanges) => {
         if (epoch !== this.#lifecycleEpoch || this.#disposed) return;
         for (const [hostRequest, hostResponse] of exchanges) {

@@ -12,6 +12,7 @@ declare module "@brera/wasm" {
     set_artifact_timing(enabled: boolean): void;
     take_artifact_timing(): Float64Array;
     dispatch(bytes: Uint8Array): Uint8Array;
+    dispatch_files(bytes: Uint8Array): Uint8Array;
     compile_source(index: number, text: string): Uint8Array;
     free(): void;
   }

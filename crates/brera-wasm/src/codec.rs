@@ -74,7 +74,7 @@ pub(crate) fn decode(
 }
 
 pub(crate) fn encode_save_document(
-    document: brera_vm::SaveDocument,
+    document: std::borrow::Cow<'_, brera_vm::SaveDocument>,
     file_type: u32,
     compressed: bool,
     legacy_text_output: bool,
@@ -95,7 +95,7 @@ pub(crate) fn encode_save_document(
             )),
         }
     } else {
-        let document = game::document_from_save_owned(document, file_type)?;
+        let document = game::document_from_save_owned(document.into_owned(), file_type)?;
         esav::encode(&document, compressed)
     }
 }

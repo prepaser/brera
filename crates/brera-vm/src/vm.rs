@@ -3251,27 +3251,15 @@ impl Vm {
         let Some(target) = self.program.function(function) else {
             return Err(self.fault("E_EXPR_CALL", "invalid expression function id", span));
         };
-        if target.parameters.is_empty() && !arguments.is_empty() {
-            return Err(self.fault(
-                "E_CALL_ARG_COUNT",
-                "function received arguments but declares no parameters",
-                span,
-            ));
-        }
         if target.parameters.is_empty() {
-            let values: PreparedCallArguments =
-                std::iter::repeat_n(None, arguments.len()).collect();
-            let jobs = arguments
-                .iter()
-                .enumerate()
-                .filter_map(|(index, argument)| {
-                    argument.as_ref().map(|code| ExpressionArgumentJob {
-                        index,
-                        code: Some(code.clone()),
-                    })
-                })
-                .collect();
-            return Ok((values, jobs));
+            if !arguments.is_empty() {
+                return Err(self.fault(
+                    "E_CALL_ARG_COUNT",
+                    "function received arguments but declares no parameters",
+                    span,
+                ));
+            }
+            return Ok(Default::default());
         }
         if arguments.len() > target.parameters.len() {
             return Err(self.fault(
@@ -3338,6 +3326,13 @@ impl Vm {
                 continue;
             }
             if let Some(code) = arguments.get(index).and_then(Option::as_ref) {
+                // A queued expression may change any later argument.
+                if jobs.is_empty()
+                    && let Some(value) = self.single_integer(code)
+                {
+                    values[index] = Some(PreparedCallArgument::Value(Value::Int(value)));
+                    continue;
+                }
                 jobs.push(ExpressionArgumentJob {
                     index,
                     code: Some(code.clone()),
@@ -3487,7 +3482,7 @@ impl Vm {
         let Some(parameters) = self
             .program
             .function(function)
-            .map(|target| target.parameters.clone())
+            .map(|target| &target.parameters)
         else {
             return Vec::new();
         };
@@ -3514,14 +3509,14 @@ impl Vm {
         values: &PreparedCallArguments,
         frame_state: &mut [FrameVariableState],
     ) -> Result<(), VmEvent> {
-        let Some(parameters) = self
+        let Some(parameter_count) = self
             .program
             .function(function)
-            .map(|target| target.parameters.clone())
+            .map(|target| target.parameters.len())
         else {
             return Ok(());
         };
-        for (_parameter, value) in parameters.iter().zip(values) {
+        for value in values.iter().take(parameter_count) {
             let Some(PreparedCallArgument::Reference(source)) = value else {
                 continue;
             };
@@ -3600,7 +3595,7 @@ impl Vm {
             "invalid function id",
             CallTargetKind::Statement,
         )?;
-        let parameters = target.parameters.clone();
+        let parameters = &target.parameters;
         if parameters.is_empty() && !values.is_empty() {
             return Err(self.fault(
                 "E_CALL_ARG_COUNT",
@@ -3608,7 +3603,7 @@ impl Vm {
                 span,
             ));
         }
-        self.coerce_function_arguments(&parameters, &mut values, span)?;
+        self.coerce_function_arguments(parameters, &mut values, span)?;
         let reference_sources = values
             .iter()
             .filter_map(|value| match value {
@@ -3694,15 +3689,15 @@ impl Vm {
         reference_sources: Vec<VariableId>,
         tail_reference_sources: Vec<VariableId>,
     ) -> Result<Option<VmEvent>, VmEvent> {
-        let target = self
-            .program
+        let program = self.program.clone();
+        let target = program
             .function(function)
             .ok_or_else(|| self.fault("E_CALL", "invalid function id", span))?;
         let entry = target.entry;
-        let parameters = target.parameters.clone();
+        let parameters = &target.parameters;
         let storage_bindings =
             self.reference_storage_bindings_for_call(function, &values, &frame_state);
-        let defaults = self.call_defaults(&parameters, &values, non_suspending_defaults);
+        let defaults = self.call_defaults(parameters, &values, non_suspending_defaults);
         if parameters.is_empty() {
             self.bind_positional_arguments(function, values);
         } else {
@@ -3795,7 +3790,7 @@ impl Vm {
             return Err(self.fault("E_EXPR_CALL", "invalid expression function id", span));
         };
         let return_type = target.return_type;
-        let parameters = target.parameters.clone();
+        let parameters = &target.parameters;
         let Some(return_type) = return_type else {
             return Err(self.fault(
                 "E_EXPR_CALL_KIND",
@@ -3810,7 +3805,7 @@ impl Vm {
                 span,
             ));
         }
-        self.coerce_function_arguments(&parameters, &mut values, span)?;
+        self.coerce_function_arguments(parameters, &mut values, span)?;
         let reference_sources = values
             .iter()
             .filter_map(|value| match value {
@@ -3888,14 +3883,14 @@ impl Vm {
         temporary_state: Vec<FrameVariableState>,
         reference_sources: Vec<VariableId>,
     ) -> Result<(usize, ValueType, Option<PreparedCallDefaults>), VmEvent> {
-        let target = self
-            .program
+        let program = self.program.clone();
+        let target = program
             .function(function)
             .ok_or_else(|| self.fault("E_EXPR_CALL", "invalid function id", span))?;
-        let parameters = target.parameters.clone();
+        let parameters = &target.parameters;
         let storage_bindings =
             self.reference_storage_bindings_for_call(function, &values, &frame_state);
-        let defaults = self.call_defaults(&parameters, &values, non_suspending_defaults);
+        let defaults = self.call_defaults(parameters, &values, non_suspending_defaults);
         if parameters.is_empty() {
             self.bind_positional_arguments(function, values);
         } else {

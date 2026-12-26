@@ -1123,7 +1123,7 @@ impl Vm {
             }
             return Ok(self.get_resolved(id, indices).clone());
         }
-        let indices = self.normalize_variable_indices(id, indices, span)?;
+        let indices = self.normalized_variable_indices(id, indices, span)?;
         if computed != ComputedVariable::None {
             return self.computed_value(computed, id, &indices, span);
         }
@@ -1150,28 +1150,60 @@ impl Vm {
         }
     }
 
+    pub(super) fn plain_character_integer_at(
+        &self,
+        id: VariableId,
+        indices: &[i64],
+    ) -> Option<i64> {
+        let layout = self.resolved_layout(id)?;
+        if !layout.character
+            || layout.reference
+            || layout.forbidden
+            || layout.computed != ComputedVariable::None
+        {
+            return None;
+        }
+        let indices = self
+            .normalized_variable_indices(id, indices, Span::default())
+            .ok()?;
+        match self.get_resolved(id, &indices) {
+            Value::Int(value) => Some(*value),
+            Value::Text(_) | Value::Empty => None,
+        }
+    }
+
     pub(in crate::vm) fn normalize_variable_indices(
         &self,
         id: VariableId,
         indices: &[i64],
         span: Span,
     ) -> Result<Vec<i64>, VmEvent> {
+        self.normalized_variable_indices(id, indices, span)
+            .map(SmallVec::into_vec)
+    }
+
+    fn normalized_variable_indices(
+        &self,
+        id: VariableId,
+        indices: &[i64],
+        span: Span,
+    ) -> Result<SmallVec<[i64; 4]>, VmEvent> {
         let Some(layout) = self.resolved_layout(id) else {
             return Err(self.fault("E_VARIABLE_ID", "invalid variable id", span));
         };
         if !layout.character {
-            return Ok(indices.to_vec());
+            return Ok(SmallVec::from_slice(indices));
         }
         let rank = layout.dimensions.len();
         let resolved = match indices.len() {
             length if length <= rank => {
-                let mut resolved = Vec::with_capacity(rank + 1);
+                let mut resolved = SmallVec::with_capacity(rank + 1);
                 resolved.push(self.target_slot());
                 resolved.extend_from_slice(indices);
                 resolved.resize(rank + 1, 0);
                 resolved
             }
-            length if length == rank + 1 => indices.to_vec(),
+            length if length == rank + 1 => SmallVec::from_slice(indices),
             _ => {
                 return Err(self.indexed_fault(
                     "E_INDEX_COUNT",

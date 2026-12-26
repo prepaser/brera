@@ -1454,13 +1454,18 @@ fn read_array_section_with_metadata(
             budget.reserve_elements(array_length(&field.dimensions, &name)?)?;
             let mut rows = std::collections::BTreeMap::<[u32; 2], Vec<i64>>::new();
             let mut allocated = 0_usize;
-            reader.extended_array(rank, |indices, value| {
+            reader.extended_integer_array(rank, |indices, value, count| {
                 if flatten_index(&field.dimensions, &indices[..rank]).is_none() {
                     return Ok(());
                 }
-                let value = value.parse().map_err(|_| {
-                    CodecError::Invalid(format!("legacy array {name} contains an invalid integer"))
-                })?;
+                let value = match value {
+                    Some(value) => value.parse().map_err(|_| {
+                        CodecError::Invalid(format!(
+                            "legacy array {name} contains an invalid integer"
+                        ))
+                    })?,
+                    None => 0,
+                };
                 let coordinates = [
                     indices[0] as u32,
                     if rank == 3 { indices[1] as u32 } else { 0 },
@@ -1475,13 +1480,15 @@ fn read_array_section_with_metadata(
                 }
                 let row = rows.entry(coordinates).or_default();
                 let column = indices[rank - 1];
-                if row.len() <= column {
-                    let required = column + 1;
+                let required = column + count.min(field.dimensions[rank - 1] as usize - column);
+                if row.len() < required {
                     if required > row.capacity() {
-                        let capacity = row
-                            .capacity()
-                            .saturating_mul(2)
-                            .clamp(required, field.dimensions[rank - 1] as usize);
+                        let mut capacity = row.capacity();
+                        while capacity < required {
+                            capacity = capacity
+                                .saturating_mul(2)
+                                .clamp(capacity + 1, field.dimensions[rank - 1] as usize);
+                        }
                         let extra = capacity - row.capacity();
                         allocated = allocated
                             .checked_add(extra.saturating_mul(std::mem::size_of::<i64>()))
@@ -1498,7 +1505,7 @@ fn read_array_section_with_metadata(
                     }
                     row.resize(required, 0);
                 }
-                row[column] = value;
+                row[column..required].fill(value);
                 Ok(())
             })?;
             insert_first(
@@ -2229,6 +2236,23 @@ impl Writer {
         mut value: impl FnMut(usize) -> i64,
     ) -> Result<(), CodecError> {
         use std::fmt::Write as _;
+        if length > 1 && (0..length).all(|index| value(index) == 0) {
+            self.ensure_stored_array_values(length)?;
+            let bytes = length
+                .checked_mul(2)
+                .and_then(|bytes| bytes.checked_sub(1))
+                .ok_or_else(|| CodecError::Invalid("legacy text save exceeds size limit".into()))?;
+            self.reserve_line(bytes)?;
+            self.stored_array_values += length;
+            if !self.text.is_empty() {
+                self.text.push_str("\r\n");
+            }
+            for _ in 1..length {
+                self.text.push_str("0,");
+            }
+            self.text.push('0');
+            return Ok(());
+        }
         let limit = crate::MAX_INFLATED_SAVE_BYTES
             .checked_sub(self.text.len())
             .and_then(|remaining| remaining.checked_sub(usize::from(!self.text.is_empty()) * 2 + 2))
@@ -2660,6 +2684,31 @@ impl<'a> Reader<'a> {
         }
     }
 
+    fn extended_integer_array(
+        &mut self,
+        rank: usize,
+        mut visit: impl FnMut([usize; 3], Option<&str>, usize) -> Result<(), CodecError>,
+    ) -> Result<(), CodecError> {
+        self.extended_rows(rank, |reader, mut indices, line| {
+            let bytes = line.as_bytes();
+            let count = bytes.len() / 2 + 1;
+            if bytes.len() % 2 == 1
+                && bytes.last() == Some(&b'0')
+                && bytes.chunks_exact(2).all(|pair| pair == b"0,")
+                && reserve_array_elements(&mut reader.elements, count)
+            {
+                return visit(indices, None, count);
+            }
+            for (column, value) in line.split(',').enumerate() {
+                indices[rank - 1] = column;
+                reader.visit_cell(indices, value, &mut |indices, value| {
+                    visit(indices, Some(value), 1)
+                })?;
+            }
+            Ok(())
+        })
+    }
+
     fn extended_array(
         &mut self,
         rank: usize,
@@ -2677,55 +2726,49 @@ impl<'a> Reader<'a> {
                 self.expect(FINISHER)?;
                 Ok(())
             }
-            2 => {
-                let mut row = 0;
-                while self.peek()? != FINISHER {
-                    let line = self.line("2D array row")?;
-                    self.reserve_array_string(line)?;
-                    if line.is_empty() {
-                        row += 1;
-                        continue;
-                    }
-                    for (column, value) in line.split(',').enumerate() {
-                        self.visit_cell([row, column, 0], value, &mut visit)?;
-                    }
-                    row += 1;
+            2 | 3 => self.extended_rows(rank, |reader, mut indices, line| {
+                for (column, value) in line.split(',').enumerate() {
+                    indices[rank - 1] = column;
+                    reader.visit_cell(indices, value, &mut visit)?;
                 }
-                self.expect(FINISHER)?;
                 Ok(())
-            }
-            3 => self.extended_array_3d(&mut visit),
+            }),
             _ => unreachable!(),
         }
     }
 
-    fn extended_array_3d(
+    fn extended_rows(
         &mut self,
-        visit: &mut impl FnMut([usize; 3], &str) -> Result<(), CodecError>,
+        rank: usize,
+        mut visit: impl FnMut(&mut Self, [usize; 3], &str) -> Result<(), CodecError>,
     ) -> Result<(), CodecError> {
+        let mut indices = [0; 3];
         while self.peek()? != FINISHER {
-            let plane = self
-                .line("3D array plane")?
-                .strip_suffix('{')
-                .and_then(|value| value.parse::<usize>().ok())
-                .ok_or_else(|| CodecError::Invalid("invalid 3D array plane header".into()))?;
-            let mut row = 0;
-            while self.peek()? != "}" {
-                let line = self.line("3D array row")?;
-                self.reserve_array_string(line)?;
-                if line.is_empty() {
-                    row += 1;
-                    continue;
-                }
-                for (column, value) in line.split(',').enumerate() {
-                    self.visit_cell([plane, row, column], value, visit)?;
-                }
-                row += 1;
+            if rank == 3 {
+                indices[0] = self
+                    .line("3D array plane")?
+                    .strip_suffix('{')
+                    .and_then(|value| value.parse::<usize>().ok())
+                    .ok_or_else(|| CodecError::Invalid("invalid 3D array plane header".into()))?;
             }
-            self.expect("}")?;
+            indices[rank - 2] = 0;
+            while self.peek()? != if rank == 3 { "}" } else { FINISHER } {
+                let line = self.line(if rank == 3 {
+                    "3D array row"
+                } else {
+                    "2D array row"
+                })?;
+                self.reserve_array_string(line)?;
+                if !line.is_empty() {
+                    visit(self, indices, line)?;
+                }
+                indices[rank - 2] += 1;
+            }
+            if rank == 3 {
+                self.expect("}")?;
+            }
         }
-        self.expect(FINISHER)?;
-        Ok(())
+        self.expect(FINISHER)
     }
 }
 
@@ -2870,6 +2913,52 @@ mod tests {
         assert_eq!(
             writer.finish().unwrap(),
             "CUSTOM\r\n1,0\r\n\r\n5\r\n__FINISHED\r\n"
+        );
+    }
+
+    #[test]
+    fn zero_rows_preserve_partial_and_repeated_planes() {
+        let layout = LegacySaveLayout {
+            ignore_case: true,
+            fields: vec![field("CUSTOM", false, false, &[2, 2, 4])],
+        };
+        let mut reader = Reader::new(
+            "CUSTOM\n0{\n1,2,3,4\n0,0,0,0,0\n}\n0{\n0,0\n\n}\n1{\n0,0,0\n}\n__FINISHED\n__EMU_SEPARATOR__\n",
+        )
+        .unwrap();
+        let mut entries = Vec::new();
+        read_array_section(
+            &mut reader,
+            &layout,
+            &mut entries,
+            false,
+            false,
+            3,
+            &mut DecodeBudget::default(),
+        )
+        .unwrap();
+        let SavePayload::LegacyIntArray { rows, .. } = &entries[0].value else {
+            panic!("expected integer rows")
+        };
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[0].coordinates, &[0, 0]);
+        assert_eq!(rows[0].values, &[0, 0, 3, 4]);
+        assert_eq!(rows[1].coordinates, &[0, 1]);
+        assert_eq!(rows[1].values, &[0, 0, 0, 0]);
+        assert_eq!(rows[2].coordinates, &[1, 0]);
+        assert_eq!(rows[2].values, &[0, 0, 0]);
+    }
+
+    #[test]
+    fn zero_rows_keep_their_text_representation() {
+        let mut writer = Writer::default();
+        writer
+            .extended_int_array("CUSTOM", &[2, 3], &[0, 0, 0, 0, 7, 0])
+            .unwrap();
+        assert_eq!(writer.stored_array_values, 6);
+        assert_eq!(
+            writer.finish().unwrap(),
+            "CUSTOM\r\n0,0,0\r\n0,7,0\r\n__FINISHED\r\n"
         );
     }
 
