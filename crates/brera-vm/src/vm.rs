@@ -4266,25 +4266,7 @@ fn reference_binding_valid(program: &Program, variable: VariableId, target: Vari
 }
 
 fn function_ids(program: &Program) -> NameMap<String, u32> {
-    program
-        .functions
-        .iter()
-        .filter(|function| {
-            function.callable
-                && program
-                    .dispatch_chains
-                    .get(function.id as usize)
-                    .is_some_and(|chain| !chain.is_empty())
-        })
-        .map(|function| {
-            let name = if function.source_name.is_empty() {
-                &function.name
-            } else {
-                &function.source_name
-            };
-            (program.project_config.function_name_key(name), function.id)
-        })
-        .collect()
+    program.callable_function_ids().collect()
 }
 
 fn instruction_builtin_sites(program: &Program) -> Vec<Option<NonZeroU16>> {

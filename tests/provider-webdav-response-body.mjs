@@ -50,6 +50,17 @@ const provider = () => new WebDavFileProvider("https://example.invalid/project/"
 const data = Uint8Array.of(9);
 
 {
+  const native = hangingResponse(507, { "x-brera-error": "directory-listing-too-large" });
+  const result = await scenario(() => provider().list("ERB"), [native]);
+  assert.match(result.error.message, /Directory listing ERB exceeds the native launcher limit/);
+  assert.equal(native.cancelled(), true);
+  const generic = hangingResponse(507);
+  const remote = await scenario(() => provider().list("ERB"), [generic]);
+  assert.match(remote.error.message, /WebDAV PROPFIND 507 for ERB/);
+  assert.equal(generic.cancelled(), true);
+}
+
+{
   const writer = provider();
   const initial = await scenario(() => writer.readFileForWriteWithReceipt("file"), [completeResponse(200, { etag: '"old"' }, Uint8Array.of(1))]);
   assert.ok(initial.value.receipt);

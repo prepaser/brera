@@ -68,8 +68,9 @@ import {
   type RuntimeSelectionPause,
 } from "./controller.js";
 import {
-  extensionCollectionEntries,
-  assertExtensionTarget,
+  assertExtensionTargets,
+  gameExtensionRoot,
+  manifestsOf,
   discoverEnabledManifests,
   discoverExtensionPackages,
   type ExtensionOverride,
@@ -79,7 +80,7 @@ import {
   type LoadedExtensionSelection,
   type LoadedExtensionSource,
 } from "./extension.js";
-import { sourceWorkspace, extensionProvider, extensionQuickScope, quickContinuationScope } from "./extension-runtime.js";
+import { extensionProvider, extensionQuickScope, quickContinuationScope } from "./extension-runtime.js";
 import { configuredSource, installedLibrary, manageExtensions } from "./extension-manager.js";
 import { ExtensionSelection } from "./extension-selection.js";
 import { ExtensionPatchError } from "./extension-patch.js";
@@ -103,22 +104,24 @@ import { outputLogBytes } from "./output-log.js";
 import { overlayPathKey } from "./provider-paths.js";
 import { createScanStatus, type RevisionOptions } from "./scan-status.js";
 import type { ProjectScanOptions } from "./project-scan.js";
-import type { SourceWriteReceipt } from "./editor-source-types.js";
+import {
+  closeSourceWorkspace,
+  createReloadWatch,
+  ExtensionSelectionChangedError,
+  rebuildStable,
+  resourceRevisionForSelection,
+  sameReloadRevision,
+  type ReloadRevision,
+  type ReloadWatch,
+} from "./reload-watch.js";
 import {
   createUrlProvider,
   LocalFileProvider,
-  ScopedFileProvider,
   providerResourceRevision,
-  providerResourceInventory,
-  captureProjectRevision,
-  captureProviderFileRevision,
-  providerSourceReceiptMatches,
   projectResourceOverlayInventory,
   replayResourceInventoriesMatch,
   withProviderWriteLock,
   type FileProvider,
-  type ProviderRequestOptions,
-  type ProviderScanReceipt,
   type ResourceInventory,
 } from "./provider.js";
 import { api } from "./public.js";
@@ -127,14 +130,12 @@ import { InputState, type PrimitiveInput } from "./input-state.js";
 import {
   ReplayResourceMismatchError,
   projectedReplayProjectFingerprint,
-  runtimeProjectFingerprint,
-  runtimeProjectFingerprintWithInventory,
   runtimeReplayProjectFingerprint,
   runtimeResourceFingerprint,
 } from "./project-fingerprint.js";
 import { createQuickUi, type QuickUiSession } from "./quick-ui.js";
 import type { QuickPrompt } from "./continuation.js";
-import { encodePacket, PROTOCOL_VERSION } from "./protocol.js";
+import { PROTOCOL_VERSION } from "./protocol.js";
 import { abortableHostWait as abortable } from "./runtime-helpers.js";
 import {
   RuntimeEditor,
@@ -148,7 +149,6 @@ import {
   ReplayGraphicsBackup,
   createReplayBoundary,
   decodeReplayFile,
-  digest,
   encodeReplay,
   restoreReplayMemoryOverlay,
   runReplayTransaction,
@@ -2559,299 +2559,9 @@ function clearConsoleDimensions(): void {
   consoleElement?.style.removeProperty("height");
 }
 
-interface ReloadBuild {
-  report: ExtensionReport;
-  project: ProgramBundle;
-  bundle: ProgramBundle;
-  workspace: EditorSourceWorkspace;
-  extension: LoadedExtensionSelection | null;
-  scanReceipt: ProviderScanReceipt;
-  scanInventory: string;
-  resources: string;
-}
-
-interface ReloadRevision {
-  readonly source: string;
-  readonly resources: string;
-  readonly inventory: string;
-  readonly receipts: readonly ProviderScanReceipt[];
-  readonly manifests: readonly ProviderScanReceipt[];
-  readonly projectResources: ResourceInventory;
-  readonly extensionResources: ResourceInventory[];
-}
-
-interface ReloadWatch {
-  revision(options?: RevisionOptions, candidate?: ReloadBuild, localResourceMaxAgeMs?: number): Promise<ReloadRevision>;
-  rebuild(options?: ProjectScanOptions): Promise<ReloadBuild>;
-  accept(build: ReloadBuild, revision: ReloadRevision): void;
-  acceptResources(revision: ReloadRevision): void;
-  writtenRevision(before: ReloadRevision, write: SourceWriteReceipt, signal?: AbortSignal): Promise<ReloadRevision | null>;
-  resourcesChanged(revision: ReloadRevision): boolean;
-  setFingerprintProvider(provider: FileProvider): void;
-  invalidateFingerprint(): void;
-  resourceInventory(fingerprint: string): ResourceInventory;
-  captureResources(revision: ReloadRevision, options?: ProviderRequestOptions): Promise<ResourceInventory>;
-  fingerprint(bundle: ProgramBundle, options?: ProviderRequestOptions, inventory?: ResourceInventory): Promise<string>;
-  verifyFingerprint(bundle: ProgramBundle, options?: ProviderRequestOptions): Promise<string>;
-  selectedExtension(): LoadedExtensionSelection | null;
-}
-
 let reloadRevision: ReloadRevision | null = null;
 let rejectedReload: { revision: ReloadRevision; input?: ActiveInputEvent | null } | null = null;
-const HOT_RELOAD_STABLE_BUILD_ATTEMPTS = 3;
 const PROJECT_STABLE_SELECTION_ATTEMPTS = 3;
-
-class ExtensionSelectionChangedError extends Error {
-  constructor(message = "extension package membership changed; reselect the project") {
-    super(message);
-    this.name = "ExtensionSelectionChangedError";
-  }
-}
-
-function createReloadWatch(
-  provider: FileProvider,
-  initialProject: ProgramBundle,
-  initialReceipt: ProviderScanReceipt,
-  initialExtension: LoadedExtensionSelection | null,
-  projectName: string,
-  sources: readonly ExtensionSource[],
-): ReloadWatch {
-  let project = initialProject;
-  let projectReceipt = initialReceipt;
-  let loadedExtension = initialExtension;
-  let acceptedResources: string | null = null;
-  let fingerprintProvider = provider;
-  const fingerprintInventories = new Map<string, ResourceInventory>();
-  const localResourceChecks = new WeakMap<FileProvider, { inventory: ResourceInventory; checkedAt: number }>();
-  const desktopResources = new WeakSet<FileProvider>();
-  if (desktopProviderMounts.has(provider)) desktopResources.add(provider);
-  const readResources = async (resourceProvider: FileProvider, options: ProviderRequestOptions, maxAgeMs: number) => {
-    if (resourceProvider.kind !== "local" && !desktopResources.has(resourceProvider)) return providerResourceInventory(resourceProvider, options);
-    const checkedAt = performance.now();
-    const previous = localResourceChecks.get(resourceProvider);
-    if (previous && checkedAt - previous.checkedAt < maxAgeMs) return previous.inventory;
-    const inventory = await providerResourceInventory(resourceProvider, options);
-    options.signal?.throwIfAborted();
-    localResourceChecks.set(resourceProvider, { inventory, checkedAt });
-    return inventory;
-  };
-  const revision = async (options: RevisionOptions = {}, candidate?: ReloadBuild, localResourceMaxAgeMs = 0) => {
-    const selectedProject = candidate?.project ?? project;
-    const selectedExtension = candidate ? candidate.extension : loadedExtension;
-    options.signal?.throwIfAborted();
-    provider.invalidate?.();
-    for (const source of selectedExtension?.sources ?? []) source.root.invalidate?.();
-    for (const extension of selectedExtension?.extensions ?? []) {
-      extension.provider.invalidate?.();
-    }
-    if (acceptedResources !== null || candidate !== undefined) {
-      const root = await gameExtensionRoot(provider, options.signal);
-      if (root?.identity !== sources.find(source => source.automatic)?.root.identity) {
-        throw new ExtensionSelectionChangedError();
-      }
-      if (!selectedExtension && sources.length && (await discoverEnabledManifests(sources, options.signal ? { signal: options.signal } : {})).length) {
-        throw new ExtensionSelectionChangedError();
-      }
-    }
-    const projectPaths = bundlePaths(selectedProject, candidate?.scanReceipt ?? projectReceipt);
-    const { source: projectSource, inventory: projectInventory } = await captureProjectRevision(
-      provider, projectPaths, options, options.onPhase,
-    );
-    const values = [projectSource.revision];
-    const receipts = [projectSource.receipt];
-    const manifests: ProviderScanReceipt[] = [];
-    const inventories = [projectInventory];
-    options.onPhase?.("resources");
-    const projectResources = await readResources(provider, options, localResourceMaxAgeMs);
-    const resources = [projectResources.revision];
-    const extensionResources: ResourceInventory[] = [];
-    if (selectedExtension) {
-      options.onPhase?.("extensions");
-      for (const source of selectedExtension.sources) {
-        if (source.automatic ? desktopResources.has(provider) : desktopProviderMounts.has(source.root)) {
-          for (const extension of source.extensions) desktopResources.add(extension.provider);
-        }
-        const manifestPaths = source.automatic ? [] : ["extension.json"];
-        if (source.collection) {
-          const members = extensionCollectionEntries(await abortable(
-            source.root.list("", options.signal, options.onProgress), options.signal,
-          )).map(entry => entry.path);
-          inventories.push(await digest(encodePacket(members)));
-          manifestPaths.push(...members.map(path => path + "/extension.json"));
-        }
-        const snapshot = await captureProviderFileRevision(source.root, manifestPaths, options);
-        manifests.push(snapshot.receipt);
-        values.push(snapshot.revision);
-      }
-      for (const extension of selectedExtension.extensions) {
-        const extensionPaths = bundlePaths(extension.bundle, extension.scanReceipt);
-        const { source, inventory: extensionInventory } = await captureProjectRevision(extension.provider, extensionPaths, options);
-        values.push(source.revision);
-        receipts.push(source.receipt);
-        inventories.push(extensionInventory);
-        const inventory = await readResources(extension.provider, options, localResourceMaxAgeMs);
-        extensionResources.push(inventory);
-        resources.push(inventory.revision);
-      }
-    }
-    return {
-      source: await digest(encodePacket(values)),
-      resources: await digest(encodePacket(resources)),
-      inventory: await digest(encodePacket(inventories)),
-      receipts,
-      manifests,
-      projectResources,
-      extensionResources,
-    };
-  };
-  return {
-    revision,
-    async rebuild(options: ProjectScanOptions = {}) {
-      options.signal?.throwIfAborted();
-      provider.invalidate?.();
-      for (const source of loadedExtension?.sources ?? []) source.root.invalidate?.();
-      for (const extension of loadedExtension?.extensions ?? []) {
-        extension.provider.invalidate?.();
-      }
-      const resourceOptions = options.signal ? { signal: options.signal } : {};
-      const resources = await resourceRevisionForSelection(provider, loadedExtension, resourceOptions);
-      const scanned = await scanProviderBundleSnapshot(provider, options);
-      const nextProject = scanned.bundle;
-      const nextExtension = loadedExtension
-        ? await loadExtensionSources(loadedExtension.sources, options)
-        : null;
-      if (nextExtension?.signature !== loadedExtension?.signature) {
-        throw new ExtensionSelectionChangedError();
-      }
-      if (nextExtension) assertExtensionTargets(manifestsOf(nextExtension), nextProject, projectName);
-      const { workspace, bundle, report } = await sourceWorkspace(provider, nextProject, nextExtension, debugMode?.checked ?? false, options.signal);
-      return {
-        project: nextProject,
-        report,
-        bundle,
-        workspace,
-        extension: nextExtension,
-        scanReceipt: scanned.receipt,
-        scanInventory: await scanInventoryFingerprint(scanned.inventory, nextExtension),
-        resources,
-      };
-    },
-    accept(build, accepted) {
-      project = build.project;
-      projectReceipt = build.scanReceipt;
-      loadedExtension = build.extension;
-      acceptedResources = accepted.resources;
-    },
-    acceptResources(accepted) {
-      acceptedResources = accepted.resources;
-    },
-    async writtenRevision(before, write, signal) {
-      const providers = [provider, ...(loadedExtension?.extensions ?? []).map(extension => extension.provider)];
-      const owner = providers.indexOf(write.provider);
-      if (owner < 0 || !before.receipts[owner]?.files?.some(file => file.path === write.path)) return null;
-      const expected = before.receipts.map((receipt, index) => index !== owner ? receipt : {
-        ...receipt,
-        files: receipt.files!.map(file => file.path === write.path ? { ...file, digest: write.digest } : file),
-      });
-      const after = await revision(signal ? { signal } : {});
-      if (after.inventory !== before.inventory || after.resources !== before.resources ||
-        after.receipts.length !== expected.length ||
-        !expected.every((receipt, index) => providerSourceReceiptMatches(receipt, after.receipts[index]!)) ||
-        before.manifests.length !== after.manifests.length ||
-        !before.manifests.every((receipt, index) => providerSourceReceiptMatches(receipt, after.manifests[index]!))) return null;
-      return after;
-    },
-    resourcesChanged(next) {
-      return acceptedResources !== null && acceptedResources !== next.resources;
-    },
-    setFingerprintProvider(next) {
-      fingerprintProvider = next;
-    },
-    invalidateFingerprint() {
-      fingerprintProvider.invalidate?.();
-    },
-    resourceInventory(fingerprint) {
-      const inventory = fingerprintInventories.get(fingerprint);
-      if (!inventory) throw new Error("Project resource snapshot is unavailable; reload before replaying.");
-      return inventory;
-    },
-    async captureResources(revision, options) {
-      if (!loadedExtension && fingerprintProvider === provider) return revision.projectResources;
-      fingerprintProvider.invalidate?.();
-      return providerResourceInventory(fingerprintProvider, options);
-    },
-    async fingerprint(bundle, options, inventory) {
-      const result = await runtimeProjectFingerprintWithInventory(bundle, fingerprintProvider, loadedExtension, options, inventory);
-      fingerprintInventories.delete(result.fingerprint);
-      fingerprintInventories.set(result.fingerprint, result.inventory);
-      const active = replayIdentityStore.current?.fingerprint;
-      while (fingerprintInventories.size > 4) {
-        const stale = [...fingerprintInventories.keys()].find((key) => key !== active && key !== result.fingerprint);
-        if (stale === undefined) break;
-        fingerprintInventories.delete(stale);
-      }
-      return result.fingerprint;
-    },
-    verifyFingerprint(bundle, options) {
-      fingerprintProvider.invalidate?.();
-      return runtimeProjectFingerprint(bundle, fingerprintProvider, loadedExtension, options);
-    },
-    selectedExtension() {
-      return loadedExtension;
-    },
-  };
-}
-
-function sameReloadRevision(left: ReloadRevision, right: ReloadRevision): boolean {
-  return left.source === right.source &&
-    left.resources === right.resources &&
-    left.inventory === right.inventory;
-}
-
-async function rebuildStable(
-  watch: ReloadWatch,
-  current: () => boolean,
-  signal?: AbortSignal,
-): Promise<{ build: ReloadBuild; revision: ReloadRevision } | null> {
-  for (let attempt = 0; attempt < HOT_RELOAD_STABLE_BUILD_ATTEMPTS; attempt += 1) {
-    const build = await watch.rebuild(signal ? { signal } : {});
-    let accepted = false;
-    try {
-      if (!current()) return null;
-      const verified = await watch.revision(signal ? { signal } : {}, build);
-      if (!current()) return null;
-      if (reloadBuildCurrent(build, verified)) {
-        accepted = true;
-        return { build, revision: verified };
-      }
-    } finally {
-      if (!accepted) await closeSourceWorkspace(build.workspace);
-    }
-  }
-  throw new Error("files kept changing during hot reload; retrying");
-}
-
-function reloadSourcesCurrent(
-  project: ProviderScanReceipt,
-  extension: LoadedExtensionSelection | null,
-  revision: ReloadRevision,
-): boolean {
-  return Boolean(revision.receipts[0] && providerSourceReceiptMatches(project, revision.receipts[0])) &&
-    (!extension || (extension.extensions.every((selected, index) => Boolean(selected.scanReceipt &&
-      revision.receipts[index + 1] &&
-      providerSourceReceiptMatches(selected.scanReceipt, revision.receipts[index + 1]!))) &&
-      extension.sources.every((source, index) => Boolean(revision.manifests[index] &&
-        providerSourceReceiptMatches(source.scanManifests, revision.manifests[index]!)))));
-}
-
-function reloadBuildCurrent(build: ReloadBuild, revision: ReloadRevision): boolean {
-  return reloadSourcesCurrent(build.scanReceipt, build.extension, revision) &&
-    build.scanInventory === revision.inventory && build.resources === revision.resources;
-}
-
-async function closeSourceWorkspace(workspace: EditorSourceWorkspace | null): Promise<void> {
-  try { await workspace?.rawReader?.close(); } catch (error) { console.warn("source cache cleanup failed", error); }
-}
 
 function setReplayIdentity(
   bundle: ProgramBundle,
@@ -2863,40 +2573,6 @@ function setReplayIdentity(
 
 function clearReplayIdentity(): void {
   replayIdentityStore.clear();
-}
-
-function bundlePaths(bundle: ProgramBundle, receipt?: ProviderScanReceipt): string[] {
-  if (receipt?.files) return receipt.files.map(({ path }) => path);
-  return [
-    ...bundle.sources.map(({ path }) => path),
-    ...(bundle.hotkeySource ? [bundle.hotkeySource.path] : []),
-    ...(bundle.dataFiles ?? []).map(({ path }) => path),
-  ];
-}
-
-async function scanInventoryFingerprint(
-  project: string,
-  selection: LoadedExtensionSelection | null,
-): Promise<string> {
-  const values = [project];
-  for (const source of selection?.sources ?? []) {
-    if (source.collection) values.push(await digest(encodePacket(source.scanMembers)));
-  }
-  for (const extension of selection?.extensions ?? []) values.push(extension.scanInventory ?? "");
-  return digest(encodePacket(values));
-}
-
-async function resourceRevisionForSelection(
-  provider: FileProvider,
-  selection: LoadedExtensionSelection | null,
-  options: ProviderRequestOptions,
-  baseResources?: string,
-): Promise<string> {
-  const resources = [baseResources ?? await providerResourceRevision(provider, options)];
-  for (const extension of selection?.extensions ?? []) {
-    resources.push(await providerResourceRevision(extension.provider, options));
-  }
-  return digest(encodePacket(resources));
 }
 
 async function initializeHotReloadWatch(
@@ -3546,43 +3222,26 @@ async function openProvider(provider: FileProvider, epoch: number, options: Open
       assertSelectionCurrent();
       if (sourceRevision !== persistentSourceRevision) continue;
       const resourcesBeforeScan = await resourceRevisionForSelection(provider, loadedExtension, verification(), baseResources);
-      const watch = createReloadWatch(provider, project, scannedProject.receipt, loadedExtension, projectName, sources);
+      const watch = createReloadWatch(provider, scannedProject, loadedExtension, projectName, sources, {
+        isDesktop: root => desktopProviderMounts.has(root),
+        debugMode: () => debugMode?.checked ?? false,
+        activeFingerprint: () => replayIdentityStore.current?.fingerprint,
+      });
       const verify = timing?.start("Revision check");
       const baseline = await abortable(watch.revision(verification()), scanController.signal);
       scan.stop();
       verify?.(`${baseline.projectResources.files.length} resources`);
       showLaunchTiming(timing);
       assertSelectionCurrent();
-      const sourcesCurrent = reloadSourcesCurrent(scannedProject.receipt, loadedExtension, baseline);
-      const scannedInventory = await scanInventoryFingerprint(scannedProject.inventory, loadedExtension);
-      let stable: ReloadBuild;
-      let acceptedRevision = baseline;
-      if (
-        sourcesCurrent &&
-        resourcesBeforeScan === baseline.resources &&
-        baseline.inventory === scannedInventory
-      ) {
-        const { workspace, bundle, report } = await sourceWorkspace(provider, project, loadedExtension, debugMode?.checked ?? false, scanController.signal);
-        pendingWorkspace = workspace;
-        stable = {
-          project,
-          report,
-          bundle,
-          workspace,
-          extension: loadedExtension,
-          scanReceipt: scannedProject.receipt,
-          scanInventory: scannedInventory,
-          resources: resourcesBeforeScan,
-        };
-      } else {
-        stable = await watch.rebuild(scanOptions);
-        pendingWorkspace = stable.workspace;
-        assertSelectionCurrent();
-        acceptedRevision = await abortable(watch.revision(verification(), stable), scanController.signal);
+      let result = await watch.initialBuild(resourcesBeforeScan, baseline, scanController.signal);
+      if (!result) {
+        result = await watch.rebuild(selectionCurrent, scanOptions, verification);
         scan.stop();
-        assertSelectionCurrent();
-        if (!reloadBuildCurrent(stable, acceptedRevision)) continue;
       }
+      pendingWorkspace = result?.build.workspace ?? null;
+      assertSelectionCurrent();
+      if (!result) continue;
+      const { build: stable, revision: acceptedRevision } = result;
       const summary = stable.extension
         ? summarizeExtensions(stable.extension, stable.report, acceptedRevision)
         : null;
@@ -4394,7 +4053,7 @@ async function launch(
     editor.detach();
     setStatus("Loading project assets");
     if (epoch !== launchEpoch) return null;
-    const diagnostics: CompileDiagnostic[] = [];
+    let diagnostics: CompileDiagnostic[] | undefined = [];
     let sessionOwner: RuntimeController | null = null;
     let backgroundError: { revision: number; message: string; previousText: string; previousNotice?: string } | null = null;
     const isSelectionBlocked = (owner: RuntimeController): boolean =>
@@ -4465,15 +4124,17 @@ async function launch(
           try {
             written = await queueOutputLogWrite(owner, provider, normalized, signal, async (assertOwned) => {
               if (signal?.aborted) return false;
-              const expected = await host.readFileForWrite(normalized, signal);
+              let baseline = await host.prepareWrite(normalized, signal);
               const patchVersions = await abortable(outputLogPatchVersions(host, signal), signal);
               if (signal?.aborted || !current()) return false;
               const data = outputLogBytes(model.committedDisplayLogText(), hideInfo, { title, version, patchVersions });
               for (let attempt = 0; attempt < 2; attempt += 1) {
+                if (attempt > 0) {
+                  await assertOwned();
+                  baseline = await host.prepareWrite(normalized, signal);
+                }
                 await assertOwned();
-                const baseline = attempt === 0 ? expected : await host.readFileForWrite(normalized, signal);
-                await assertOwned();
-                if (await host.writeFileIfCurrent(normalized, data, baseline, signal)) {
+                if (await host.writePreparedFile(data, baseline, signal)) {
                   return !signal?.aborted;
                 }
               }
@@ -4518,7 +4179,6 @@ async function launch(
       epoch,
       isLaunchCurrent: (candidate) => candidate === launchEpoch,
       isRuntimeCurrent: isCurrentRuntime,
-      isSelectionBlocked,
       adapter,
       onEvent: (event, owner, eventEpoch) => {
         onEvent(event, owner, eventEpoch);
@@ -4546,7 +4206,7 @@ async function launch(
           launchReportRevision = statusRevision;
         }
       },
-      onDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
+      onDiagnostic: (diagnostic) => diagnostics?.push(diagnostic),
       onLoadReport: (report) => {
         launchReport = report;
         timing?.mark(`${report.cacheHit ? "Cache hit" : "Compiled"} · ${report.stats.sourceCount} sources · ${report.stats.sourceBytes} B`);
@@ -4606,16 +4266,13 @@ async function launch(
     const game = createActiveGame<ActiveProjectSource, ReloadWatch>({
       runtime: session,
       runtimeEpoch: epoch,
-      launchEpoch: epoch,
       provider,
       adapter,
       session: launchSession,
       memoryOverlay: memory.overlay,
       projectName,
       project: baseProject,
-      isLaunchCurrent: (candidate) => candidate === launchEpoch,
-      isRuntimeCurrent: (owner, candidateEpoch) =>
-        activeGame?.runtime === owner && activeGame.runtimeEpoch === candidateEpoch,
+      isRuntimeCurrent: isCurrentRuntime,
       isSelectionBlocked,
       publish: (candidate) => {
         if (activeGame && activeGame !== candidate) {
@@ -4658,13 +4315,14 @@ async function launch(
       rollingReplayRecorder.cancel();
       setStatus("Starting project");
       editor.attach(session, bundle, workspace, diagnostics, replayActions(session, watch));
+      diagnostics = undefined;
       setReplayIdentity(bundle, fingerprint, epoch);
       viewport?.sync(true);
       if (copyConsole) copyConsole.disabled = false;
       if (resetConsoleSize) resetConsoleSize.hidden = false;
       game.setWatch(watch);
       await transaction.wait(initializeHotReloadWatch(watch, session, epoch, reloadBaseline));
-      game.setReady(watch, nextQuickStore, loadedExtension !== null, quickScope);
+      game.setReady(nextQuickStore, loadedExtension !== null, quickScope);
       quickUi.updateButtons();
       setStatus("Running");
       await transaction.wait(Promise.resolve(onReady?.()));
@@ -4861,16 +4519,6 @@ async function selectLocalExtension(): Promise<void> {
   }
 }
 
-async function gameExtensionRoot(provider: FileProvider, signal?: AbortSignal): Promise<FileProvider | null> {
-  const matches = (await abortable(provider.list("", signal), signal)).filter(
-    entry => entry.directory && entry.path.toLowerCase() === "extensions",
-  );
-  if (!matches.length) return null;
-  const match = matches.find(entry => entry.path === "extensions") ?? (matches.length === 1 ? matches[0] : null);
-  if (!match) throw new Error("Multiple folders match extensions/. Rename the game extension folder to extensions.");
-  return new ScopedFileProvider(provider, match.path);
-}
-
 function launchPackages(source?: LoadedExtensionSource) {
   return (source?.extensions ?? []).map(({ packagePath: path, manifest: { id, name, priority } }) => ({ path, id, name, priority }));
 }
@@ -4911,10 +4559,6 @@ async function projectExtensionSources(
     sources.push({ ...source, root, frozen: true });
   }
   return sources;
-}
-
-function manifestsOf(selection: LoadedExtensionSelection | null): ExtensionManifest[] {
-  return selection?.extensions.map(entry => entry.manifest) ?? [];
 }
 
 function selectableSources(): readonly ExtensionSource[] {
@@ -5074,10 +4718,6 @@ function summarizeExtensions(
   selection: LoadedExtensionSelection, report: ExtensionReport, revision: ReloadRevision,
 ): ExtensionSummary {
   return extensionSummary(selection, report, resourceConflicts(selection, revision.projectResources, revision.extensionResources));
-}
-
-function assertExtensionTargets(manifests: readonly ExtensionManifest[], project: ProgramBundle, folderName: string): void {
-  for (const manifest of manifests) assertExtensionTarget(manifest, project, folderName);
 }
 
 function extensionReadyLabel(manifests: readonly ExtensionManifest[]): string {

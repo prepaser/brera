@@ -65,6 +65,16 @@ pub enum BuiltinValueType {
     None,
 }
 
+impl BuiltinValueType {
+    pub fn value_type(self) -> Option<crate::ValueType> {
+        match self {
+            Self::Integer => Some(crate::ValueType::Integer),
+            Self::String => Some(crate::ValueType::String),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum BuiltinParameterMode {
     Value,
@@ -91,6 +101,39 @@ pub struct BuiltinFormSpec {
     pub min_arity: u16,
     pub max_arity: Option<u16>,
     pub raw_arguments: &'static str,
+}
+
+impl BuiltinFormSpec {
+    pub fn is_expression(&self) -> bool {
+        matches!(self.kind, BuiltinKind::Expression | BuiltinKind::Hybrid)
+    }
+
+    pub fn accepts_arity(&self, actual: usize) -> bool {
+        actual >= usize::from(self.min_arity)
+            && self
+                .max_arity
+                .is_none_or(|maximum| actual <= usize::from(maximum))
+    }
+
+    pub fn accepts_types(&self, arguments: &[Option<crate::ValueType>]) -> bool {
+        let types_match = arguments.iter().enumerate().all(|(index, actual)| {
+            let parameter = self.parameters.get(index).or_else(|| {
+                self.parameters
+                    .last()
+                    .filter(|parameter| parameter.variadic)
+            });
+            let expected = parameter.and_then(|parameter| parameter.value_type.value_type());
+            expected.is_none_or(|expected| actual.is_none_or(|actual| actual == expected))
+        });
+        if !types_match || !self.same_type {
+            return types_match;
+        }
+        let mut known = arguments.iter().flatten();
+        let Some(first) = known.next() else {
+            return true;
+        };
+        known.all(|value| value == first)
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -245,5 +288,21 @@ mod tests {
             builtin("RAND").unwrap().constant_evaluation,
             super::BuiltinConstantEvaluation::Never
         );
+    }
+
+    #[test]
+    fn same_type_forms_compare_all_known_arguments() {
+        use crate::ValueType::{Integer, String};
+
+        let form = builtin("ALLSAMES")
+            .unwrap()
+            .forms
+            .iter()
+            .find(|form| form.is_expression())
+            .unwrap();
+        assert!(!form.accepts_arity(1));
+        assert!(form.accepts_arity(3));
+        assert!(form.accepts_types(&[Some(Integer), None, Some(Integer)]));
+        assert!(!form.accepts_types(&[Some(Integer), None, Some(String)]));
     }
 }

@@ -15,7 +15,7 @@ let failWrites = false;
 const writes = [];
 await build({
   stdin: {
-    contents: 'export * from "./web/runtime/recent-selection-store.ts";',
+    contents: 'export * from "./web/runtime/recent-selection-store.ts"; export * from "./web/runtime/desktop-restart.ts";',
     resolveDir: process.cwd(),
     sourcefile: "recent-selection-store-entry.ts",
   },
@@ -86,11 +86,24 @@ globalThis.__recentFailWrites = failWrites;
 globalThis.__recentReadDelay = readDelay;
 globalThis.__recentWriteDelay = writeDelay;
 globalThis.__recentReadFailure = false;
-const { RecentSelectionHistory, normalizeSources } = await import(`${pathToFileURL(outfile).href}?${Date.now()}`);
+const { RecentSelectionHistory, normalizeSources, encodeRestartContext, decodeRestartContext } = await import(`${pathToFileURL(outfile).href}?${Date.now()}`);
 
 const restartCollection = { kind: "url", name: "Extensions", url: "https://example.test/extensions/" };
 assert.deepEqual(normalizeSources([{ ...restartCollection, packages: [] }]), [{ ...restartCollection, packages: [] }]);
 assert.deepEqual(normalizeSources([{ ...restartCollection, packages: [{ path: "a", id: "a", name: "A", priority: -3 }] }]), [{ ...restartCollection, packages: [{ path: "a", id: "a", name: "A", priority: -3 }] }]);
+
+const restartPackages = Array.from({ length: 50 }, (_, index) => ({ path: `package${index}`, id: `id${index}`, name: "한".repeat(100), priority: index }));
+const restartSource = { ...restartCollection, packages: restartPackages };
+const compactRestart = encodeRestartContext({ kind: "player" }, [restartSource], restartPackages);
+assert.ok(Buffer.byteLength(JSON.stringify(compactRestart)) < 16 * 1024);
+assert.equal("name" in compactRestart.extension.packages[0], false);
+assert.equal("name" in compactRestart.automaticPackages[0], false);
+const restoredRestart = decodeRestartContext(JSON.parse(JSON.stringify(compactRestart)), true);
+assert.deepEqual(restoredRestart.extensions[0].packages, restartPackages.map(({ path, id, priority }) => ({ path, id, name: id, priority })));
+assert.deepEqual(restoredRestart.automaticPackages, restoredRestart.extensions[0].packages);
+assert.deepEqual(decodeRestartContext(encodeRestartContext({ kind: "player" }, [], []), true).automaticPackages, []);
+assert.equal(decodeRestartContext(encodeRestartContext({ kind: "player" }, [], undefined), true).automaticPackages, undefined);
+assert.equal(decodeRestartContext({ project: { kind: "player" }, extension: null, automaticPackages: [{ path: "", id: "a", priority: 0 }], restarted: true }, true), null);
 
 const callbacks = [];
 readDelay = 20;

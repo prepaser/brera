@@ -8,11 +8,10 @@ pub const MAX_EXPRESSION_DEPTH: usize = 96;
 use smallvec::SmallVec;
 
 use crate::{
-    ArrayMultiSortExExpr, BUILTINS, BinaryOp, BuiltinFormSpec, BuiltinImplementation, BuiltinKind,
-    BuiltinSpec, BuiltinValueType, DataTableRowPairsExpr, DataTableRowWriteExpr, Diagnostic,
-    EnumerateFilesExpr, EnumerateNamesExpr, ExprCode, ExprOp, Function, HotkeyInstruction,
-    InitialValue, Instruction, LinkedInitialVariable, MapGetKeysExpr, Program, Span, ValueType,
-    VariableTarget,
+    ArrayMultiSortExExpr, BUILTINS, BinaryOp, BuiltinFormSpec, BuiltinImplementation, BuiltinSpec,
+    DataTableRowPairsExpr, DataTableRowWriteExpr, Diagnostic, EnumerateFilesExpr,
+    EnumerateNamesExpr, ExprCode, ExprOp, Function, HotkeyInstruction, InitialValue, Instruction,
+    LinkedInitialVariable, MapGetKeysExpr, Program, Span, ValueType, VariableTarget,
 };
 
 pub fn verify(program: &Program) -> Vec<Diagnostic> {
@@ -115,7 +114,7 @@ fn infer_expression_type_cached(
         let mut returns = spec
             .forms
             .iter()
-            .filter_map(|form| builtin_value_type(form.returns));
+            .filter_map(|form| form.returns.value_type());
         let first = returns.next()?;
         returns.all(|value| value == first).then_some(first)
     }
@@ -3886,16 +3885,12 @@ impl Verifier<'_> {
                 return;
             }
         }
-        let matching_arity = forms.iter().filter(|form| {
-            matches!(form.kind, BuiltinKind::Expression | BuiltinKind::Hybrid)
-                && arguments.len() >= usize::from(form.min_arity)
-                && form
-                    .max_arity
-                    .is_none_or(|maximum| arguments.len() <= usize::from(maximum))
-        });
+        let matching_arity = forms
+            .iter()
+            .filter(|form| form.is_expression() && form.accepts_arity(arguments.len()));
         if matching_arity
             .clone()
-            .any(|form| form_accepts(form, &types))
+            .any(|form| form.accepts_types(&types))
         {
             return;
         }
@@ -4228,38 +4223,6 @@ fn binary_type(
         (Mul, ValueType::Integer, ValueType::Integer) => Some(ValueType::Integer),
         (Mul, ValueType::String, ValueType::Integer)
         | (Mul, ValueType::Integer, ValueType::String) => Some(ValueType::String),
-        _ => None,
-    }
-}
-
-fn form_accepts(form: &BuiltinFormSpec, arguments: &[Option<ValueType>]) -> bool {
-    let types_match = arguments.iter().enumerate().all(|(index, actual)| {
-        let parameter = form.parameters.get(index).or_else(|| {
-            form.parameters
-                .last()
-                .filter(|parameter| parameter.variadic)
-        });
-        let Some(expected) =
-            parameter.and_then(|parameter| builtin_value_type(parameter.value_type))
-        else {
-            return true;
-        };
-        actual.is_none_or(|actual| actual == expected)
-    });
-    if !types_match || !form.same_type {
-        return types_match;
-    }
-    let mut known = arguments.iter().flatten();
-    let Some(first) = known.next() else {
-        return true;
-    };
-    known.all(|value| value == first)
-}
-
-fn builtin_value_type(value: BuiltinValueType) -> Option<ValueType> {
-    match value {
-        BuiltinValueType::Integer => Some(ValueType::Integer),
-        BuiltinValueType::String => Some(ValueType::String),
         _ => None,
     }
 }

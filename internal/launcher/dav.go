@@ -56,7 +56,7 @@ func (s *Server) propfind(w http.ResponseWriter, r *http.Request, rel string) {
 	if depth == "1" && info.IsDir() {
 		children, err := s.propfindChildren(r.Context(), rel, info)
 		if errors.Is(err, errDAVResponseTooLarge) {
-			http.Error(w, "directory listing too large", http.StatusInsufficientStorage)
+			writeDAVListingTooLarge(w)
 			return
 		}
 		if errors.Is(err, errReadDirectory) {
@@ -71,12 +71,17 @@ func (s *Server) propfind(w http.ResponseWriter, r *http.Request, rel string) {
 	}
 	response, err := s.encodeDAVResponse(entries)
 	if err != nil {
-		http.Error(w, "directory listing too large", http.StatusInsufficientStorage)
+		writeDAVListingTooLarge(w)
 		return
 	}
 	w.Header().Set(headerContentType, "application/xml; charset=utf-8")
 	w.WriteHeader(http.StatusMultiStatus)
 	_, _ = w.Write(response)
+}
+
+func writeDAVListingTooLarge(w http.ResponseWriter) {
+	w.Header().Set("X-Brera-Error", "directory-listing-too-large")
+	http.Error(w, "directory listing too large", http.StatusInsufficientStorage)
 }
 
 func (s *Server) propfindInfo(ctx context.Context, rel string) (fs.FileInfo, error) {

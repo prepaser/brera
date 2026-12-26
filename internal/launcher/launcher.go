@@ -40,7 +40,7 @@ const (
 	davMethods              = "GET, HEAD, PROPFIND, PUT, MKCOL, DELETE, MOVE"
 	corsMethods             = davMethods + ", OPTIONS"
 	corsHeaders             = "Depth, Destination, Overwrite, If-Match, If-None-Match, Content-Type"
-	corsExposeHeaders       = "ETag, Last-Modified, Content-Length"
+	corsExposeHeaders       = "ETag, Last-Modified, Content-Length, X-Brera-Error"
 	methodPropfind          = "PROPFIND"
 	methodMkcol             = "MKCOL"
 	methodMove              = "MOVE"

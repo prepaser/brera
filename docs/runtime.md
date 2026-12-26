@@ -47,6 +47,8 @@ The public facades coordinate domain owners; mutable state stays with the compon
 | `active-game.ts` / `launch-session.ts` / `runtime-host-adapter.ts` | Active runtime publication, session ownership, browser resources, and retryable teardown |
 | `selection-operation.ts` / `launch-transaction.ts` | Selection cancellation, pause ownership, and pending launch commit/abort |
 | `desktop-page.ts` | Desktop page identity, readiness, heartbeat and session rotation. The App clears its selections on rotation. |
+| `reload-watch.ts` | Compares source receipts, extension membership, inventories and resources for initial launch and reload. Releases rejected workspaces. |
+| `hot-reload-transaction.ts` | Coordinates VM suspension, host synchronization, resource commit and rollback |
 | `session-operations.ts` | Orders source saves, reload, Quick Save/Load, replay import, and project publication by runtime owner |
 | `replay-session.ts` | Owns recording preparation, capture, export, import, playback and cancellation. Validates each replay step. |
 | `extension-manifest.ts`, `extension.ts`, `extension-patch.ts` | Package constraints, layer ordering and patch evaluation |
@@ -126,7 +128,7 @@ Source receipts use deterministic physical-path ordering, including for distinct
 
 Extension-overlay recovery uses conditional or ownership-aware provider mutations. Initial recovery shares the 30-second initialization deadline and can retry after a transient failure. A failed equal-content mutation preserves the previous layer's authority; an uncertain mutation retains its reservation for reconciliation. Directory lookups and listings use indexed or batched state reads. A custom provider with only unconditional writes cannot guarantee rollback after overlay-state persistence fails.
 
-Physical case aliases are removed after a write. If cleanup fails, the completed mutations remain visible and path resolution is invalidated before the error is returned. Resource metadata refresh reflects those completed mutations; alias cleanup does not provide a transaction across physical files.
+Writes remove physical case aliases. Save import and `OUTPUTLOG` check the original contents and the set of aliases before replacing a file. An unchanged single file can be renamed by case. If another spelling appears or an alias changes, the operation stops. Removing aliases requires conditional deletion on the backing provider. A conflict during cleanup leaves the primary write in place and reports the incomplete cleanup. Memory-only writes leave physical files untouched.
 
 ### Local Folder
 
@@ -194,6 +196,8 @@ Mutations validate the full parent path before cleanup or replacement and verify
 
 On macOS, local APFS capture can verify the file change time. On Windows, local NTFS capture can hold a read handle that excludes new writers during the copy. It releases that handle before sending the response. The launcher verifies the content digest again when those platform checks are unavailable, including when a Windows writer already holds the file.
 
+The native launcher limits each WebDAV directory listing to 100,000 entries and 4 MiB of XML. The browser also limits a single listing to 4 MiB. Encoded paths can reach the byte limit well before the project scan limit of 20,000 files. If a native listing is too large, split that directory where the game permits it.
+
 WebDAV listings reuse a verified parent directory handle across children and revalidate parent and private-alias identity before returning the result. Conditional GET retains a bounded set of size and byte samples from successful full snapshots. When a known validator's sample differs, the launcher can capture the response body in one pass. Other conditional requests verify a small window first. Any full response uses the hash of its captured bytes.
 
 ## Project Discovery
@@ -245,6 +249,8 @@ The fixed English Anchor `*_TR.csv` tables and `TRChara*.csv` files enable trans
 The browser uses the same resumable compiler as the native CLI. Wasm requests the next source; the main thread supplies immutable, checksummed UTF-16 chunks of at most 4 MiB. Up to 32 small files share one 4 MiB read-ahead batch; at most one batch is in flight and at most 4 MiB is prefetched beside the active chunk. Compilation progress reports completed work rather than a synthetic heartbeat. Older worker protocols are rejected while public `RuntimeController.load()` remains unchanged.
 
 The final source supply reports body completion before assembly, then emits linking and verification progress directly as those phases run. Verifier error isolation resolves diagnostic spans in one instruction traversal while preserving the first callable owner and diagnostic order.
+
+Launch diagnostics are buffered until the editor attaches. A prepared replacement releases its pending diagnostics after publication. The editor replaces its diagnostics only after a reload succeeds.
 
 Initial loading compares the scan's receipts, inventory, extension manifests, and resources with one verification pass. Unchanged sources reuse the scanned bundle. Concurrent changes trigger at most three stable rebuild attempts. Effective pack/index/loose-file precedence is preserved during verification.
 
@@ -410,6 +416,8 @@ Automatic `CALLTRAIN` commands emit the source runtime's default progress and un
 The Worker protocol carries the terminal `quit` event with `restart` and `confirm` flags. The VM flushes preceding output, becomes halted, and never resumes instructions following the exit command. The controller exposes an `exiting` lifecycle state and rejects input, snapshots, restores, reloads, and debugger mutations until disposal. Raw API consumers receive the event and own the host action; the VM does not close windows or spawn processes.
 
 The browser UI defers exit handling until the project launch transaction commits. Restart captures the active project's provider and loaded extension, not a pending selector choice. Native hosts validate remembered directory identities or HTTP(S) URLs and pass this bounded selection context to a new instance of the same executable. Selected local directories are passed privately to the child so concurrent history changes cannot evict them during restart. The child removes the path values from its environment before opening the UI. Game memory is not transferred. Replays never execute host exit actions; their private, ownership-checked rollback can restore the pre-replay checkpoint even after a terminal quit.
+
+The native restart context is limited to 16 KiB of JSON, checked on receipt and after native encoding. Each selected package contributes its path, ID and priority. Display names come from the reopened manifests. An explicit empty selection disables all packages in that source. An omitted selection uses the source defaults.
 
 The native restart prompt stays available if host mutation draining, settings persistence, or process launch fails. A retry flushes any pending settings again. The old session is disposed after the native bridge accepts the restart.
 

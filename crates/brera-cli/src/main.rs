@@ -10,9 +10,9 @@ use std::{
 };
 
 use brera_core::{
-    CompatibilityProfile, CompileSession, CompileSourceDescriptor, CompileSourceProvider, ExprCode,
-    ExprOp, Instruction, Program, ProgramBundle, ProgramSource, compile_bundle,
-    visit_function_calls, visit_instruction_function_calls,
+    CompatibilityProfile, CompileSession, CompileSourceDescriptor, CompileSourceProvider,
+    DynamicMethodTraversal, ExprCode, ExprOp, FunctionCall, Instruction, Program, ProgramBundle,
+    ProgramSource, compile_bundle, visit_function_calls_with, visit_instruction_function_calls,
 };
 use brera_vm::{OutputOp, Vm, VmEvent};
 use serde_json::json;
@@ -816,27 +816,37 @@ fn analyze_reachability(program: &Program) -> ReachabilityAnalysis {
                 .copied()
                 .flatten()
         })
-        .collect();
+        .collect::<Vec<_>>();
     let mut edges = vec![Vec::<u32>::new(); program.functions.len()];
     let mut callers = vec![Vec::<u32>::new(); program.functions.len()];
     let mut skipped_callers = vec![Vec::<u32>::new(); program.skipped_functions.len()];
-    let skipped_by_name = skipped_function_name_index(program);
+    let skipped_by_name = skipped_function_name_index(program, false);
+    let skipped_methods = skipped_function_name_index(program, true);
     let functions_by_name = function_name_index(program);
     let mut dynamic = vec![false; program.functions.len()];
+    let method_targets = program.callable_function_ids().collect::<HashMap<_, _>>();
     for function in &program.functions {
         if !function.callable {
             continue;
         }
+        let mut collector = ReachabilityCollector {
+            program,
+            method_targets: &method_targets,
+            skipped_by_name: &skipped_by_name,
+            skipped_methods: &skipped_methods,
+            skipped_function_ids: &skipped_function_ids,
+            edges: &mut edges,
+            callers: &mut callers,
+            skipped_callers: &mut skipped_callers,
+            dynamic: &mut dynamic,
+            caller: function.id,
+        };
         for parameter in function.parameters.iter() {
             for index in &parameter.target.indices {
-                visit_function_calls(index, &mut |target| {
-                    record_reachability_edge(&mut edges, &mut callers, function.id, target);
-                });
+                visit_function_calls_with(index, &mut |call| collector.visit(call));
             }
             if let Some(default) = &parameter.default {
-                visit_function_calls(default, &mut |target| {
-                    record_reachability_edge(&mut edges, &mut callers, function.id, target);
-                });
+                visit_function_calls_with(default, &mut |call| collector.visit(call));
             }
         }
         for instruction in program
@@ -844,7 +854,6 @@ fn analyze_reachability(program: &Program) -> ReachabilityAnalysis {
             .iter_range(function.entry as usize..function.end as usize)
         {
             let instruction = instruction.untracked();
-            let mut unknown_dynamic = false;
             let target = match instruction {
                 Instruction::Call { function, .. }
                 | Instruction::CallEvent { function, .. }
@@ -855,38 +864,23 @@ fn analyze_reachability(program: &Program) -> ReachabilityAnalysis {
                             Some(target)
                         } else {
                             let key = program.project_config.function_name_key(&name);
-                            if let Some(skipped) = skipped_by_name.get(&key) {
-                                for &skipped_id in skipped {
-                                    if let Some(caller_ids) = skipped_callers.get_mut(skipped_id)
-                                        && !caller_ids.contains(&function.id)
-                                    {
-                                        caller_ids.push(function.id);
-                                    }
-                                }
-                            } else {
-                                unknown_dynamic = true;
+                            if !collector.record_skipped(&key, false) {
+                                collector.dynamic[function.id as usize] = true;
                             }
                             None
                         }
                     }
                     None => {
-                        unknown_dynamic = true;
+                        collector.dynamic[function.id as usize] = true;
                         None
                     }
                 },
                 _ => None,
             };
-            if unknown_dynamic {
-                dynamic[function.id as usize] = true;
+            if let Some(target) = target {
+                collector.record(target);
             }
-            if let Some(target) =
-                target.filter(|target| (*target as usize) < program.functions.len())
-            {
-                record_reachability_edge(&mut edges, &mut callers, function.id, target);
-            }
-            visit_instruction_function_calls(instruction, &mut |target| {
-                record_reachability_edge(&mut edges, &mut callers, function.id, target);
-            });
+            visit_instruction_function_calls(instruction, &mut |call| collector.visit(call));
         }
     }
     let mut reachable = vec![false; program.functions.len()];
@@ -929,7 +923,86 @@ fn analyze_reachability(program: &Program) -> ReachabilityAnalysis {
     }
 }
 
-fn skipped_function_name_index(program: &Program) -> HashMap<String, Vec<usize>> {
+struct ReachabilityCollector<'a> {
+    program: &'a Program,
+    method_targets: &'a HashMap<String, u32>,
+    skipped_by_name: &'a HashMap<String, Vec<usize>>,
+    skipped_methods: &'a HashMap<String, Vec<usize>>,
+    skipped_function_ids: &'a [Option<usize>],
+    edges: &'a mut [Vec<u32>],
+    callers: &'a mut [Vec<u32>],
+    skipped_callers: &'a mut [Vec<u32>],
+    dynamic: &'a mut [bool],
+    caller: u32,
+}
+
+impl ReachabilityCollector<'_> {
+    fn record(&mut self, target: u32) {
+        record_reachability_edge(self.edges, self.callers, self.caller, target);
+    }
+
+    fn record_skipped(&mut self, key: &str, method: bool) -> bool {
+        let index = if method {
+            self.skipped_methods
+        } else {
+            self.skipped_by_name
+        };
+        let Some(skipped) = index.get(key) else {
+            return false;
+        };
+        for &id in skipped {
+            if !self.skipped_callers[id].contains(&self.caller) {
+                self.skipped_callers[id].push(self.caller);
+            }
+            if let Some(target) = self.skipped_function_ids[id] {
+                self.record(target as u32);
+            }
+        }
+        true
+    }
+
+    fn visit(&mut self, call: FunctionCall<'_>) -> DynamicMethodTraversal {
+        match call {
+            FunctionCall::Static(target) => {
+                self.record(target);
+                DynamicMethodTraversal::All
+            }
+            FunctionCall::Dynamic(method) => {
+                let Some(name) = literal_string(&method.name, self.program) else {
+                    self.dynamic[self.caller as usize] = true;
+                    return DynamicMethodTraversal::All;
+                };
+                let key = self
+                    .program
+                    .project_config
+                    .function_name_key_preserving_whitespace(&name);
+                if let Some(&target) = self.method_targets.get(&key) {
+                    let function = &self.program.functions[target as usize];
+                    let expected = if method.string_result {
+                        brera_core::ValueType::String
+                    } else {
+                        brera_core::ValueType::Integer
+                    };
+                    if function.event || function.return_type != Some(expected) {
+                        DynamicMethodTraversal::Neither
+                    } else {
+                        self.record(target);
+                        DynamicMethodTraversal::Arguments
+                    }
+                } else if self.record_skipped(&key, true) {
+                    DynamicMethodTraversal::Neither
+                } else {
+                    DynamicMethodTraversal::Fallback
+                }
+            }
+        }
+    }
+}
+
+fn skipped_function_name_index(
+    program: &Program,
+    preserve_whitespace: bool,
+) -> HashMap<String, Vec<usize>> {
     let mut index = HashMap::new();
     for (id, function) in program.skipped_functions.iter().enumerate() {
         let name = if function.source_name.is_empty() {
@@ -938,7 +1011,13 @@ fn skipped_function_name_index(program: &Program) -> HashMap<String, Vec<usize>>
             &function.source_name
         };
         index
-            .entry(program.project_config.function_name_key(name))
+            .entry(if preserve_whitespace {
+                program
+                    .project_config
+                    .function_name_key_preserving_whitespace(name)
+            } else {
+                program.project_config.function_name_key(name)
+            })
             .or_insert_with(Vec::new)
             .push(id);
     }
@@ -2055,6 +2134,107 @@ mod tests {
         assert!(!analysis.dynamic_possible);
         let failures = startup_validation_failures(&program, &analysis);
         assert_eq!(failures[0].name, "BROKEN");
+    }
+
+    #[test]
+    fn reachability_tracks_method_targets_and_the_selected_branch() {
+        let broken = "@BROKEN\n#FUNCTION\nNOT_A_COMMAND\n";
+        let good = "@GOOD\n#FUNCTION\nRETURNF 42\n";
+        for expression in [
+            r#"GETMETH("BROKEN", 7)"#,
+            r#"5 + GETMETH("BRO" + "KEN", 7)"#,
+            r#"GETMETH("broken", 7)"#,
+        ] {
+            let program = compile(&format!(
+                "@SYSTEM_TITLE\nPRINTVL {expression}\nRETURN\n{broken}"
+            ));
+            let analysis = analyze_reachability(&program);
+            assert!(!analysis.dynamic_possible, "{expression}");
+            assert_eq!(
+                startup_validation_failures(&program, &analysis).len(),
+                1,
+                "{expression}"
+            );
+        }
+        for expression in [
+            r#"GETMETH("GOOD", BROKEN())"#,
+            r#"GETMETH("MISSING", 7, BROKEN())"#,
+        ] {
+            let program = compile(&format!(
+                "@SYSTEM_TITLE\nPRINTVL {expression}\nRETURN\n{good}{broken}"
+            ));
+            let analysis = analyze_reachability(&program);
+            assert!(
+                startup_validation_failures(&program, &analysis).is_empty(),
+                "{expression}"
+            );
+            assert!(!analysis.dynamic_possible, "{expression}");
+        }
+        let program = compile(&format!(
+            "@SYSTEM_TITLE\nPRINTVL GETMETH(\"OTHER\", BROKEN())\nRETURN\n@OTHER\n#FUNCTIONS\nRETURNF \"no\"\n{broken}"
+        ));
+        let analysis = analyze_reachability(&program);
+        assert!(startup_validation_failures(&program, &analysis).is_empty());
+        let other = program
+            .functions
+            .iter()
+            .position(|function| function.name == "OTHER")
+            .unwrap();
+        assert!(!analysis.reachable[other]);
+        let program = compile(&format!(
+            "@SYSTEM_TITLE\nLOCALS = BROKEN\nPRINTVL GETMETH(LOCALS, 7)\nRETURN\n{broken}"
+        ));
+        let analysis = analyze_reachability(&program);
+        assert!(analysis.dynamic_possible);
+        assert!(startup_validation_failures(&program, &analysis).is_empty());
+        let program = compile(&format!(
+            r#"@SYSTEM_TITLE
+PRINTVL GETMETH(" BROKEN ", 7)
+RETURN
+{broken}"#
+        ));
+        let analysis = analyze_reachability(&program);
+        assert!(startup_validation_failures(&program, &analysis).is_empty());
+        assert!(!analysis.dynamic_possible);
+
+        let mut program = compile(&format!(
+            r#"@SYSTEM_TITLE
+PRINTVL GETMETH(" BROKEN ", 7)
+RETURN
+{broken}"#
+        ));
+        program.skipped_functions[0].source_name = " BROKEN ".into();
+        let analysis = analyze_reachability(&program);
+        assert_eq!(startup_validation_failures(&program, &analysis).len(), 1);
+    }
+
+    #[test]
+    fn reachability_tracks_string_methods_and_nested_names() {
+        let program = compile(
+            r#"@SYSTEM_TITLE
+PRINTSL GETMETHS("BROKEN", "fallback")
+RETURN
+@BROKEN
+#FUNCTIONS
+NOT_A_COMMAND
+"#,
+        );
+        let analysis = analyze_reachability(&program);
+        assert_eq!(startup_validation_failures(&program, &analysis).len(), 1);
+        assert!(!analysis.dynamic_possible);
+
+        let program = compile(
+            r#"@SYSTEM_TITLE
+PRINTVL GETMETH(GETMETHS("NAME", "NO"), 7)
+RETURN
+@NAME
+#FUNCTIONS
+NOT_A_COMMAND
+"#,
+        );
+        let analysis = analyze_reachability(&program);
+        assert_eq!(startup_validation_failures(&program, &analysis).len(), 1);
+        assert!(analysis.dynamic_possible);
     }
 
     #[test]

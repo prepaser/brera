@@ -9,7 +9,7 @@ import {
 } from "./project-scan.js";
 import type { ProgramBundle, ProgramSource, ProjectDataFile } from "./protocol.js";
 
-import { ExtensionConfigurationError, parseExtensionManifest, validateExtensionSet, type ExtensionManifest } from "./extension-manifest.js";
+import { assertExtensionTarget, ExtensionConfigurationError, parseExtensionManifest, validateExtensionSet, type ExtensionManifest } from "./extension-manifest.js";
 export { assertExtensionTarget, extensionTargetValues, extensionTargetsMatch, parseExtensionManifest, validateExtensionSet } from "./extension-manifest.js";
 export type { ExtensionManifest } from "./extension-manifest.js";
 
@@ -61,6 +61,24 @@ export interface LoadedExtensionSelection {
   readonly extensions: readonly LoadedExtension[];
   readonly collection: boolean;
   readonly signature: string;
+}
+
+export async function gameExtensionRoot(provider: FileProvider, signal?: AbortSignal): Promise<FileProvider | null> {
+  const matches = (await abortableHostWait(provider.list("", signal), signal)).filter(
+    entry => entry.directory && entry.path.toLowerCase() === "extensions",
+  );
+  if (!matches.length) return null;
+  const match = matches.find(entry => entry.path === "extensions") ?? (matches.length === 1 ? matches[0] : null);
+  if (!match) throw new Error("Multiple folders match extensions/. Rename the game extension folder to extensions.");
+  return new ScopedFileProvider(provider, match.path);
+}
+
+export function manifestsOf(selection: LoadedExtensionSelection | null): ExtensionManifest[] {
+  return selection?.extensions.map(entry => entry.manifest) ?? [];
+}
+
+export function assertExtensionTargets(manifests: readonly ExtensionManifest[], project: ProgramBundle, folderName: string): void {
+  for (const manifest of manifests) assertExtensionTarget(manifest, project, folderName);
 }
 
 type PreparedExtension = Omit<LoadedExtension, "overlay">;

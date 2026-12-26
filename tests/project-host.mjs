@@ -1021,6 +1021,12 @@ for (const order of [
     async deleteFile(path) {
       aliasFiles.delete(path);
     },
+    async deleteFileIfUnchanged(path, expected) {
+      const current = aliasFiles.get(path);
+      if (!current || !equalAliasBytes(current, expected)) return false;
+      aliasFiles.delete(path);
+      return true;
+    },
   };
   const aliasHost = new ProjectHost(aliasProvider, () => false);
   assert.deepEqual(await aliasHost.readFile("resources/SPRITE.PNG"), Uint8Array.of(1));
@@ -1036,7 +1042,7 @@ for (const order of [
   assert.deepEqual(reads, ["resources/sprite.png"], "inventory caches must not override exact-case resolution");
   reads.length = 0;
   assert.equal(
-    await aliasHost.writeFileIfCurrent("resources/sprite.png", Uint8Array.of(3), Uint8Array.of(2)),
+    await aliasHost.writePreparedFile(Uint8Array.of(3), await aliasHost.prepareWrite("resources/sprite.png")),
     true,
   );
   assert.deepEqual([...aliasFiles.keys()], ["resources/sprite.png"], "conditional writes must remove stale aliases");
@@ -1069,6 +1075,13 @@ for (const operation of ["write", "conditional-write", "delete"]) {
       if (path === "resources/SPRITE.PNG") throw cleanupError;
       files.delete(path);
     },
+    async deleteFileIfUnchanged(path, expected) {
+      if (path === "resources/SPRITE.PNG") throw cleanupError;
+      const current = files.get(path);
+      if (!current || current.length !== expected.length || current.some((value, index) => value !== expected[index])) return false;
+      files.delete(path);
+      return true;
+    },
   }, () => false);
   try {
     assert.deepEqual(await host.readFile("resources/SPRITE.PNG"), Uint8Array.of(1));
@@ -1076,9 +1089,9 @@ for (const operation of ["write", "conditional-write", "delete"]) {
     const mutation = operation === "write"
       ? host.writeFile("resources/sprite.png", Uint8Array.of(3))
       : operation === "conditional-write"
-        ? host.writeFileIfCurrent("resources/sprite.png", Uint8Array.of(3), Uint8Array.of(2))
+        ? host.writePreparedFile(Uint8Array.of(3), await host.prepareWrite("resources/sprite.png"))
         : host.deleteFile("resources/sprite.png");
-    await assert.rejects(mutation, (error) => error === cleanupError);
+    await assert.rejects(mutation, (error) => error === cleanupError || error.cause === cleanupError);
     assert.equal(files.has("resources/Sprite.png"), false, "one alias failure must not skip the remaining deletions");
     assert.deepEqual(await host.readFile("resources/SPRITE.PNG"), Uint8Array.of(1));
     assert.deepEqual(
@@ -3855,7 +3868,7 @@ const conditionalMemoryProvider = {
       : [];
   },
   async readFile() {
-    if (conditionalReadCount++ > 0) return Uint8Array.of(1);
+    if (conditionalReadCount++ !== 1) return Uint8Array.of(1);
     conditionalReadStarted();
     return new Promise((resolve) => {
       releaseConditionalRead = () => {
@@ -3870,10 +3883,10 @@ const conditionalMemoryHost = new ProjectHost(
   () => true,
   conditionalMemoryOverlay,
 );
-const conditionalMemoryWrite = conditionalMemoryHost.writeFileIfCurrent(
-  "emuera.log",
+const conditionalMemoryPrepared = await conditionalMemoryHost.prepareWrite("emuera.log");
+const conditionalMemoryWrite = conditionalMemoryHost.writePreparedFile(
   Uint8Array.of(2),
-  Uint8Array.of(1),
+  conditionalMemoryPrepared,
   conditionalMemoryAbort.signal,
 );
 await conditionalReadReady;
@@ -3941,11 +3954,11 @@ const casHost = new ProjectHost({
     return true;
   },
 }, () => false);
-const staleOutput = await casHost.readFile("output.log");
-assert.equal(await casHost.writeFileIfCurrent("output.log", Uint8Array.of(3), staleOutput), false);
+const staleOutput = await casHost.prepareWrite("output.log");
+assert.equal(await casHost.writePreparedFile(Uint8Array.of(3), staleOutput), false);
 assert.deepEqual(casFiles.get("output.log"), Uint8Array.of(2));
 assert.equal(
-  await casHost.writeFileIfCurrent("output.log", Uint8Array.of(3), await casHost.readFile("output.log")),
+  await casHost.writePreparedFile(Uint8Array.of(3), await casHost.prepareWrite("output.log")),
   true,
 );
 assert.deepEqual(casFiles.get("output.log"), Uint8Array.of(3));
@@ -4291,10 +4304,10 @@ const conditionalSpriteHost = new ProjectHost(
 );
 const conditionalStaleImage = conditionalSpriteHost.spriteImage("face");
 await conditionalSpriteRead;
-const conditionalWrite = conditionalSpriteHost.writeFileIfCurrent(
-  "resources/sprites.csv",
+const conditionalPrepared = await conditionalSpriteHost.prepareWrite("resources/sprites.csv");
+const conditionalWrite = conditionalSpriteHost.writePreparedFile(
   new TextEncoder().encode("Updated,face.png\n"),
-  conditionalSpriteSnapshot,
+  conditionalPrepared,
 );
 assert.equal(await conditionalWrite, true);
 releaseConditionalSpriteRead();

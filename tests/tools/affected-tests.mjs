@@ -28,16 +28,16 @@ for (const file of ["crates/brera-wasm/src/codec.rs", "crates/brera-codec/src/es
   assert.ok(commandsFor(select([file], registry), registry).includes("node tools/with-env.mjs BRERA_SKIP_BUILD=1 -- node tests/runtime.mjs"));
 }
 assert.deepEqual(suites("tests/settings-editor-browser.mjs"), ["settings-editor"]);
-assert.deepEqual(suites("crates/brera-core/src/parser.rs"), ["rust-core"]);
-assert.deepEqual(suites("crates/brera-core/src/commands/runtime_control.rs"), ["runtime-exit", "rust-core"]);
+assert.deepEqual(suites("crates/brera-core/src/parser.rs"), ["html-freshness", "rust-core"]);
+assert.deepEqual(suites("crates/brera-core/src/commands/runtime_control.rs"), ["html-freshness", "runtime-exit", "rust-core"]);
 for (const name of ["mod", "regex_blocks", "regex_compat", "regex_group_layout", "regex_shared", "regex_utf16_pattern"]) {
   assert.deepEqual(suites(`crates/brera-regex/src/regex/${name}.rs`), ["emuera-compat", "rust-core", "rust-regex"]);
 }
 assert.deepEqual(suites("crates/brera-string/src/era_string.rs"), ["emuera-compat", "rust-core", "rust-string"]);
 assert.deepEqual(suites("crates/brera-model/src/program.rs"), ["precommit"]);
-assert.deepEqual(suites("crates/brera-core/src/pure_builtin.rs"), ["emuera-compat", "rust-core", "rust-regex"]);
+assert.deepEqual(suites("crates/brera-core/src/pure_builtin.rs"), ["emuera-compat", "html-freshness", "rust-core", "rust-regex"]);
 assert.deepEqual(suites("docs/runtime.md"), []);
-assert.deepEqual(suites("crates/brera-vm/src/vm.rs"), ["load-report", "runtime-exit", "rust-vm"]);
+assert.deepEqual(suites("crates/brera-vm/src/vm.rs"), ["html-freshness", "load-report", "runtime-exit", "rust-vm"]);
 assert.deepEqual(suites("web/runtime/console-model.ts"), ["browser-console", "browser-media", "browser-runtime", "soak-synthetic", "typescript"]);
 assert.deepEqual(suites("spec/protocol.json"), ["console-choices", "protocol", "rust-core", "rust-model", "rust-vm", "rust-wasm", "typescript"]);
 assert.deepEqual(suites("tests/regex-shared-cases.json"), ["emuera-compat", "rust-core", "rust-regex"]);
@@ -93,7 +93,7 @@ assert.deepEqual(suites("web/runtime/project.ts"), ["audio-channels", "browser-m
 assert.ok(commandsFor(select(["web/runtime/settings-store.ts"], registry), registry).includes("node tests/extension-manager-browser.mjs"));
 assert.deepEqual(suites("tests/audio-browser.mjs"), ["audio-channels"]);
 assert.deepEqual(suites("tests/data-table-compat-browser.mjs"), ["emuera-compat"]);
-assert.deepEqual(suites("crates/brera-vm/src/data_table_query.rs"), ["emuera-compat", "rust-vm"]);
+assert.deepEqual(suites("crates/brera-vm/src/data_table_query.rs"), ["emuera-compat", "html-freshness", "rust-vm"]);
 assert.deepEqual(suites("web/runtime/client-background.ts"), ["browser-media", "browser-runtime", "typescript"]);
 assert.ok(suites("web/runtime/console-hit-test.ts").includes("input-boundaries"));
 assert.ok(suites("web/runtime/console-hit-test.ts").includes("choice-hit-testing"));
@@ -252,7 +252,10 @@ assert.ok(commands(browserHelper).includes(freshness));
 assert.ok(commandsFor({ suites: [], tests: ["node tests/unregistered.mjs"] }, registry).includes(freshness));
 assert.equal(commands(["crates/brera-vm/src/vm.rs"]).filter(command => command === freshness).length, 1);
 assert.ok(commands(["crates/brera-vm/src/vm.rs"]).indexOf(freshness) < commands(["crates/brera-vm/src/vm.rs"]).indexOf("cargo test -p brera-vm --lib"));
-assert.equal(commands(["crates/brera-core/src/expr/compiler.rs"]).filter(command => command === freshness).length, 0);
+for (const file of ["crates/brera-core/src/expr/compiler.rs", "crates/brera-vm/src/vm/variables.rs"]) {
+  assert.equal(commands([file]).filter(command => command === freshness).length, 1, file);
+}
+assert.ok(!commands(["crates/brera-vm/src/vm/tests/expression.rs"]).includes(freshness));
 assert.equal(commands(["tests/load-report-browser.mjs"]).filter(command => command === freshness).length, 1);
 assert.equal(commands(["tests/selection-cancel-browser.mjs"]).filter(command => command === freshness).length, 1);
 assert.equal(commands(["tests/runtime-exit-browser.mjs"]).filter(command => command === freshness).length, 1);
@@ -314,6 +317,10 @@ assert.equal(runtimePlan.filter(command => command.endsWith("node tests/soak-syn
 assert.deepEqual(commands(["web/runtime/deleted-module.ts"]), ["npm run test:precommit"]);
 for (const [source, test] of [
   ["web/runtime/project-scan.ts", "node tests/tools/project-admission.mjs"],
+  ["web/runtime/reload-watch.ts", "node tests/player-quick-reload-browser.mjs"],
+  ["web/runtime/reload-watch.ts", "node tests/replay-resource-reload-browser.mjs"],
+  ["web/runtime/idb.ts", "node tests/zip-project-browser.mjs"],
+  ["web/runtime/idb.ts", "node tests/extension-library-browser.mjs"],
   ["crates/brera-cli/src/main.rs", "cargo test -p brera-cli"],
   ["crates/brera-cli/src/trace.rs", "cargo test -p brera-cli"],
 ]) assert.ok(commands([source]).includes(test), source);

@@ -29,11 +29,12 @@ pub use expr::{
     ArrayPredicate, BinaryOp, BinaryRightFirstExpr, BuiltinColorMatrixExpr, BuiltinExpr,
     CharacterFindExpr, DataTableColumnNamesExpr, DataTableRowPairsExpr, DataTableRowRemoveExpr,
     DataTableRowWriteExpr, DataTableSelectExpr, DataTableToXmlExpr, DynamicMethodExpr,
-    DynamicVarSetExpr, DynamicVariableExpr, DynamicVariableOperation, EnumerateFilesExpr,
-    EnumerateNamesExpr, ExprCode, ExprOp, FormatExpr, FunctionExpr, GetNumExpr, IndexedExpr,
-    MapGetKeysExpr, MutateExpr, NameMatch, NameRegistry, RegexMatchExpr, ReplaceExpr,
-    StringJoinExpr, TernaryExpr, UnaryOp, XmlAddExpr, XmlGetExpr, XmlRemoveExpr, XmlReplaceExpr,
-    XmlSetExpr, visit_builtin_calls, visit_function_calls,
+    DynamicMethodTraversal, DynamicVarSetExpr, DynamicVariableExpr, DynamicVariableOperation,
+    EnumerateFilesExpr, EnumerateNamesExpr, ExprCode, ExprOp, FormatExpr, FunctionCall,
+    FunctionExpr, GetNumExpr, IndexedExpr, MapGetKeysExpr, MutateExpr, NameMatch, NameRegistry,
+    RegexMatchExpr, ReplaceExpr, StringJoinExpr, TernaryExpr, UnaryOp, XmlAddExpr, XmlGetExpr,
+    XmlRemoveExpr, XmlReplaceExpr, XmlSetExpr, visit_builtin_calls, visit_function_calls,
+    visit_function_calls_with,
 };
 pub use hotkey::*;
 pub use layout::*;

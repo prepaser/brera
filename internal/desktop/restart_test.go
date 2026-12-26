@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -41,7 +42,7 @@ func TestDecodeRestartContext(t *testing.T) {
 func TestRestartPackagesRoundTrip(t *testing.T) {
 	for _, packages := range [][]RestartPackage{
 		{},
-		{{Path: "group/a", ID: "a", Name: "Package A", Priority: -3}},
+		{{Path: "group/a", ID: "a", Priority: -3}},
 	} {
 		context := RestartContext{
 			Project:   RestartSource{Kind: "url", Name: "game", URL: "https://example.test/game/"},
@@ -769,7 +770,7 @@ func TestRestartRequiresPersistedDirectory(t *testing.T) {
 }
 
 func TestRestartContextAutomaticPackages(t *testing.T) {
-	packages := []RestartPackage{{Path: "first", ID: "example", Name: "Example", Priority: 5}}
+	packages := []RestartPackage{{Path: "first", ID: "example", Priority: 5}}
 	context := RestartContext{Project: RestartSource{Kind: "player"}, AutomaticPackages: &packages, Restarted: true}
 	data, err := marshalRestartContext(context)
 	if err != nil {
@@ -791,5 +792,21 @@ func TestRestartContextAutomaticPackages(t *testing.T) {
 	result, err = decodeRestartContext(string(data))
 	if err != nil || result.AutomaticPackages == nil || len(*result.AutomaticPackages) != 0 {
 		t.Fatalf("empty automatic packages = %#v, %v", result, err)
+	}
+}
+
+func TestRestartContextLargePackageSelection(t *testing.T) {
+	packages := make([]RestartPackage, 50)
+	for i := range packages {
+		packages[i] = RestartPackage{Path: fmt.Sprintf("package%d", i), ID: fmt.Sprintf("id%d", i), Priority: int32(i)}
+	}
+	context := RestartContext{Project: RestartSource{Kind: "player"}, AutomaticPackages: &packages}
+	data, err := marshalRestartContext(context)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := decodeRestartContext(string(data))
+	if err != nil || result.AutomaticPackages == nil || !slices.Equal(*result.AutomaticPackages, packages) {
+		t.Fatalf("large package selection = %#v, %v", result, err)
 	}
 }

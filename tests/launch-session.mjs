@@ -119,7 +119,6 @@ function launchOptions(adapterValue, state = { current: true }) {
     epoch: 1,
     isLaunchCurrent: () => state.current,
     isRuntimeCurrent: () => state.current,
-    isSelectionBlocked: () => false,
     adapter: adapterValue,
     onEvent() {},
     onDiagnostic() {},
@@ -195,6 +194,11 @@ assert.equal(prepared.publishMetadata(), true);
 assert.equal(adoptedDiagnostics.length, 1);
 assert.equal(adoptedReports.length, 1);
 assert.equal(prepared.publishMetadata(), false);
+const laterDiagnostic = { code: "E_RELOAD" };
+adopted.runtime.options.onDiagnostic(laterDiagnostic);
+assert.deepEqual(adoptedDiagnostics, [...preparedDiagnostics, laterDiagnostic]);
+assert.equal(prepared.pendingDiagnostics.length, 0);
+assert.equal(prepared.pendingLoadReport, null);
 await adopted.dispose();
 assert.throws(
   () => api.createLaunchSession(launchOptions(adapter()), prepared),
@@ -323,14 +327,12 @@ function activeGameFixture(dispose) {
   const game = api.createActiveGame({
     runtime,
     runtimeEpoch: 1,
-    launchEpoch: 1,
     provider: {},
     adapter: {},
     session: { dispose: () => { events.push("dispose"); return dispose(); } },
     memoryOverlay: {},
     projectName: "test",
     project: {},
-    isLaunchCurrent: () => true,
     isRuntimeCurrent: (owner, epoch) => state.active === game && owner === runtime && epoch === 1,
     isSelectionBlocked: () => false,
     publish: (owner) => { state.active = owner; },

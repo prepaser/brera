@@ -76,6 +76,7 @@ import {
 } from "./project-media.js";
 import {
   ProjectFileStore,
+  type PreparedFileWrite,
 } from "./project-file.js";
 import {
   createMemoryWriteOverlay,
@@ -485,24 +486,19 @@ export class ProjectHost {
     );
   }
 
-  async writeFileIfCurrent(
-    path: string,
-    data: Uint8Array,
-    expected: Uint8Array | null,
-    signal?: AbortSignal,
-  ): Promise<boolean> {
+  async prepareWrite(path: string, signal?: AbortSignal): Promise<PreparedFileWrite> {
     return withLinkedAbortSignal(
       this.#disposeController.signal,
       signal,
-      (operationSignal) => this.#files.writeFileIfCurrent(path, data, expected, operationSignal),
+      (operationSignal) => this.#files.prepareWrite(path, undefined, operationSignal),
     );
   }
 
-  async readFileForWrite(path: string, signal?: AbortSignal): Promise<Uint8Array | null> {
+  async writePreparedFile(data: Uint8Array, prepared: PreparedFileWrite, signal?: AbortSignal): Promise<boolean> {
     return withLinkedAbortSignal(
       this.#disposeController.signal,
       signal,
-      (operationSignal) => this.#files.readFileForWrite(path, operationSignal),
+      (operationSignal) => this.#files.writePreparedFile(data, prepared, operationSignal),
     );
   }
 

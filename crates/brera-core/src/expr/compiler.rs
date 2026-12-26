@@ -2452,27 +2452,17 @@ impl<'a> ExprCompiler<'a> {
         if spec.signature_status != crate::BuiltinSignatureStatus::Documented {
             return Ok(());
         }
-        let valid = spec.forms.iter().any(|form| {
-            matches!(
-                form.kind,
-                crate::BuiltinKind::Expression | crate::BuiltinKind::Hybrid
-            ) && actual >= usize::from(form.min_arity)
-                && form
-                    .max_arity
-                    .is_none_or(|maximum| actual <= usize::from(maximum))
-        });
+        let valid = spec
+            .forms
+            .iter()
+            .any(|form| form.is_expression() && form.accepts_arity(actual));
         if valid {
             return Ok(());
         }
         let expected = spec
             .forms
             .iter()
-            .filter(|form| {
-                matches!(
-                    form.kind,
-                    crate::BuiltinKind::Expression | crate::BuiltinKind::Hybrid
-                )
-            })
+            .filter(|form| form.is_expression())
             .map(|form| match form.max_arity {
                 Some(maximum) if maximum == form.min_arity => form.min_arity.to_string(),
                 Some(maximum) => format!("{}..={maximum}", form.min_arity),

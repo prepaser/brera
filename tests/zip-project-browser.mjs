@@ -180,10 +180,10 @@ try {
 
     const names = ["sav/first.sav", "sav/second.sav"];
     const blob = await ZipProviderTest.writeZipStream(names, async () => bytes);
-    const originalWrite = store.writeFileIfCurrent.bind(store);
-    store.writeFileIfCurrent = async (...args) => {
+    const originalWrite = store.writePreparedFile.bind(store);
+    store.writePreparedFile = async (...args) => {
       const result = await originalWrite(...args);
-      if (args[0] === names[0]) await other.writeFile("sav/second.sav/extra.dat", bytes);
+      if (args[1].path === names[0]) await other.writeFile("sav/second.sav/extra.dat", bytes);
       return result;
     };
     try {

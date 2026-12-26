@@ -9,10 +9,8 @@ import type { LaunchSession } from "./launch-session.js";
 export interface ActiveGame<TSource, TWatch> {
   readonly runtime: RuntimeController;
   readonly runtimeEpoch: number;
-  readonly launchEpoch: number;
   readonly provider: FileProvider;
   readonly adapter: RuntimeHostAdapter;
-  readonly session: LaunchSession;
   readonly memoryOverlay: MemoryWriteOverlay;
   readonly projectName: string;
   readonly project: ProgramBundle;
@@ -22,14 +20,13 @@ export interface ActiveGame<TSource, TWatch> {
   readonly extensionScoped: boolean;
   readonly quickScope: string;
   current(): boolean;
-  launchCurrent(): boolean;
   visible(): boolean;
   publish(): void;
   setProject(project: ProgramBundle): void;
   setSource(source: TSource): void;
   setWatch(watch: TWatch): void;
   setQuickScope(scope: string): void;
-  setReady(watch: TWatch, quickStore: QuickStorage, extensionScoped: boolean, quickScope: string): void;
+  setReady(quickStore: QuickStorage, extensionScoped: boolean, quickScope: string): void;
   abort(): Promise<void>;
   close(): Promise<boolean>;
 }
@@ -37,14 +34,12 @@ export interface ActiveGame<TSource, TWatch> {
 export interface ActiveGameOptions<TSource, TWatch> {
   readonly runtime: RuntimeController;
   readonly runtimeEpoch: number;
-  readonly launchEpoch: number;
   readonly provider: FileProvider;
   readonly adapter: RuntimeHostAdapter;
   readonly session: LaunchSession;
   readonly memoryOverlay: MemoryWriteOverlay;
   readonly projectName: string;
   readonly project: ProgramBundle;
-  readonly isLaunchCurrent: (epoch: number) => boolean;
   readonly isRuntimeCurrent: (runtime: RuntimeController, epoch: number) => boolean;
   readonly isSelectionBlocked: (runtime: RuntimeController) => boolean;
   readonly publish: (game: ActiveGame<TSource, TWatch>) => void;
@@ -81,10 +76,8 @@ export function createActiveGame<TSource, TWatch>(
   const game: ActiveGame<TSource, TWatch> = {
     runtime: options.runtime,
     runtimeEpoch: options.runtimeEpoch,
-    launchEpoch: options.launchEpoch,
     provider: options.provider,
     adapter: options.adapter,
-    session: options.session,
     memoryOverlay: options.memoryOverlay,
     projectName: options.projectName,
     get project() { return project; },
@@ -94,12 +87,7 @@ export function createActiveGame<TSource, TWatch>(
     get extensionScoped() { return extensionScoped; },
     get quickScope() { return quickScope; },
     current: () => !disposed && options.isRuntimeCurrent(options.runtime, options.runtimeEpoch),
-    launchCurrent: () => !disposed &&
-      options.isRuntimeCurrent(options.runtime, options.runtimeEpoch) &&
-      options.isLaunchCurrent(options.launchEpoch),
-    visible: () => !disposed &&
-      options.isRuntimeCurrent(options.runtime, options.runtimeEpoch) &&
-      !options.isSelectionBlocked(options.runtime),
+    visible: () => game.current() && !options.isSelectionBlocked(options.runtime),
     publish() {
       if (disposed) throw new Error("cannot publish a disposed game");
       options.publish(game);
@@ -121,9 +109,8 @@ export function createActiveGame<TSource, TWatch>(
       if (disposed) return;
       quickScope = nextQuickScope;
     },
-    setReady(nextWatch, nextQuickStore, nextExtensionScoped, nextQuickScope) {
+    setReady(nextQuickStore, nextExtensionScoped, nextQuickScope) {
       if (disposed) return;
-      watch = nextWatch;
       quickStore = nextQuickStore;
       extensionScoped = nextExtensionScoped;
       quickScope = nextQuickScope;

@@ -473,7 +473,21 @@ pub fn utf16_string_units(value: &str) -> Option<impl Iterator<Item = u16> + Clo
     Some(units)
 }
 
-enum ExprCall {
+#[derive(Clone, Copy)]
+pub enum DynamicMethodTraversal {
+    All,
+    Fallback,
+    Arguments,
+    Neither,
+}
+
+pub enum FunctionCall<'a> {
+    Static(u32),
+    Dynamic(&'a DynamicMethodExpr),
+}
+
+enum ExprCall<'a> {
+    Dynamic(&'a DynamicMethodExpr),
     Builtin(u32),
     Function(u32),
     Variable(VariableId),
@@ -484,6 +498,7 @@ pub fn visit_variable_references(code: &ExprCode, visitor: &mut impl FnMut(Varia
         if let ExprCall::Variable(variable) = call {
             visitor(variable);
         }
+        DynamicMethodTraversal::All
     });
 }
 
@@ -492,36 +507,60 @@ pub fn visit_builtin_calls(code: &ExprCode, visitor: &mut impl FnMut(u32)) {
         if let ExprCall::Builtin(id) = call {
             visitor(id);
         }
+        DynamicMethodTraversal::All
     });
 }
 
 pub fn visit_function_calls(code: &ExprCode, visitor: &mut impl FnMut(u32)) {
-    visit_expr(code, &mut |call| {
-        if let ExprCall::Function(id) = call {
+    visit_function_calls_with(code, &mut |call| {
+        if let FunctionCall::Static(id) = call {
             visitor(id);
         }
+        DynamicMethodTraversal::All
     });
 }
 
-fn visit_expr(code: &ExprCode, visitor: &mut dyn FnMut(ExprCall)) {
-    fn builtin(name: &str, visitor: &mut dyn FnMut(ExprCall)) {
+pub fn visit_function_calls_with(
+    code: &ExprCode,
+    visitor: &mut impl FnMut(FunctionCall<'_>) -> DynamicMethodTraversal,
+) {
+    visit_expr(code, &mut |call| match call {
+        ExprCall::Function(id) => visitor(FunctionCall::Static(id)),
+        ExprCall::Dynamic(method) => visitor(FunctionCall::Dynamic(method)),
+        _ => DynamicMethodTraversal::All,
+    });
+}
+
+fn visit_expr(code: &ExprCode, visitor: &mut dyn FnMut(ExprCall<'_>) -> DynamicMethodTraversal) {
+    fn builtin(name: &str, visitor: &mut dyn FnMut(ExprCall<'_>) -> DynamicMethodTraversal) {
         visitor(ExprCall::Builtin(
             crate::builtin(name).expect("builtin registry entry").id,
         ));
     }
-    fn target(value: &VariableTarget, visitor: &mut dyn FnMut(ExprCall)) {
+    fn target(
+        value: &VariableTarget,
+        visitor: &mut dyn FnMut(ExprCall<'_>) -> DynamicMethodTraversal,
+    ) {
         visitor(ExprCall::Variable(value.variable));
         for index in &value.indices {
             visit_expr(index, visitor);
         }
     }
-    fn metadata_target(value: &VariableTarget, visitor: &mut dyn FnMut(ExprCall)) {
+    fn metadata_target(
+        value: &VariableTarget,
+        visitor: &mut dyn FnMut(ExprCall<'_>) -> DynamicMethodTraversal,
+    ) {
         visitor(ExprCall::Variable(value.variable));
         for index in &value.indices {
-            visit_variable_references(index, &mut |variable| visitor(ExprCall::Variable(variable)));
+            visit_variable_references(index, &mut |variable| {
+                visitor(ExprCall::Variable(variable));
+            });
         }
     }
-    fn optional(value: &Option<ExprCode>, visitor: &mut dyn FnMut(ExprCall)) {
+    fn optional(
+        value: &Option<ExprCode>,
+        visitor: &mut dyn FnMut(ExprCall<'_>) -> DynamicMethodTraversal,
+    ) {
         if let Some(value) = value {
             visit_expr(value, visitor);
         }
@@ -991,9 +1030,20 @@ fn visit_expr(code: &ExprCode, visitor: &mut dyn FnMut(ExprCall)) {
                     visitor,
                 );
                 visit_expr(name, visitor);
-                optional(fallback, visitor);
-                for argument in arguments.iter().flatten() {
-                    visit_expr(argument, visitor);
+                let branches = visitor(ExprCall::Dynamic(value));
+                if matches!(
+                    branches,
+                    DynamicMethodTraversal::All | DynamicMethodTraversal::Fallback
+                ) {
+                    optional(fallback, visitor);
+                }
+                if matches!(
+                    branches,
+                    DynamicMethodTraversal::All | DynamicMethodTraversal::Arguments
+                ) {
+                    for argument in arguments.iter().flatten() {
+                        visit_expr(argument, visitor);
+                    }
                 }
             }
             ExprOp::EnumerateNames(value) => {
@@ -1064,7 +1114,9 @@ fn visit_expr(code: &ExprCode, visitor: &mut dyn FnMut(ExprCall)) {
             | ExprOp::String(_)
             | ExprOp::LiteralString(_)
             | ExprOp::Utf16String(_) => {}
-            ExprOp::Load(variable) => visitor(ExprCall::Variable(*variable)),
+            ExprOp::Load(variable) => {
+                visitor(ExprCall::Variable(*variable));
+            }
             ExprOp::Unary(_) | ExprOp::Binary(_) => {}
         }
     }

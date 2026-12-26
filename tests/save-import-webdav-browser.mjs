@@ -30,8 +30,13 @@ try {
     const original = fetch;
     globalThis.fetch = async (input, options = {}) => {
       calls.push([options.method ?? "GET", new URL(input).pathname, options.headers?.["If-Match"]]);
-      return original(input, options);
+      const response = await original(input, options);
+      if (edit === "late-alias" && options.method === "PUT" && new URL(input).pathname.endsWith("/sav/Case.sav")) {
+        await original(`${url}sav/CASE.sav`, { method: "PUT", body: "late" });
+      }
+      return response;
     };
+    if (edit === "cleanup-failure") provider.deleteFileIfUnchanged = async () => { throw new Error("injected cleanup failure"); };
     try {
       let error = "";
       let done;
@@ -41,7 +46,9 @@ try {
           async confirmOverwrite() {
             if (edit === "rename") {
               await original(`${url}sav/Case.sav`, { method: "MOVE", headers: { Destination: `${url}sav/CASE.sav`, Overwrite: "F" } });
-            } else if (edit) {
+            } else if (edit === "new-alias" || edit === "changed-alias") {
+              await original(`${url}sav/CASE.sav`, { method: "PUT", body: "external" });
+            } else if (edit && edit !== "late-alias" && edit !== "cleanup-failure") {
               await original(`${url}sav/${edit}`, { method: "PUT", body: "external" });
             }
             return true;
@@ -72,6 +79,38 @@ try {
   assert.deepEqual(renamed.done, ["sav/case.sav"]);
   assert.equal(renamed.calls.filter(([method]) => method === "GET").length, 2);
   assert.equal(renamed.calls.find(([method]) => method === "PUT")[1].endsWith("/sav/CASE.sav"), true);
+  const set = async (name, text) => page.evaluate(async ({ url, name, text }) => {
+    const result = await fetch(`${url}sav/${name}`, { method: "PUT", body: text });
+    if (!result.ok) throw new Error(`PUT ${name}: ${result.status}`);
+  }, { url: harness.url, name, text });
+  const remove = async name => page.evaluate(async ({ url, name }) => {
+    const response = await fetch(`${url}sav/${name}`, { method: "DELETE" });
+    if (!response.ok && response.status !== 404) throw new Error(`DELETE ${name}: ${response.status}`);
+  }, { url: harness.url, name });
+  const read = async name => page.evaluate(async ({ url, name }) => {
+    const response = await fetch(`${url}sav/${name}`);
+    return response.status === 404 ? null : response.text();
+  }, { url: harness.url, name });
+  await remove("CASE.sav");
+  await set("Case.sav", "old");
+  const newAlias = await run(["Case.sav"], "new-alias");
+  assert.match(newAlias.error, /aliases changed/);
+  assert.equal(await read("Case.sav"), "old");
+  assert.equal(await read("CASE.sav"), "external");
+  await set("CASE.sav", "earlier");
+  const changedAlias = await run(["Case.sav"], "changed-alias");
+  assert.match(changedAlias.error, /alias changed/);
+  assert.equal(await read("Case.sav"), "old");
+  assert.equal(await read("CASE.sav"), "external");
+  const lateAlias = await run(["Case.sav"], "late-alias");
+  assert.match(lateAlias.error, /file written but alias cleanup failed/i);
+  assert.equal(await read("Case.sav"), "new");
+  assert.equal(await read("CASE.sav"), "late");
+  await set("Case.sav", "old");
+  const cleanupFailure = await run(["Case.sav"], "cleanup-failure");
+  assert.match(cleanupFailure.error, /file written but alias cleanup failed/i);
+  assert.equal(await read("Case.sav"), "new");
+  assert.equal(await read("CASE.sav"), "late");
   const large = await run(Array.from({ length: 9 }, (_, i) => `large${i}.sav`));
   assert.equal(large.done.length, 9);
   assert.equal(large.calls.filter(([method]) => method === "GET").length, 10);

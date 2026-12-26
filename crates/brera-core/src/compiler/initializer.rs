@@ -149,32 +149,9 @@ impl Compiler {
         arguments: &[Option<crate::ValueType>],
     ) -> bool {
         spec.forms.iter().any(|form| {
-            matches!(
-                form.kind,
-                crate::BuiltinKind::Expression | crate::BuiltinKind::Hybrid
-            ) && arguments.len() >= usize::from(form.min_arity)
-                && form
-                    .max_arity
-                    .is_none_or(|maximum| arguments.len() <= usize::from(maximum))
-                && arguments.iter().enumerate().all(|(index, argument)| {
-                    let parameter = form.parameters.get(index).or_else(|| {
-                        form.parameters
-                            .last()
-                            .filter(|parameter| parameter.variadic)
-                    });
-                    let Some(parameter) = parameter else {
-                        return true;
-                    };
-                    argument.is_none_or(|argument| match parameter.value_type {
-                        crate::BuiltinValueType::Integer => argument == crate::ValueType::Integer,
-                        crate::BuiltinValueType::String => argument == crate::ValueType::String,
-                        _ => true,
-                    })
-                })
-                && (!form.same_type
-                    || arguments
-                        .windows(2)
-                        .all(|pair| pair[0].is_none() || pair[1].is_none() || pair[0] == pair[1]))
+            form.is_expression()
+                && form.accepts_arity(arguments.len())
+                && form.accepts_types(arguments)
         })
     }
 

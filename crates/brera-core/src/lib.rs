@@ -29,7 +29,6 @@ mod syntax;
 #[cfg(test)]
 mod model_contract_tests;
 
-pub use brera_model::TemporaryKind;
 pub use brera_model::Value;
 pub use brera_model::{
     AddInstruction, ArrayCopyInstruction, ArrayRemoveInstruction, ArrayShiftInstruction,
@@ -60,6 +59,9 @@ pub use brera_model::{
     CharacterTranslation, SourceTranslationContext, TranslationTable, TranslationTables,
 };
 pub use brera_model::{Diagnostic, Severity};
+pub use brera_model::{
+    DynamicMethodTraversal, FunctionCall, TemporaryKind, visit_function_calls_with,
+};
 pub use brera_model::{
     FunctionLayoutDescriptor, ParameterLayoutDescriptor, ProgramLayout, ProgramLayoutIssue,
     VariableLayoutDescriptor,

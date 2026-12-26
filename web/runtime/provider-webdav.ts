@@ -128,6 +128,9 @@ export class WebDavFileProvider extends HttpFileProvider {
     }
     if (!response.ok) {
       cancelResponseBody(response);
+      if (response.status === 507 && response.headers.get("x-brera-error") === "directory-listing-too-large") {
+        throw new Error(`Directory listing ${path || "/"} exceeds the native launcher limit. Split the directory if the game permits it.`);
+      }
       throw new Error(`WebDAV PROPFIND ${response.status} for ${path || "/"}`);
     }
     return this.parseDav(

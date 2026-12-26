@@ -1502,24 +1502,42 @@ impl Instruction {
     }
 }
 
-pub fn visit_instruction_function_calls(instruction: &Instruction, visitor: &mut impl FnMut(u32)) {
-    fn expression(code: &ExprCode, visitor: &mut impl FnMut(u32)) {
-        crate::visit_function_calls(code, visitor);
+pub fn visit_instruction_function_calls(
+    instruction: &Instruction,
+    visitor: &mut impl FnMut(crate::FunctionCall<'_>) -> crate::DynamicMethodTraversal,
+) {
+    fn expression(
+        code: &ExprCode,
+        visitor: &mut impl FnMut(crate::FunctionCall<'_>) -> crate::DynamicMethodTraversal,
+    ) {
+        crate::visit_function_calls_with(code, visitor);
     }
-    fn expressions(codes: &[ExprCode], visitor: &mut impl FnMut(u32)) {
+    fn expressions(
+        codes: &[ExprCode],
+        visitor: &mut impl FnMut(crate::FunctionCall<'_>) -> crate::DynamicMethodTraversal,
+    ) {
         for code in codes {
             expression(code, visitor);
         }
     }
-    fn optional(code: &Option<ExprCode>, visitor: &mut impl FnMut(u32)) {
+    fn optional(
+        code: &Option<ExprCode>,
+        visitor: &mut impl FnMut(crate::FunctionCall<'_>) -> crate::DynamicMethodTraversal,
+    ) {
         if let Some(code) = code {
             expression(code, visitor);
         }
     }
-    fn target(target: &VariableTarget, visitor: &mut impl FnMut(u32)) {
+    fn target(
+        target: &VariableTarget,
+        visitor: &mut impl FnMut(crate::FunctionCall<'_>) -> crate::DynamicMethodTraversal,
+    ) {
         expressions(&target.indices, visitor);
     }
-    fn optional_targets(target: &Option<Box<ExprCode>>, visitor: &mut impl FnMut(u32)) {
+    fn optional_targets(
+        target: &Option<Box<ExprCode>>,
+        visitor: &mut impl FnMut(crate::FunctionCall<'_>) -> crate::DynamicMethodTraversal,
+    ) {
         if let Some(target) = target {
             expression(target, visitor);
         }
@@ -1942,12 +1960,13 @@ struct CompactFunction<'a>(&'a Function);
 struct CompactLayout<'a>(&'a VariableLayout);
 
 macro_rules! compact_record {
-    ($name:ident, $count:literal, $($field:ident),+ $(,)?) => {
+    ($name:ident, $record:ident, $($field:ident),+ $(,)?) => {
         impl Serialize for $name<'_> {
             fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
                 use serde::ser::SerializeTuple;
-                let mut tuple = serializer.serialize_tuple($count)?;
-                $( tuple.serialize_element(&self.0.$field)?; )+
+                let $record { $( $field, )+ } = self.0;
+                let mut tuple = serializer.serialize_tuple([$(stringify!($field)),+].len())?;
+                $( tuple.serialize_element($field)?; )+
                 tuple.end()
             }
         }
@@ -1956,7 +1975,7 @@ macro_rules! compact_record {
 
 compact_record!(
     CompactLayout,
-    13,
+    VariableLayout,
     value_type,
     dimensions,
     character,
@@ -1973,7 +1992,7 @@ compact_record!(
 );
 compact_record!(
     CompactFunction,
-    18,
+    Function,
     id,
     name,
     source_name,
@@ -2213,6 +2232,26 @@ pub struct ErdIndexEntry {
 impl Program {
     pub fn function(&self, id: FunctionId) -> Option<&Function> {
         self.functions.get(id as usize)
+    }
+
+    pub fn callable_function_ids(&self) -> impl Iterator<Item = (String, FunctionId)> + '_ {
+        self.functions
+            .iter()
+            .filter(|function| {
+                function.callable
+                    && self
+                        .dispatch_chains
+                        .get(function.id as usize)
+                        .is_some_and(|chain| !chain.is_empty())
+            })
+            .map(|function| {
+                let name = if function.source_name.is_empty() {
+                    &function.name
+                } else {
+                    &function.source_name
+                };
+                (self.project_config.function_name_key(name), function.id)
+            })
     }
 
     pub fn function_id(&self, name: &str) -> Option<FunctionId> {

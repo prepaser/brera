@@ -2437,10 +2437,18 @@ func TestPropfindRejectsBoundedEntryAndResponseLimits(t *testing.T) {
 	}
 	s := startTestServer(t, root, Config{})
 	s.davEntryLimit = 2
-	status(t, do(t, s, methodPropfind, "", nil, map[string]string{"Depth": "1"}), http.StatusInsufficientStorage)
+	entries := do(t, s, methodPropfind, "", nil, map[string]string{"Depth": "1"})
+	if got := entries.Header.Get("X-Brera-Error"); got != "directory-listing-too-large" {
+		t.Fatalf("entry limit error = %q", got)
+	}
+	status(t, entries, http.StatusInsufficientStorage)
 	s.davEntryLimit = 10
 	s.davResponseLimit = 100
-	status(t, do(t, s, methodPropfind, "", nil, map[string]string{"Depth": "1"}), http.StatusInsufficientStorage)
+	response := do(t, s, methodPropfind, "", nil, map[string]string{"Depth": "1"})
+	if got := response.Header.Get("X-Brera-Error"); got != "directory-listing-too-large" {
+		t.Fatalf("response limit error = %q", got)
+	}
+	status(t, response, http.StatusInsufficientStorage)
 }
 
 func TestRootEscapingSymlinkIsRejected(t *testing.T) {

@@ -434,7 +434,7 @@ try {
     assert.equal(context.project.url, "https://runtime-exit.test/project/");
     assert.equal(context.extension.kind, "url");
     assert.equal(context.extension.url, "https://runtime-exit.test/extension/");
-    assert.deepEqual(context.extension.packages, [{ path: "", id: "runtime-exit-native-extension", name: "Native exit extension", priority: 100 }]);
+    assert.deepEqual(context.extension.packages, [{ path: "", id: "runtime-exit-native-extension", priority: 100 }]);
     assert.equal(context.restarted, true);
     await page.waitForTimeout(100);
     assert.equal(await page.evaluate(() => globalThis.__runtimeExitNativeCalls.restart.length), 2);
@@ -515,7 +515,7 @@ try {
     await collection.locator("#confirm-runtime-exit").click();
     await waitForPage(collection, "collection restart bridge", () => globalThis.__runtimeExitNativeCalls.restart.length === 1);
     const [serialized, nonce] = await collection.evaluate(() => globalThis.__runtimeExitNativeCalls.restart[0]);
-    assert.deepEqual(JSON.parse(serialized).extension.packages, [{ path: "a", id: "collection-a", name: "Collection A", priority: 10 }]);
+    assert.deepEqual(JSON.parse(serialized).extension.packages, [{ path: "a", id: "collection-a", priority: 10 }]);
     await collection.addInitScript(({ serialized, nonce }) => {
       globalThis.__BRERA_DESKTOP__ = true;
       globalThis.__BRERA_DESKTOP_NONCE__ = nonce;

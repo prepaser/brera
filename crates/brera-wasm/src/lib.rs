@@ -1893,8 +1893,20 @@ mod tests {
     #[test]
     fn artifact_metadata_parts_cross_collection_boundaries() {
         let mut program = brera_core::compile_bundle(bundle()).unwrap();
-        let layout = program.variable_layouts[0].clone();
-        let function = program.functions[0].clone();
+        let mut layout = program.variable_layouts[0].clone();
+        layout.character = true;
+        layout.constant = false;
+        layout.global = true;
+        layout.reference = false;
+        layout.save_data = true;
+        layout.dynamic = false;
+        layout.forbidden = true;
+        let mut function = program.functions[0].clone();
+        function.event = true;
+        function.event_priority = false;
+        function.event_later = true;
+        function.event_single = false;
+        function.callable = true;
         program
             .variable_layouts
             .extend(std::iter::repeat_n(layout, 4097));

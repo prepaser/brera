@@ -68,7 +68,7 @@ await assert.rejects(
   (error) => error?.name === "TypeMismatchError",
 );
 await assert.rejects(
-  directoryStore.writeFileIfCurrent("resources", Uint8Array.of(9), null),
+  directoryStore.prepareWrite("resources").then((prepared) => directoryStore.writePreparedFile(Uint8Array.of(9), prepared)),
   (error) => error?.name === "TypeMismatchError",
 );
 await assert.rejects(
@@ -103,7 +103,7 @@ await assert.rejects(
   (error) => error?.name === "TypeMismatchError",
 );
 await assert.rejects(
-  restoredFileStore.writeFileIfCurrent("resources/base.dat", Uint8Array.of(8), null),
+  restoredFileStore.prepareWrite("resources/base.dat").then((prepared) => restoredFileStore.writePreparedFile(Uint8Array.of(8), prepared)),
   (error) => error?.name === "TypeMismatchError",
 );
 restoredFileMemoryOnly = false;
@@ -112,7 +112,7 @@ await assert.rejects(
   (error) => error?.name === "TypeMismatchError",
 );
 await assert.rejects(
-  restoredFileStore.writeFileIfCurrent("resources/base.dat", Uint8Array.of(8), null),
+  restoredFileStore.prepareWrite("resources/base.dat").then((prepared) => restoredFileStore.writePreparedFile(Uint8Array.of(8), prepared)),
   (error) => error?.name === "TypeMismatchError",
 );
 await assert.rejects(
@@ -137,7 +137,7 @@ await assert.rejects(
   (error) => error?.name === "TypeMismatchError",
 );
 await assert.rejects(
-  restoredDeletedStore.writeFileIfCurrent("resources/base.dat", Uint8Array.of(8), null),
+  restoredDeletedStore.prepareWrite("resources/base.dat").then((prepared) => restoredDeletedStore.writePreparedFile(Uint8Array.of(8), prepared)),
   (error) => error?.name === "TypeMismatchError",
 );
 await assert.rejects(
@@ -503,7 +503,8 @@ changingSigma.list = async (path) => {
 };
 const changingOverlay = createMemoryWriteOverlay();
 const changingStore = new ProjectFileStore(changingSigma, () => true, changingOverlay);
-assert.equal(await changingStore.writeFileIfCurrent("ς.txt", Uint8Array.of(8), Uint8Array.of(1)), false);
+const changingPrepared = await changingStore.prepareWrite("ς.txt");
+assert.equal(await changingStore.writePreparedFile(Uint8Array.of(8), changingPrepared), false);
 assert.equal(changingOverlay.files.size, 0);
 assert.deepEqual(changingSigma.files.get("Σ.txt"), Uint8Array.of(1));
 assert.deepEqual(changingSigma.files.get("ς.txt"), Uint8Array.of(1));

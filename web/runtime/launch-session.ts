@@ -11,7 +11,6 @@ export interface LaunchSessionOptions {
   readonly epoch: number;
   readonly isLaunchCurrent: (epoch: number) => boolean;
   readonly isRuntimeCurrent: (runtime: RuntimeController, epoch: number) => boolean;
-  readonly isSelectionBlocked: (runtime: RuntimeController) => boolean;
   readonly adapter: RuntimeHostAdapter;
   readonly onEvent: (event: VmEvent, runtime: RuntimeController, epoch: number) => void;
   readonly onDiagnostic: (diagnostic: CompileDiagnostic) => void;
@@ -29,7 +28,6 @@ export interface LaunchSession {
   readonly fontsReady: Promise<number>;
   readonly current: () => boolean;
   readonly launchCurrent: () => boolean;
-  readonly currentVisible: () => boolean;
   dispose(): Promise<void>;
 }
 
@@ -57,7 +55,6 @@ export function createPreparedLaunchRuntime(
     readonly options: LaunchSessionOptions;
     readonly active: () => boolean;
   } | null = null;
-  let adopted = false;
   let metadataPublished = false;
   let publishedDiagnostics = 0;
   let publishedLoadReport: RuntimeLoadReport | null = null;
@@ -86,19 +83,20 @@ export function createPreparedLaunchRuntime(
         }
       },
       onDiagnostic: (diagnostic) => {
+        if (metadataPublished) {
+          attached?.options.onDiagnostic(diagnostic);
+          return;
+        }
         diagnostics.push(diagnostic);
-        if (!adopted) options.onDiagnostic?.(diagnostic);
-        else if (metadataPublished) attached?.options.onDiagnostic(diagnostic);
+        if (!attached) options.onDiagnostic?.(diagnostic);
       },
       onCompileProgress: (progress) => {
-        if (!adopted) options.onCompileProgress?.(progress);
-        else attached?.options.onCompileProgress(progress);
+        if (!attached) options.onCompileProgress?.(progress);
+        else attached.options.onCompileProgress(progress);
       },
       onLoadReport: (report) => {
-        loadReport = report;
-        if (adopted && metadataPublished && attached?.active()) {
-          attached.options.onLoadReport?.(report);
-        }
+        if (!metadataPublished) loadReport = report;
+        else if (attached?.active()) attached.options.onLoadReport?.(report);
       },
     },
     hooks,
@@ -111,7 +109,7 @@ export function createPreparedLaunchRuntime(
       return loadReport;
     },
     adopt(launchOptions, active) {
-      if (adopted || disposed) throw new Error("prepared runtime is no longer available");
+      if (attached || disposed) throw new Error("prepared runtime is no longer available");
       Object.assign(host, launchOptions.adapter.capabilities);
       try {
         launchOptions.adapter.setOwner(runtime);
@@ -122,10 +120,9 @@ export function createPreparedLaunchRuntime(
         throw error;
       }
       attached = { options: launchOptions, active };
-      adopted = true;
     },
     publishMetadata() {
-      if (!adopted || metadataPublished || !attached?.active()) return false;
+      if (metadataPublished || !attached?.active()) return false;
       while (publishedDiagnostics < diagnostics.length) {
         if (!attached?.active()) return false;
         const diagnostic = diagnostics[publishedDiagnostics];
@@ -140,10 +137,13 @@ export function createPreparedLaunchRuntime(
         if (!attached?.active()) return false;
       }
       metadataPublished = true;
+      diagnostics.length = 0;
+      loadReport = null;
+      publishedLoadReport = null;
       return true;
     },
     dispose() {
-      if (adopted) return Promise.reject(new Error("prepared runtime has been adopted"));
+      if (attached) return Promise.reject(new Error("prepared runtime has been adopted"));
       if (disposed) return Promise.resolve();
       if (disposePromise) return disposePromise;
       const attempt = runtime.dispose().then(() => {
@@ -175,7 +175,6 @@ export function createLaunchSession(
     !disposing &&
     options.isRuntimeCurrent(runtime, options.epoch);
   const launchCurrent = () => active() && options.isLaunchCurrent(options.epoch);
-  const currentVisible = () => active() && !options.isSelectionBlocked(runtime);
 
   try {
     if (prepared) {
@@ -230,7 +229,6 @@ export function createLaunchSession(
     fontsReady: options.adapter.fontsReady,
     current: active,
     launchCurrent,
-    currentVisible,
     dispose() {
       if (disposed) return Promise.resolve();
       if (disposePromise) return disposePromise;
@@ -240,8 +238,6 @@ export function createLaunchSession(
           await runtime.dispose();
           options.adapter.dispose();
           disposed = true;
-        } catch (error) {
-          throw error;
         } finally {
           disposing = false;
         }

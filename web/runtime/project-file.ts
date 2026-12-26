@@ -68,6 +68,35 @@ async function resolveProviderPathCaseInsensitive(
 }
 
 export type DirectoryIndex = Map<string, Map<string, ProviderEntry[]>>;
+export const MAX_RETAINED_PREVIOUS = 16 * 1024 * 1024;
+
+interface WriteBudget { remaining: number }
+
+interface PreviousFile {
+  readonly path: string;
+  readonly data: Uint8Array | string | null;
+  readonly receipt?: object;
+}
+
+async function matchesPrevious({ data }: PreviousFile, current: Uint8Array | null): Promise<boolean> {
+  if (data === null || current === null) return data === current;
+  if (typeof data === "string") return await digestBytes(current) === data;
+  return equalBytes(data, current);
+}
+
+export interface PreparedFileWrite {
+  readonly path: string;
+  readonly memory: boolean;
+  readonly matchCount: number;
+  readonly primary: PreviousFile;
+  readonly aliases: readonly PreviousFile[];
+}
+
+export class PartialFileWriteError extends Error {
+  constructor(path: string, cause: unknown) {
+    super(`File written but alias cleanup failed for ${path}: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
+  }
+}
 
 interface ResolvedProviderPath {
   readonly path: string;
@@ -422,54 +451,112 @@ export class ProjectFileStore {
     }, () => committed, () => committed);
   }
 
-  async writeFileIfCurrent(
+  private readWriteTarget(path: string, signal?: AbortSignal): Promise<Uint8Array | null> {
+    return this.#provider.readFileForWrite?.(path, signal) ?? this.#provider.readFile(path, signal);
+  }
+
+  private async readPrimary(path: string, signal?: AbortSignal): Promise<ProviderWriteRead> {
+    if (this.#provider.readFileForWriteWithReceipt) return this.#provider.readFileForWriteWithReceipt(path, signal);
+    return { data: await this.readWriteTarget(path, signal) };
+  }
+
+  private async verifyAlias(alias: PreviousFile, signal?: AbortSignal): Promise<Uint8Array> {
+    const current = await this.readWriteTarget(alias.path, signal);
+    if (!current || !await matchesPrevious(alias, current)) throw new Error(`File alias changed: ${alias.path}`);
+    return current;
+  }
+
+  async prepareWrite(
     path: string,
-    data: Uint8Array,
-    expected: Uint8Array | null,
+    budget: WriteBudget = { remaining: MAX_RETAINED_PREVIOUS },
     signal?: AbortSignal,
-    receipt?: object,
-  ): Promise<boolean> {
+    scan?: DirectoryIndex,
+  ): Promise<PreparedFileWrite> {
     signal?.throwIfAborted();
     const normalized = normalizePath(path);
+    await this.assertFileTarget(normalized, signal, scan);
+    const memory = this.#memoryOnly();
+    const { matches, resolved } = memory
+      ? { matches: [], resolved: await this.resolveSigmaMemoryPath(normalized, false, signal) }
+      : await this.writeTarget(normalized, signal, scan);
+    const retain = async (path: string, file: ProviderWriteRead): Promise<PreviousFile> => {
+      if (!file.data) return { path, data: null };
+      if (file.data.byteLength > budget.remaining) return { path, data: await digestBytes(file.data) };
+      budget.remaining -= file.data.byteLength;
+      return { ...file, path };
+    };
+    const primary = await retain(resolved, memory ? { data: await this.readFile(resolved, signal) } : await this.readPrimary(resolved, signal));
+    const aliases: PreviousFile[] = [];
+    for (const alias of matches) {
+      if (alias === resolved) continue;
+      const data = await this.readWriteTarget(alias, signal);
+      if (!data) throw new Error(`File changed during preparation: ${alias}`);
+      aliases.push(await retain(alias, { data }));
+    }
+    return { path: normalized, memory, matchCount: matches.length, primary, aliases };
+  }
+
+  async writePreparedFile(data: Uint8Array, prepared: PreparedFileWrite, signal?: AbortSignal): Promise<boolean> {
+    signal?.throwIfAborted();
+    const normalized = prepared.path;
+    if (prepared.memory !== this.#memoryOnly()) throw new Error(`File destination changed: ${normalized}`);
     this.#callbacks.invalidatePath?.(normalized);
     const resource = isResourcePath(normalized);
     const key = foldPath(normalized);
-    if (this.#memoryOnly()) {
+    if (prepared.memory) {
       assertFileWriteSize(normalized, data);
       return this.withResourceMutation(resource, async () => {
-        const target = hasSigma(normalized) ? await this.resolveSigmaMemoryPath(normalized, false, signal) : normalized;
+        const target = prepared.primary.path;
         await this.assertFileTarget(target, signal);
-        const current = await this.readFile(target, signal);
-        if (current === null ? expected !== null : expected === null || !equalBytes(current, expected)) {
-          return false;
-        }
+        if (!await matchesPrevious(prepared.primary, await this.readFile(target, signal))) return false;
         if (hasSigma(normalized) && !await this.sameSigmaMemoryPath(normalized, target, signal)) return false;
         signal?.throwIfAborted();
         writeMemoryOverlay(this.#overlay, this.#deleted, foldPath(target), target, data, this.#overlayBudget);
         return true;
-      }, (committed) => committed);
+      }, committed => committed);
     }
     this.assertOverlayFileTarget(normalized);
     let committed = false;
     return this.withResourceMutation(resource, async () => {
       const { matches, resolved } = await this.writeTarget(normalized, signal);
       this.assertSigmaShadow(normalized, resolved);
-      signal?.throwIfAborted();
+      if (matches.length > 1 || prepared.aliases.length) {
+        const paths = new Set(matches);
+        if (resolved !== prepared.primary.path || paths.size !== prepared.aliases.length + 1 ||
+          prepared.aliases.some(alias => !paths.has(alias.path))) throw new Error(`File aliases changed: ${normalized}`);
+        if (!this.#provider.deleteFileIfUnchanged) throw new Error(`conditional alias cleanup is unavailable for ${normalized}`);
+        for (const alias of prepared.aliases) await this.verifyAlias(alias, signal);
+      } else if (matches.length !== prepared.matchCount || foldPath(resolved) !== foldPath(prepared.primary.path)) {
+        return false;
+      }
+      let expected: Uint8Array | null;
+      let receipt = prepared.primary.receipt;
+      if (typeof prepared.primary.data === "string" || resolved !== prepared.primary.path) {
+        const current = await this.readPrimary(resolved, signal);
+        if (!await matchesPrevious(prepared.primary, current.data)) return false;
+        expected = current.data;
+        receipt = current.receipt;
+      } else {
+        expected = prepared.primary.data;
+      }
       try {
         const written = expected === null
           ? await this.#provider.writeFileIfMissing?.(resolved, data, signal)
           : await this.#provider.writeFileIfUnchanged?.(resolved, data, expected, signal, receipt);
-        if (written === undefined) {
-          throw new Error(`conditional writes are unavailable for ${normalized}`);
-        }
+        if (written === undefined) throw new Error(`conditional writes are unavailable for ${normalized}`);
         if (!written) return false;
         committed = true;
         removeMemoryOverlayEntry(this.#overlay, this.#deleted, foldPath(resolved), this.#overlayBudget);
-        await this.deleteProviderPaths(matches.filter((candidate) => candidate !== resolved), signal);
+        const errors: unknown[] = [];
+        for (const alias of prepared.aliases) {
+          try {
+            const expected = alias.data instanceof Uint8Array ? alias.data : await this.verifyAlias(alias, signal);
+            if (!await this.#provider.deleteFileIfUnchanged!(alias.path, expected, signal)) throw new Error(`File alias changed: ${alias.path}`);
+          } catch (error) { errors.push(error); }
+        }
+        if (errors.length) throw new PartialFileWriteError(normalized, errors[0]);
         this.#resolvedProviderPaths.set(key, {
-          path: resolved,
-          directory: false,
-          parent: parentPath(resolved),
+          path: resolved, directory: false, parent: parentPath(resolved),
           candidates: [{ path: resolved, directory: false }],
         });
         return true;
@@ -480,26 +567,6 @@ export class ProjectFileStore {
         this.#provider.releaseFileWriteOwnership?.(resolved, data);
       }
     }, () => committed, () => committed);
-  }
-
-  async readFileForWrite(path: string, signal?: AbortSignal, scan?: DirectoryIndex): Promise<Uint8Array | null> {
-    signal?.throwIfAborted();
-    const normalized = normalizePath(path);
-    if (this.#memoryOnly()) return this.readFile(normalized, signal);
-    const { resolved } = await this.writeTarget(normalized, signal, scan);
-    signal?.throwIfAborted();
-    return this.#provider.readFileForWrite?.(resolved, signal) ??
-      this.#provider.readFile(resolved, signal);
-  }
-
-  async readFileForWriteWithReceipt(path: string, signal?: AbortSignal, scan?: DirectoryIndex): Promise<ProviderWriteRead> {
-    if (this.#memoryOnly() || !this.#provider.readFileForWriteWithReceipt) {
-      return { data: await this.readFileForWrite(path, signal, scan) };
-    }
-    signal?.throwIfAborted();
-    const { resolved } = await this.writeTarget(normalizePath(path), signal, scan);
-    signal?.throwIfAborted();
-    return this.#provider.readFileForWriteWithReceipt(resolved, signal);
   }
 
   async deleteFile(path: string, signal?: AbortSignal): Promise<void> {

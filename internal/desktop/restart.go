@@ -36,7 +36,6 @@ type RestartSource struct {
 type RestartPackage struct {
 	Path     string `json:"path"`
 	ID       string `json:"id"`
-	Name     string `json:"name"`
 	Priority int32  `json:"priority"`
 }
 
@@ -113,7 +112,7 @@ func ConsumeRestartContext() (*RestartContext, error) {
 
 func decodeRestartContext(raw string) (*RestartContext, error) {
 	if len(raw) == 0 || len(raw) > maxRestartContextBytes {
-		return nil, errors.New("invalid restart context size")
+		return nil, fmt.Errorf("invalid restart context size: %d bytes (limit %d)", len(raw), maxRestartContextBytes)
 	}
 	decoder := json.NewDecoder(bytes.NewBufferString(raw))
 	decoder.DisallowUnknownFields()
@@ -141,7 +140,7 @@ func decodeRestartContext(raw string) (*RestartContext, error) {
 func (context RestartContext) validateExtensions() error {
 	if context.AutomaticPackages != nil {
 		for _, pkg := range *context.AutomaticPackages {
-			if pkg.Path == "" || pkg.ID == "" || pkg.Name == "" || hasControl(pkg.Path) || hasControl(pkg.ID) || hasControl(pkg.Name) {
+			if pkg.Path == "" || pkg.ID == "" || hasControl(pkg.Path) || hasControl(pkg.ID) {
 				return errors.New("invalid automatic extension package")
 			}
 		}
@@ -168,7 +167,7 @@ func validateRestartSource(source RestartSource, project bool) error {
 	}
 	if source.Packages != nil {
 		for _, pkg := range *source.Packages {
-			if pkg.ID == "" || pkg.Name == "" || hasControl(pkg.Path) || hasControl(pkg.ID) || hasControl(pkg.Name) {
+			if pkg.ID == "" || hasControl(pkg.Path) || hasControl(pkg.ID) {
 				return errors.New("invalid restart extension package")
 			}
 		}
@@ -262,7 +261,7 @@ func marshalRestartContext(context RestartContext) ([]byte, error) {
 		return nil, fmt.Errorf("encode restart context: %w", err)
 	}
 	if len(data) > maxRestartContextBytes {
-		return nil, errors.New("restart context exceeds size limit")
+		return nil, fmt.Errorf("restart context exceeds size limit: %d bytes (limit %d)", len(data), maxRestartContextBytes)
 	}
 	return data, nil
 }

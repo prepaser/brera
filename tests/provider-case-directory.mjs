@@ -206,26 +206,24 @@ try {
   };
   const writableStore = new ProjectFileStore(writableProvider, () => false);
   assert.deepEqual(
-    await writableStore.readFileForWrite("resources/item.dat"),
+    (await writableStore.prepareWrite("resources/item.dat")).primary.data,
     new TextEncoder().encode("base-old"),
     "write reads must resolve the writable namespace instead of the merged read namespace",
   );
   await writableStore.writeFile("resources/item.dat", new TextEncoder().encode("written"));
   assert.deepEqual(writableWrites, ["resources/item.dat"]);
   assert.deepEqual(
-    await writableStore.writeFileIfCurrent(
-      "resources/item.dat",
+    await writableStore.writePreparedFile(
       new TextEncoder().encode("cas"),
-      new TextEncoder().encode("written"),
+      await writableStore.prepareWrite("resources/item.dat"),
     ),
     true,
   );
   assert.deepEqual(writableWrites, ["resources/item.dat", "resources/item.dat"]);
   assert.equal(
-    await writableStore.writeFileIfCurrent(
-      "resources/cas-new.dat",
+    await writableStore.writePreparedFile(
       new TextEncoder().encode("created"),
-      null,
+      await writableStore.prepareWrite("resources/cas-new.dat"),
     ),
     true,
   );

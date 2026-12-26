@@ -14,6 +14,7 @@ npm run test:release
 
 - A clean worktree, an unknown path or deletion of a standalone test, runtime TypeScript file or `brera.html` selects the full precommit suite.
 - A changed `brera.html` selects freshness, runtime and size checks alongside suites for other changes.
+- Production Rust changes in `brera-core` and `brera-vm` also select HTML freshness. Rebuild with `npm run build:min` before testing changes to the bundled engine.
 - `npm run test:fast` runs only the fast checks.
 
 The selector follows static imports through test helpers from the precommit entry points. A change under `web/runtime/` also selects tests that directly import the module or name its literal TypeScript path in an esbuild fixture. Traversal stops at the runtime module.
