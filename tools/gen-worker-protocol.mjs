@@ -89,20 +89,23 @@ function tsType(type) {
   }[type] ?? type;
 }
 
-function rustVariant(name, fields) {
+function rustVariant(name, fields, request = false) {
   const values = Object.entries(fields);
   if (!values.length) return `    ${pascal(name)},`;
   const body = values
     .map(([field, type]) => {
+      const borrowed = request && (name === "loadArtifact" || name === "reloadArtifact") && field === "artifact";
       const attribute =
-        field === "dataFiles"
+        borrowed
+          ? '        #[serde(borrow, with = "serde_bytes")]\n'
+          : field === "dataFiles"
           ? "        #[serde(default)]\n"
           : type.startsWith("optional:")
             ? '        #[serde(default, skip_serializing_if = "Option::is_none")]\n'
           : type === "byteVec"
             ? '        #[serde(with = "serde_bytes")]\n'
             : "";
-      return `${attribute}        ${snake(field)}: ${rustType(type)},`;
+      return `${attribute}        ${snake(field)}: ${borrowed ? "std::borrow::Cow<'a, [u8]>" : rustType(type)},`;
     })
     .join("\n");
   return `    ${pascal(name)} {\n${body}\n    },`;
@@ -140,8 +143,8 @@ pub(crate) const PROTOCOL_VERSION: u32 = ${spec.version};
 
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
-pub(crate) enum Request {
-${Object.entries(spec.requests).map(([name, fields]) => rustVariant(name, fields)).join("\n")}
+pub(crate) enum Request<'a> {
+${Object.entries(spec.requests).map(([name, fields]) => rustVariant(name, fields, true)).join("\n")}
 }
 
 #[derive(Deserialize)]
@@ -204,9 +207,10 @@ ${Object.entries(spec.codecDocuments).map(([name, type]) => `    ${pascal(name)}
 }
 
 #[derive(Deserialize)]
-pub(crate) struct RequestPacket {
+pub(crate) struct RequestPacket<'a> {
     pub(crate) protocol: u32,
-    pub(crate) request: Request,
+    #[serde(borrow)]
+    pub(crate) request: Request<'a>,
 }
 
 #[derive(Serialize)]

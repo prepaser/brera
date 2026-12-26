@@ -79,6 +79,7 @@ if (scope.location.hash === "#fingerprint") {
 
 async function boot(): Promise<void> {
   const bootstrap = await requestBootstrap();
+  let wasmExports: Awaited<ReturnType<typeof init>>;
   try {
     const wasm = await decodeBootstrapWasm(bootstrap);
     if (bootTerminated) {
@@ -86,7 +87,7 @@ async function boot(): Promise<void> {
       removeBootstrapListener = null;
       return;
     }
-    await init({ module_or_path: wasm });
+    wasmExports = await init({ module_or_path: wasm });
   } catch (error) {
     removeBootstrapListener?.();
     removeBootstrapListener = null;
@@ -101,6 +102,25 @@ async function boot(): Promise<void> {
   removeBootstrapListener?.();
   removeBootstrapListener = null;
   const runtime = new Runtime();
+  let compatibilityTimer: number | undefined;
+  function prepareCompatibility(): void {
+    compatibilityTimer = undefined;
+    if (activeRequest) return;
+    const until = performance.now() + 4;
+    do {
+      if (runtime.prepare_compatibility_step()) return;
+    } while (performance.now() < until);
+    compatibilityTimer = scope.setTimeout(prepareCompatibility, 0);
+  }
+
+  function scheduleCompatibility(response: RuntimeResponse): void {
+    const idle = response.type === "event" && response.event.type === "needInput" && response.event.timeoutMs === null;
+    // Cache writes return bytes. Let the writer finish before using the same worker.
+    const resume = compatibilityTimer !== undefined && response.type === "bytes";
+    if (compatibilityTimer !== undefined) scope.clearTimeout(compatibilityTimer);
+    compatibilityTimer = idle || resume ? scope.setTimeout(prepareCompatibility, 1_250) : undefined;
+  }
+
   const sharedMemory = new SharedMemoryStore();
   let sharedMemoryRevision = -1;
   let graphicsRead: GraphicsReadCache | null = null;
@@ -284,8 +304,10 @@ async function boot(): Promise<void> {
         );
         response = assertResponse(decodePacket<unknown>(encodedResponse));
       }
+      scheduleCompatibility(response);
       const transfer = takePacketBuffer(encodedResponse);
       scope.postMessage({ id, packet: transfer,
+        ...(response.type === "loaded" || response.type === "reloadPrepared" ? { compileMemory: wasmExports.memory.buffer.byteLength } : {}),
         ...(timing?.length === 4 ? { artifactTiming: timing } : {}),
         ...(graphicsExchanges.length ? { graphicsExchanges } : {}) } satisfies WorkerMessage, [transfer]);
     } catch (error) {

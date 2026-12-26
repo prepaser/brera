@@ -305,6 +305,7 @@ export interface WorkerMessage {
   packet: ArrayBuffer;
   compileSources?: string[];
   measureArtifact?: boolean;
+  compileMemory?: number;
   artifactTiming?: Float64Array;
   cacheGraphics?: boolean;
   graphicsRead?: GraphicsReadCache;
@@ -843,6 +844,7 @@ export function assertWorkerMessage(value: unknown): WorkerMessage {
     Number(value.id) < 1 ||
     !(value.packet instanceof ArrayBuffer) ||
     (value.measureArtifact !== undefined && typeof value.measureArtifact !== "boolean") ||
+    (value.compileMemory !== undefined && (!Number.isSafeInteger(value.compileMemory) || Number(value.compileMemory) <= 0)) ||
     (value.artifactTiming !== undefined && (!(value.artifactTiming instanceof Float64Array) || value.artifactTiming.length !== 4)) ||
     (value.cacheGraphics !== undefined && typeof value.cacheGraphics !== "boolean") ||
     (value.graphicsRead !== undefined && !isGraphicsReadCache(value.graphicsRead)) ||

@@ -9,7 +9,7 @@ const script = "build/runtime/hot-reload-test.js";
 await build({
   stdin: {
     contents:
-      'export { canDeferCompileArtifact, createRuntimeController, evaluateRuntimeExpression, hotReloadRuntime, invalidateRuntimeHostVariables, restoreRuntime, RuntimeReloadError, snapshotRuntime, startAsyncRuntimeTask, submitPrimitiveInput, runtimeState, syncRuntimeHostVariables } from "./web/runtime/controller.ts"; export { decodePacket } from "./web/runtime/protocol.ts";',
+      'export { compileArtifactLimit, createRuntimeController, evaluateRuntimeExpression, hotReloadRuntime, invalidateRuntimeHostVariables, restoreRuntime, RuntimeReloadError, snapshotRuntime, startAsyncRuntimeTask, submitPrimitiveInput, runtimeState, syncRuntimeHostVariables } from "./web/runtime/controller.ts"; export { decodePacket } from "./web/runtime/protocol.ts";',
     resolveDir: process.cwd(),
     sourcefile: "runtime-hot-reload-entry.ts",
   },
@@ -28,39 +28,38 @@ try {
   await page.goto(new URL("../brera.html", import.meta.url).href);
   await page.addScriptTag({ path: script });
   assert.deepEqual(await page.evaluate(() => ({
-    highSourceBytes: BreraHotReloadTest.canDeferCompileArtifact({
+    highSourceBytes: BreraHotReloadTest.compileArtifactLimit({
       sourceBytes: 59 * 1024 * 1024,
       instructionCount: 1_176_120,
     }),
-    highInstructionCount: BreraHotReloadTest.canDeferCompileArtifact({
+    highInstructionCount: BreraHotReloadTest.compileArtifactLimit({
       sourceBytes: Math.floor(53.4 * 1024 * 1024),
       instructionCount: 1_331_013,
     }),
-    oversized: BreraHotReloadTest.canDeferCompileArtifact({
+    oversized: BreraHotReloadTest.compileArtifactLimit({
       sourceBytes: 512 * 1024 * 1024,
       instructionCount: 1,
     }),
-  })), { highSourceBytes: true, highInstructionCount: true, oversized: false });
+  })), { highSourceBytes: 512 * 1024 * 1024, highInstructionCount: 512 * 1024 * 1024, oversized: 0 });
   const deferredCache = await page.evaluate(async () => {
     await new Promise((resolve, reject) => {
       const request = indexedDB.deleteDatabase("brera-compile-artifacts");
       request.onsuccess = () => resolve();
       request.onerror = () => reject(request.error);
     });
+    const deferredProject = {
+      profile: "emuEe",
+      sources: [{
+        path: "ERB/DEFERRED_CACHE.ERB",
+        layer: 0,
+        text: "@SYSTEM_TITLE\n$PROMPT\nTINPUT 300, 9\nGOTO PROMPT\n",
+      }],
+    };
     const loadReports = [];
     const runtime = BreraHotReloadTest.createRuntimeController({
       onLoadReport: (report) => loadReports.push(report),
     });
-    await runtime.load({
-      profile: "emuEe",
-      sources: [
-        {
-          path: "ERB/DEFERRED_CACHE.ERB",
-          layer: 0,
-          text: "@SYSTEM_TITLE\nINPUT\nRETURN\n",
-        },
-      ],
-    });
+    await runtime.load(deferredProject);
     await runtime.start();
     if (loadReports.length !== 1 || loadReports[0].cacheHit || loadReports[0].stats.sourceCount !== 1 || loadReports[0].elapsedMs < 0) {
       throw new Error(`invalid initial load report: ${JSON.stringify(loadReports)}`);
@@ -78,7 +77,7 @@ try {
       };
       request.onerror = () => reject(request.error);
     });
-    runtime.dispose();
+    await runtime.dispose();
     const requests = [];
     const postMessage = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (message, transfer) {
@@ -94,16 +93,7 @@ try {
       const cachedRuntime = BreraHotReloadTest.createRuntimeController({
         onLoadReport: (report) => cachedReports.push(report),
       });
-      await cachedRuntime.load({
-        profile: "emuEe",
-        sources: [
-          {
-            path: "ERB/DEFERRED_CACHE.ERB",
-            layer: 0,
-            text: "@SYSTEM_TITLE\nINPUT\nRETURN\n",
-          },
-        ],
-      });
+      await cachedRuntime.load(deferredProject);
       if (cachedReports.length !== 1 || !cachedReports[0].cacheHit || cachedReports[0].stats.sourceCount !== 1) {
         throw new Error(`invalid cached load report: ${JSON.stringify(cachedReports)}`);
       }
@@ -134,16 +124,7 @@ try {
     };
     try {
       const recoveredRuntime = BreraHotReloadTest.createRuntimeController();
-      await recoveredRuntime.load({
-        profile: "emuEe",
-        sources: [
-          {
-            path: "ERB/DEFERRED_CACHE.ERB",
-            layer: 0,
-            text: "@SYSTEM_TITLE\nINPUT\nRETURN\n",
-          },
-        ],
-      });
+      await recoveredRuntime.load(deferredProject);
       recoveredRuntime.dispose();
     } finally {
       Worker.prototype.postMessage = postMessage;

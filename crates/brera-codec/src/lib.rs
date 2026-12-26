@@ -37,6 +37,35 @@ pub fn decode_packet<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, CodecError>
     Ok(value)
 }
 
+pub fn decode_packet_borrowed<'de, T: serde::Deserialize<'de>>(
+    bytes: &'de [u8],
+) -> Result<T, CodecError> {
+    use serde::de::{Deserializer, Visitor};
+
+    struct End;
+    impl<'de> Visitor<'de> for End {
+        type Value = ();
+
+        fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+            formatter.write_str("the end of a MessagePack packet")
+        }
+    }
+
+    let mut decoder = rmp_serde::Deserializer::from_read_ref(bytes);
+    let value = T::deserialize(&mut decoder)?;
+    // An option reads one marker before invoking its visitor, so it detects any trailing byte.
+    match (&mut decoder).deserialize_option(End) {
+        Err(rmp_serde::decode::Error::InvalidMarkerRead(error))
+            if error.kind() == std::io::ErrorKind::UnexpectedEof =>
+        {
+            Ok(value)
+        }
+        _ => Err(CodecError::Invalid(
+            "MessagePack packet has trailing data".into(),
+        )),
+    }
+}
+
 pub mod esav;
 pub mod legacy_text;
 pub mod project;

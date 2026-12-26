@@ -16,6 +16,30 @@ fn program(source: &str) -> Arc<brera_core::Program> {
     )
 }
 
+#[test]
+fn incremental_compatibility_matches_existing_fingerprint() {
+    let source = format!(
+        "@SYSTEM_TITLE\n{}INPUT\nRETURN\n",
+        "PRINTL hello\n".repeat(2500)
+    );
+    let program = program(&source);
+    let expected = super::super::compatibility::continuation_compatibility(&program);
+    let complete = Vm::new(program.clone());
+    let mut steps = 0;
+    while !complete.prepare_compatibility_step() {
+        steps += 1;
+    }
+    assert!(steps > 26);
+    assert!(complete.prepare_compatibility_step());
+    assert_eq!(complete.snapshot().continuation_compatibility, expected);
+    let partial = Vm::new(program);
+    for _ in 0..12 {
+        assert!(!partial.prepare_compatibility_step());
+    }
+    assert_eq!(partial.snapshot().continuation_compatibility, expected);
+    assert!(partial.prepare_compatibility_step());
+}
+
 fn drawline_program(value: &str) -> Arc<brera_core::Program> {
     Arc::new(
         compile_bundle(ProgramBundle {
@@ -128,6 +152,17 @@ fn hot_reload_resets_projected_snapshot_program_identity() {
     let mut restored = Vm::restore(program.clone(), snapshot).unwrap();
     restored.hot_reload(program.clone()).unwrap();
     assert_eq!(restored.snapshot().program_id, program.program_id);
+}
+
+#[test]
+fn hot_reload_does_not_compute_old_compatibility() {
+    let original = program("@SYSTEM_TITLE\nINPUT\nRETURN\n");
+    let mut runtime = Vm::new(original.clone());
+    run_to_input(&mut runtime);
+    assert!(runtime.metadata.continuation_compatibility.get().is_none());
+    let reloaded = runtime.prepare_hot_reload(original).unwrap();
+    assert!(runtime.metadata.continuation_compatibility.get().is_none());
+    assert!(reloaded.metadata.continuation_compatibility.get().is_some());
 }
 
 #[test]

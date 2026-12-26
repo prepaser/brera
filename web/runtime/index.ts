@@ -2623,8 +2623,10 @@ function createReloadWatch(
   let fingerprintProvider = provider;
   const fingerprintInventories = new Map<string, ResourceInventory>();
   const localResourceChecks = new WeakMap<FileProvider, { inventory: ResourceInventory; checkedAt: number }>();
+  const desktopResources = new WeakSet<FileProvider>();
+  if (desktopProviderMounts.has(provider)) desktopResources.add(provider);
   const readResources = async (resourceProvider: FileProvider, options: ProviderRequestOptions, maxAgeMs: number) => {
-    if (resourceProvider.kind !== "local") return providerResourceInventory(resourceProvider, options);
+    if (resourceProvider.kind !== "local" && !desktopResources.has(resourceProvider)) return providerResourceInventory(resourceProvider, options);
     const checkedAt = performance.now();
     const previous = localResourceChecks.get(resourceProvider);
     if (previous && checkedAt - previous.checkedAt < maxAgeMs) return previous.inventory;
@@ -2666,6 +2668,9 @@ function createReloadWatch(
     if (selectedExtension) {
       options.onPhase?.("extensions");
       for (const source of selectedExtension.sources) {
+        if (source.automatic ? desktopResources.has(provider) : desktopProviderMounts.has(source.root)) {
+          for (const extension of source.extensions) desktopResources.add(extension.provider);
+        }
         const manifestPaths = source.automatic ? [] : ["extension.json"];
         if (source.collection) {
           const members = extensionCollectionEntries(await abortable(

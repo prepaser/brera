@@ -2,9 +2,9 @@ use brera_core::{
     CompilePhase, CompileSession, CompileSourceDescriptor, CompileSourceRequest, Diagnostic,
     Program, ProgramBundle, verify_program,
 };
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
-use super::{ProjectDataFile, encode_packet, prepare_project_with_warnings};
+use super::{ProjectDataFile, prepare_project_with_warnings};
 
 #[cfg(test)]
 pub(crate) fn load_program(
@@ -298,18 +298,7 @@ fn compile_phase_name(phase: CompilePhase) -> &'static str {
     }
 }
 
-pub(crate) const COMPILE_ARTIFACT_VERSION: u32 = 3;
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct CompileArtifactRef<'a> {
-    version: u32,
-    compiler_version: u32,
-    cache_identity: &'a str,
-    instructions: usize,
-    #[serde(serialize_with = "brera_model::serialize_program_metadata")]
-    program: &'a Program,
-}
+pub(crate) const COMPILE_ARTIFACT_VERSION: u32 = 4;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -322,22 +311,32 @@ struct CompileArtifact {
     program: Program,
 }
 
-// Metadata can omit fields and needs names. Only the private instruction blocks are positional.
 pub(crate) fn encode_artifact_part(
     program: &Program,
     cache_identity: &str,
     part: usize,
 ) -> Result<Vec<u8>, brera_codec::CodecError> {
     if part == 0 {
-        return encode_packet(&CompileArtifactRef {
-            version: COMPILE_ARTIFACT_VERSION,
-            compiler_version: brera_core::COMPILER_SEMANTIC_VERSION,
-            cache_identity,
-            instructions: program.code.len(),
-            program,
-        });
+        let mut bytes = vec![0x85];
+        rmp_serde::encode::write_named(&mut bytes, "version")?;
+        rmp_serde::encode::write_named(&mut bytes, &COMPILE_ARTIFACT_VERSION)?;
+        rmp_serde::encode::write_named(&mut bytes, "compilerVersion")?;
+        rmp_serde::encode::write_named(&mut bytes, &brera_core::COMPILER_SEMANTIC_VERSION)?;
+        rmp_serde::encode::write_named(&mut bytes, "cacheIdentity")?;
+        rmp_serde::encode::write_named(&mut bytes, cache_identity)?;
+        rmp_serde::encode::write_named(&mut bytes, "instructions")?;
+        rmp_serde::encode::write_named(&mut bytes, &program.code.len())?;
+        rmp_serde::encode::write_named(&mut bytes, "program")?;
+        return Ok(bytes);
     }
-    match program.code.cache_block(part - 1) {
+    let part = part - 1;
+    let metadata_parts = program.cache_metadata_parts();
+    if part < metadata_parts {
+        return Ok(program
+            .encode_cache_metadata_part(part)?
+            .expect("metadata part exists"));
+    }
+    match program.code.cache_block(part - metadata_parts) {
         Some(block) => Ok(rmp_serde::to_vec(&block)?),
         None => Ok(Vec::new()),
     }
@@ -347,13 +346,16 @@ pub(crate) fn encode_compile_artifact(
     program: &Program,
     cache_identity: &str,
 ) -> Result<Vec<u8>, brera_codec::CodecError> {
-    let mut bytes = encode_artifact_part(program, cache_identity, 0)?;
+    let mut bytes = Vec::new();
     let mut index = 0;
-    while let Some(block) = program.code.cache_block(index) {
-        rmp_serde::encode::write(&mut bytes, &block)?;
+    loop {
+        let part = encode_artifact_part(program, cache_identity, index)?;
+        if part.is_empty() {
+            return Ok(bytes);
+        }
+        bytes.extend(part);
         index += 1;
     }
-    Ok(bytes)
 }
 
 pub(crate) fn decode_compile_artifact(

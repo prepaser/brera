@@ -1390,17 +1390,21 @@ impl Vm {
             self.normalize_variable_indices(request.variable, &indices, span)?;
         }
         let mut count = 0_i64;
+        let mut indices = Vec::with_capacity(prefix.len() + 1);
+        if request.across_characters {
+            indices.push(start);
+            indices.extend_from_slice(&prefix);
+        } else {
+            indices.extend_from_slice(&prefix);
+            indices.push(start);
+        }
+        let axis = if request.across_characters {
+            0
+        } else {
+            prefix.len()
+        };
         for index in start..end {
-            let indices = if request.across_characters {
-                let mut indices = Vec::with_capacity(prefix.len() + 1);
-                indices.push(index);
-                indices.extend_from_slice(&prefix);
-                indices
-            } else {
-                let mut indices = prefix.clone();
-                indices.push(index);
-                indices
-            };
+            indices[axis] = index;
             if request.character
                 && (indices[0] < 0 || indices[0] >= i64::from(self.data.character_count))
             {
@@ -1413,8 +1417,14 @@ impl Vm {
                         candidate.as_int() == match_value.as_ref().expect("MATCH value").as_int()
                     }
                     ValueType::String => {
-                        candidate.as_era_string()
-                            == match_value.as_ref().expect("MATCH value").as_era_string()
+                        let expected = match_value.as_ref().expect("MATCH value");
+                        match (candidate, expected) {
+                            (Value::Text(left), Value::Text(right)) => left == right,
+                            (Value::Text(text), Value::Empty)
+                            | (Value::Empty, Value::Text(text)) => text.is_empty(),
+                            (Value::Empty, Value::Empty) => true,
+                            _ => candidate.as_era_string() == expected.as_era_string(),
+                        }
                     }
                 },
                 brera_core::ArrayPredicate::InRange => {

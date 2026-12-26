@@ -21,15 +21,176 @@ pub struct ContinuationCompatibility {
     pub digest: [u8; 32],
 }
 
+#[cfg(test)]
 pub(crate) fn continuation_compatibility(program: &Program) -> ContinuationCompatibility {
     ContinuationCompatibility {
         version: CONTINUATION_COMPATIBILITY_VERSION,
         vm_abi: VM_CONTINUATION_ABI,
-        digest: program_digest(program, program.variables.len()),
+        digest: program_digest(program),
     }
 }
 
+#[derive(Default)]
 struct HashWriter(Sha256);
+
+#[derive(Default)]
+pub(super) struct CompatibilityHasher {
+    writer: HashWriter,
+    field: usize,
+    offset: usize,
+    templates: Option<Vec<usize>>,
+}
+
+impl CompatibilityHasher {
+    pub(super) fn finish(mut self, program: &Program) -> ContinuationCompatibility {
+        loop {
+            if let Some(value) = self.step(program) {
+                return value;
+            }
+        }
+    }
+
+    pub(super) fn step(&mut self, program: &Program) -> Option<ContinuationCompatibility> {
+        fn encode(writer: &mut HashWriter, value: &impl Serialize) {
+            rmp_serde::encode::write_named(writer, value)
+                .expect("program compatibility serialization");
+        }
+        const FIELDS: u32 = 26;
+        if self.field == 0 {
+            rmp::encode::write_map_len(&mut self.writer, FIELDS).unwrap();
+        }
+        let mut field = 0;
+        macro_rules! scalar {
+            ($name:literal, $value:expr) => {{
+                if self.field == field {
+                    encode(&mut self.writer, &$name);
+                    encode(&mut self.writer, &$value);
+                    self.field += 1;
+                    return None;
+                }
+                field += 1;
+            }};
+        }
+        macro_rules! sequence {
+            ($name:literal, $len:expr, $chunk:expr, $item:expr) => {{
+                if self.field == field {
+                    let len = $len;
+                    if self.offset == 0 {
+                        encode(&mut self.writer, &$name);
+                        rmp::encode::write_array_len(
+                            &mut self.writer,
+                            u32::try_from(len).expect("compatibility array length"),
+                        )
+                        .unwrap();
+                    }
+                    let end = self.offset.saturating_add($chunk).min(len);
+                    for index in self.offset..end {
+                        encode(&mut self.writer, &$item(index));
+                    }
+                    self.offset = end;
+                    if end == len {
+                        self.field += 1;
+                        self.offset = 0;
+                    }
+                    return None;
+                }
+                field += 1;
+            }};
+        }
+        scalar!("translations", program.translations);
+        scalar!("profile", program.profile);
+        scalar!("debugMode", program.debug_mode);
+        scalar!("gamebaseVersionDefined", program.gamebase_version_defined);
+        scalar!("projectConfig", program.project_config);
+        sequence!("sources", program.sources.len(), 2048, |i| &program.sources
+            [i]);
+        scalar!("hotkey", program.hotkey);
+        sequence!("macroNames", program.macro_names.len(), 4096, |i| &program
+            .macro_names[i]);
+        sequence!(
+            "publicVariableNames",
+            program.public_variable_names.len(),
+            4096,
+            |i| &program.public_variable_names[i]
+        );
+        sequence!("functions", program.functions.len(), 512, |i| {
+            FunctionFingerprint(&program.functions[i])
+        });
+        sequence!("dispatchChains", program.dispatch_chains.len(), 4096, |i| {
+            &program.dispatch_chains[i]
+        });
+        sequence!("variables", program.variables.len(), 4096, |i| &program
+            .variables[i]);
+        sequence!(
+            "variableLayouts",
+            program.variable_layouts.len(),
+            2048,
+            |i| &program.variable_layouts[i]
+        );
+        sequence!(
+            "initialVariables",
+            program.initial_variables.len(),
+            2048,
+            |i| &program.initial_variables[i]
+        );
+        if self.field == field && self.templates.is_none() {
+            let mut numbers = std::collections::HashSet::new();
+            let mut csv_numbers = std::collections::HashSet::new();
+            let unambiguous = program
+                .character_templates
+                .iter()
+                .all(|template| numbers.insert(template.no) && csv_numbers.insert(template.csv_no));
+            let mut templates = (0..program.character_templates.len()).collect::<Vec<_>>();
+            if unambiguous {
+                templates.sort_unstable_by_key(|&i| {
+                    let t = &program.character_templates[i];
+                    (t.no, t.special, t.csv_no)
+                });
+            }
+            self.templates = Some(templates);
+        }
+        let templates = self.templates.as_deref();
+        sequence!(
+            "characterTemplates",
+            program.character_templates.len(),
+            512,
+            |i| &program.character_templates[templates.unwrap()[i]]
+        );
+        sequence!("indexNames", program.index_names.len(), 2048, |i| &program
+            .index_names[i]);
+        scalar!("indexNameProvenance", program.index_name_provenance);
+        scalar!("extendedData", program.extended_data);
+        sequence!("strings", program.strings.len(), 2048, |i| &program.strings
+            [i]);
+        sequence!("code", program.code.len(), 2048, |i| &program.code[i]);
+        scalar!("entry", program.entry);
+        sequence!("builtinUsage", program.builtin_usage.len(), 8192, |i| {
+            &program.builtin_usage[i]
+        });
+        sequence!("builtinSites", program.builtin_sites.len(), 16384, |i| {
+            &program.builtin_sites[i]
+        });
+        sequence!(
+            "compileApproximations",
+            program.compile_approximations.len(),
+            2048,
+            |i| &program.compile_approximations[i]
+        );
+        sequence!(
+            "skippedFunctions",
+            program.skipped_functions.len(),
+            2048,
+            |i| &program.skipped_functions[i]
+        );
+        scalar!("builtins", BuiltinRegistry);
+        assert_eq!(field, FIELDS as usize);
+        Some(ContinuationCompatibility {
+            version: CONTINUATION_COMPATIBILITY_VERSION,
+            vm_abi: VM_CONTINUATION_ABI,
+            digest: self.writer.0.clone().finalize().into(),
+        })
+    }
+}
 
 impl Write for HashWriter {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
@@ -42,6 +203,7 @@ impl Write for HashWriter {
     }
 }
 
+#[cfg(test)]
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ProgramFingerprint<'a> {
@@ -73,8 +235,10 @@ struct ProgramFingerprint<'a> {
     builtins: BuiltinRegistry,
 }
 
+#[cfg(test)]
 struct CharacterTemplateFingerprints<'a>(&'a [brera_core::LinkedCharacterTemplate]);
 
+#[cfg(test)]
 impl Serialize for CharacterTemplateFingerprints<'_> {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
@@ -99,8 +263,10 @@ impl Serialize for CharacterTemplateFingerprints<'_> {
     }
 }
 
+#[cfg(test)]
 struct FunctionFingerprints<'a>(&'a [brera_core::Function]);
 
+#[cfg(test)]
 impl Serialize for FunctionFingerprints<'_> {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
@@ -283,7 +449,8 @@ impl Serialize for BuiltinParameterFingerprint<'_> {
     }
 }
 
-fn program_digest(program: &Program, variable_count: usize) -> [u8; 32] {
+#[cfg(test)]
+fn program_digest(program: &Program) -> [u8; 32] {
     let Program {
         translations,
         program_id: _,
@@ -328,8 +495,8 @@ fn program_digest(program: &Program, variable_count: usize) -> [u8; 32] {
         public_variable_names,
         functions: FunctionFingerprints(functions),
         dispatch_chains,
-        variables: &variables[..variable_count],
-        variable_layouts: &variable_layouts[..variable_count],
+        variables,
+        variable_layouts,
         initial_variables,
         character_templates: CharacterTemplateFingerprints(character_templates),
         index_names,
@@ -416,5 +583,40 @@ fn builtin_parameter_mode(value: BuiltinParameterMode) -> &'static str {
         BuiltinParameterMode::Value => "value",
         BuiltinParameterMode::Reference => "reference",
         BuiltinParameterMode::Name => "name",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn streamed_fingerprint_matches_full_serialization() {
+        let mut program = Program::default();
+        program.variables = (0..5000).map(|i| format!("VAR{i}")).collect();
+        program.variable_layouts = vec![Default::default(); program.variables.len()];
+        program.strings = (0..5000).map(|i| format!("string{i}")).collect();
+        program.character_templates = (0..700)
+            .rev()
+            .map(|i| brera_core::LinkedCharacterTemplate {
+                no: i,
+                csv_no: i,
+                special: i % 2 == 0,
+                values: Vec::new(),
+            })
+            .collect();
+        for ambiguous in [false, true] {
+            if ambiguous {
+                program.character_templates[1].no = program.character_templates[0].no;
+            }
+            let expected = continuation_compatibility(&program);
+            let mut hasher = CompatibilityHasher::default();
+            let actual = loop {
+                if let Some(value) = hasher.step(&program) {
+                    break value;
+                }
+            };
+            assert_eq!(actual, expected);
+        }
     }
 }

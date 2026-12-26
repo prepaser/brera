@@ -341,7 +341,7 @@ fn load_artifact(
 pub(crate) fn dispatch(runtime: &mut super::Runtime, bytes: &[u8]) -> Vec<u8> {
     runtime.artifact_timing.clear();
     let started = timing_now(runtime.artifact_timing_enabled);
-    let packet = match decode_packet::<RequestPacket>(bytes) {
+    let packet = match brera_codec::decode_packet_borrowed::<RequestPacket<'_>>(bytes) {
         Ok(packet) => packet,
         Err(error) => {
             return encode(&Response::Error {
@@ -1042,4 +1042,86 @@ pub(crate) fn dispatch(runtime: &mut super::Runtime, bytes: &[u8]) -> Vec<u8> {
         }
     };
     encode(&response)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::borrow::Cow;
+
+    use serde::Serialize;
+
+    use super::{PROTOCOL_VERSION, Request, RequestPacket};
+
+    #[derive(Serialize)]
+    struct Packet<T> {
+        protocol: u32,
+        request: T,
+    }
+
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Artifact<'a> {
+        #[serde(rename = "type")]
+        kind: &'static str,
+        cache_identity: &'static str,
+        #[serde(with = "serde_bytes")]
+        artifact: &'a [u8],
+    }
+
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct ArrayArtifact {
+        #[serde(rename = "type")]
+        kind: &'static str,
+        cache_identity: &'static str,
+        artifact: Vec<u8>,
+    }
+
+    #[test]
+    fn artifact_request_borrows_bytes_and_rejects_trailing_data() {
+        for kind in ["loadArtifact", "reloadArtifact"] {
+            let bytes = brera_codec::encode_packet(&Packet {
+                protocol: PROTOCOL_VERSION,
+                request: Artifact {
+                    kind,
+                    cache_identity: "key",
+                    artifact: &[0, 1, 255],
+                },
+            })
+            .unwrap();
+            let packet: RequestPacket<'_> = brera_codec::decode_packet_borrowed(&bytes).unwrap();
+            match packet.request {
+                Request::LoadArtifact { artifact, .. }
+                | Request::ReloadArtifact { artifact, .. } => {
+                    assert!(matches!(artifact, Cow::Borrowed(&[0, 1, 255])));
+                    assert!(bytes.as_ptr_range().contains(&artifact.as_ptr()));
+                }
+                _ => panic!("unexpected request"),
+            }
+            for marker in 0..=u8::MAX {
+                let mut trailing = bytes.clone();
+                trailing.push(marker);
+                assert!(
+                    brera_codec::decode_packet_borrowed::<RequestPacket<'_>>(&trailing).is_err()
+                );
+            }
+            let bytes = brera_codec::encode_packet(&Packet {
+                protocol: PROTOCOL_VERSION,
+                request: ArrayArtifact {
+                    kind,
+                    cache_identity: "key",
+                    artifact: vec![0, 1, 255],
+                },
+            })
+            .unwrap();
+            let packet: RequestPacket<'_> = brera_codec::decode_packet_borrowed(&bytes).unwrap();
+            match packet.request {
+                Request::LoadArtifact { artifact, .. }
+                | Request::ReloadArtifact { artifact, .. } => {
+                    assert_eq!(artifact.as_ref(), &[0, 1, 255]);
+                }
+                _ => panic!("unexpected request"),
+            }
+        }
+    }
 }

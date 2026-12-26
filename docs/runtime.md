@@ -156,7 +156,7 @@ Brera tries the source pack, then the JSON index, then ordinary directory listin
 
 Hot reload uses strong HTTP validators for unchanged child packs in extension collections. The validator cache covers a project's full admitted source and resource inventories, with room for artifact and manifest lookups.
 
-Resource revision reads through an extension overlay use the winning provider's receipts and retain verified sizes across HTTP 304 responses. Independent resource reads share the overlay's read authority. Writes wait for that authority to drain and retain exclusive reconciliation of written entries and tombstones. Local folder resource polls default to 30 seconds and have a separate setting. Reload publication and replay identity checks still verify resource content without the polling cache.
+Resource revision reads through an extension overlay use the winning provider's receipts and retain verified sizes across HTTP 304 responses. Independent resource reads share the overlay's read authority. Writes wait for that authority to drain and retain exclusive reconciliation of written entries and tombstones. Folders selected in the browser or desktop player use **Local resource poll** for resources, including those in local extensions. The default is 30 seconds. Other HTTP and WebDAV locations use the source polling interval. Reload publication and replay identity checks still verify resource content without the polling cache.
 
 ### WebDAV
 
@@ -320,7 +320,7 @@ During launch, Brera reuses local source and configuration bytes when the folder
 
 Within one launch, local resource verification reopens each file and can reuse its digest if the size and positive modification time match. A replacement preserving both values during launch can escape detection. The next launch starts with fresh resource digests. Replay verification and Hot Reload do not reuse this launch cache.
 
-IndexedDB stores up to four folder snapshots with up to 64 MiB of source bytes each. Multiple packages under a shared root use the same snapshot. Files beyond the limit and files without a usable timestamp are read directly. Without durable folder identity or browser storage, reuse is limited to the current launch.
+IndexedDB stores up to four folder snapshots with up to 64 MiB of source bytes each. Multiple packages under a shared root use the same snapshot. The cache favors smaller files to reduce file opens that require a body read. Files beyond the limit and files without a usable timestamp are read directly. Launch verification can reuse a digest when it receives the same cached bytes from the scan. Without durable folder identity or browser storage, reuse is limited to the current launch.
 
 Long scans save completed reads in the background. The first update is eligible after 15 seconds. Further updates require another 15 seconds and twice as many new files as at the previous update. Cancelling also queues any outstanding changes. Partial updates preserve previously cached files the scan has yet to reach, within the same storage budget. The next launch still checks file metadata and folder membership.
 
@@ -330,7 +330,11 @@ An external edit that preserves both size and modification time can leave cached
 
 Compiled programs are cached in IndexedDB. The cache key combines the optimized Wasm hash with a SHA-256 digest of the complete program bundle and project data files. Wasm decodes and verifies cached bytecode before execution. Corrupt or incompatible entries trigger recompilation.
 
-Brera schedules cache creation after one second at an untimed input prompt or after the VM halts. A successful hot reload schedules the new program after the transaction finalizes. A rejected candidate is not cached. The worker serializes metadata and blocks of up to 4,096 instructions in separate requests. Input can run between blocks. The browser commits the completed artifact in one transaction. Async workers read their generation’s immutable Blob on demand, even if the cache entry has since been evicted. This internal format is independent of game saves and quick continuations.
+Brera starts writing the program cache after one second at an untimed input prompt or after the VM halts. At timed prompts it can use part of the wait, leaving at least 100 ms of headroom before starting each request. Very short waits skip cache work. Opening Home pauses new requests. Returning to the game resumes the pending entry. Hot Reload switches to the new program after the transaction finalizes. Rejected candidates never enter the cache.
+
+The worker splits metadata into field groups and large arrays into batches. Each code block holds up to 4,096 instructions. Input can run between requests. The browser commits the completed artifact in one transaction. Entries that exceed the initial estimate can still qualify if the live Wasm memory and the actual encoded entry fit within 512 MiB together. The entire cache holds at most 512 MiB. Async workers read their generation’s immutable Blob on demand, even if the cache entry has since been evicted.
+
+The program cache is independent of game saves and quick continuations. During an idle, untimed input wait, the worker prepares the compatibility fingerprint for Quick Save in short batches. Saving before this finishes computes the remaining portion synchronously.
 
 Artifact verification requires callable entry and dispatch functions while preserving isolation of skipped functions. Loads that reuse compiled bytecode refresh project data warnings from the current files and retain compiler diagnostics.
 

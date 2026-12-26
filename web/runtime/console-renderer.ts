@@ -409,7 +409,7 @@ export class ConsoleRenderer {
       const line = lines[index]!;
       layoutIds.add(line.id);
       let cached = this.#layoutRows.get(line.id);
-      const version = lineHasInteractiveContent(line) ? choiceLayoutVersion : layoutVersion;
+      const version = lineLayoutVersion(line, activeGeneration, layoutVersion, choiceLayoutVersion);
       if (!cached || cached.line !== line || cached.version !== version) {
         cached = {
           line,
@@ -469,7 +469,8 @@ export class ConsoleRenderer {
           lineHasGeneration(line, activeGeneration));
       const previousElement = cached?.element;
       if (!cached || cached.fingerprint === null || cached.line !== line || choiceChanged ||
-          (clickabilityChanged && lineHasInteractiveContent(line))) {
+          (clickabilityChanged && lineHasInteractiveContent(line) &&
+            historicalChoice(line, previousGeneration, activeGeneration) === undefined)) {
         const fingerprint = lineFingerprint(
           line,
           activeGeneration,
@@ -570,7 +571,7 @@ export class ConsoleRenderer {
     }
     for (const line of lines) {
       const rows = projectConsoleLines([line], context.wrapOptions);
-      const version = lineHasInteractiveContent(line) ? choiceLayoutVersion : layoutVersion;
+      const version = lineLayoutVersion(line, context.activeGeneration, layoutVersion, choiceLayoutVersion);
       this.#layoutRows.set(line.id, { line, version, rows });
       for (const row of rows) {
         const element = renderLine(row, context);
@@ -684,6 +685,19 @@ function mapCoordinate(position: number, rawSize: number, mapSize: number): numb
 function lineHasInteractiveContent(line: ConsoleLine): boolean {
   return line.segments.some((segment) =>
     segment.input !== undefined || segment.buttonGroup !== undefined || segment.division !== undefined);
+}
+
+function historicalChoice(line: ConsoleLine, previous: string | null, current: string | null): string | undefined {
+  if (line.segments.length !== 1) return;
+  const segment = line.segments[0]!;
+  const generation = segment.inputGeneration;
+  if (segment.input === undefined || segment.division || generation === undefined || generation === previous || generation === current) return;
+  return generation;
+}
+
+function lineLayoutVersion(line: ConsoleLine, generation: string | null, layout: string, choiceLayout: string): string {
+  const historical = historicalChoice(line, null, generation);
+  return historical !== undefined ? `${layout}\0${historical}` : lineHasInteractiveContent(line) ? choiceLayout : layout;
 }
 
 function lineUsesImages(line: ConsoleLine): boolean {

@@ -125,7 +125,7 @@ export interface HostCapabilities {
     spriteIdentity?: number,
     selectedSpriteIdentity?: number,
   ): Promise<number | string | readonly number[]>;
-  graphicsReadPixels?(id: number, x: number, y: number): GraphicsReadCache | null;
+  graphicsReadPixels?(id: number, x: number, y: number, size?: 32 | 256): GraphicsReadCache | null;
   dispose?(): void;
 }
 

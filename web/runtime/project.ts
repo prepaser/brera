@@ -637,14 +637,14 @@ export class ProjectHost {
     }
   }
 
-  graphicsReadPixels(id: number, x: number, y: number): GraphicsReadCache | null {
+  graphicsReadPixels(id: number, x: number, y: number, size: 32 | 256 = 256): GraphicsReadCache | null {
     const buffer = this.#graphics.get(id);
     if (!buffer || x < 0 || y < 0 || x >= buffer.width || y >= buffer.height) return null;
     this.materializeGraphics(buffer);
-    const left = Math.floor(x / 256) * 256;
-    const top = Math.floor(y / 256) * 256;
-    const width = Math.min(256, buffer.width - left);
-    const height = Math.min(256, buffer.height - top);
+    const left = Math.floor(x / size) * size;
+    const top = Math.floor(y / size) * size;
+    const width = Math.min(size, buffer.width - left);
+    const height = Math.min(size, buffer.height - top);
     const data = buffer.context.getImageData(left, top, width, height).data;
     return { id, x: left, y: top, width, height, data: data.buffer as ArrayBuffer };
   }

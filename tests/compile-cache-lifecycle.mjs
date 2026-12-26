@@ -6,7 +6,7 @@ const outfile = "build/runtime/compile-cache-lifecycle-test.mjs";
 await build({
   stdin: {
     contents: [
-      'export { RuntimeSession, hotReloadRuntime, snapshotRuntime, restoreRuntime, startAsyncRuntimeTask, canDeferCompileArtifact } from "./web/runtime/controller.ts";',
+      'export { RuntimeSession, hotReloadRuntime, snapshotRuntime, restoreRuntime, startAsyncRuntimeTask, compileArtifactLimit } from "./web/runtime/controller.ts";',
       'export { AdaptiveTaskPool } from "./web/runtime/async-pool.ts";',
       'export { CompileArtifactCache } from "./web/runtime/compile-cache.ts";',
       'export { hashSourceChunk, sourceChunk } from "./web/runtime/compile-source-transfer.ts";',
@@ -362,7 +362,10 @@ api.AdaptiveTaskPool.prototype.configure = function (request, sourceTexts) {
 globalThis.Worker = CacheFallbackWorker;
 globalThis.__BRERA_WORKER_SOURCE__ = "cache-fallback-test";
 try {
-  assert.equal(api.canDeferCompileArtifact(fallbackStats), false);
+  assert.equal(api.compileArtifactLimit(fallbackStats), 0);
+  const mib = 1024 * 1024;
+  assert.equal(api.compileArtifactLimit(fallbackStats, 172 * mib), 340 * mib);
+  assert.equal(api.compileArtifactLimit(fallbackStats, 1024 * mib), 0);
   const rejectedMainWorkerId = fallbackWorkerId + 1;
   const rejectedRuntime = new api.RuntimeSession();
   try {

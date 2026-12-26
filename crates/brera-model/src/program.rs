@@ -1915,10 +1915,158 @@ pub struct FunctionParameter {
     pub default: Option<ExprCode>,
 }
 
+fn write_metadata_array_len(
+    bytes: &mut Vec<u8>,
+    len: usize,
+) -> Result<(), rmp_serde::encode::Error> {
+    let len = u32::try_from(len)
+        .map_err(|_| rmp_serde::encode::Error::InvalidDataModel("array too large"))?;
+    rmp::encode::write_array_len(bytes, len)?;
+    Ok(())
+}
+
+fn write_metadata_key(bytes: &mut Vec<u8>, name: &str) -> Result<(), rmp_serde::encode::Error> {
+    let mut name = name.split('_');
+    let mut camel = name.next().unwrap_or_default().to_owned();
+    for word in name {
+        let mut chars = word.chars();
+        if let Some(first) = chars.next() {
+            camel.push(first.to_ascii_uppercase());
+            camel.extend(chars);
+        }
+    }
+    rmp_serde::encode::write_named(bytes, &camel)
+}
+
+struct CompactFunction<'a>(&'a Function);
+struct CompactLayout<'a>(&'a VariableLayout);
+
+macro_rules! compact_record {
+    ($name:ident, $count:literal, $($field:ident),+ $(,)?) => {
+        impl Serialize for $name<'_> {
+            fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+                use serde::ser::SerializeTuple;
+                let mut tuple = serializer.serialize_tuple($count)?;
+                $( tuple.serialize_element(&self.0.$field)?; )+
+                tuple.end()
+            }
+        }
+    };
+}
+
+compact_record!(
+    CompactLayout,
+    13,
+    value_type,
+    dimensions,
+    character,
+    constant,
+    global,
+    reference,
+    save_data,
+    dynamic,
+    computed,
+    forbidden,
+    default_int,
+    initial_values,
+    initializer_span
+);
+compact_record!(
+    CompactFunction,
+    18,
+    id,
+    name,
+    source_name,
+    entry,
+    end,
+    source,
+    span,
+    parameters,
+    local_variables,
+    local_names,
+    temporary_variables,
+    labels,
+    return_type,
+    event,
+    event_priority,
+    event_later,
+    event_single,
+    callable
+);
+
+macro_rules! metadata_item {
+    ($bytes:expr, functions, $item:expr) => {
+        rmp_serde::encode::write_named($bytes, &CompactFunction($item))?
+    };
+    ($bytes:expr, variable_layouts, $item:expr) => {
+        rmp_serde::encode::write_named($bytes, &CompactLayout($item))?
+    };
+    ($bytes:expr, $name:ident, $item:expr) => {
+        rmp_serde::encode::write_named($bytes, $item)?
+    };
+}
+
+macro_rules! metadata_small {
+    ($bytes:ident, $target:ident, $index:ident, $slots:ident, $body:block) => {{
+        if $slots == 8 {
+            $index += 1;
+            $slots = 0;
+        }
+        if $target == $index $body
+        $slots += 1;
+    }};
+}
+
+macro_rules! metadata_field {
+    ($program:ident, $bytes:ident, $target:ident, $index:ident, $slots:ident, $field:ident, single) => {{
+        metadata_small!($bytes, $target, $index, $slots, {
+            write_metadata_key(&mut $bytes, stringify!($field))?;
+            rmp_serde::encode::write_named(&mut $bytes, &$program.$field)?;
+        });
+    }};
+    ($program:ident, $bytes:ident, $target:ident, $index:ident, $slots:ident, $field:ident, empty) => {{
+        metadata_small!($bytes, $target, $index, $slots, {
+            write_metadata_key(&mut $bytes, stringify!($field))?;
+            rmp::encode::write_array_len(&mut $bytes, 0)?;
+        });
+    }};
+    ($program:ident, $bytes:ident, $target:ident, $index:ident, $slots:ident, $field:ident, chunk($size:literal)) => {{
+        let values = &$program.$field;
+        if values.len() <= 128 {
+            metadata_small!($bytes, $target, $index, $slots, {
+                write_metadata_key(&mut $bytes, stringify!($field))?;
+                write_metadata_array_len(&mut $bytes, values.len())?;
+                for item in values {
+                    metadata_item!(&mut $bytes, $field, item);
+                }
+            });
+        } else {
+            if $slots > 0 {
+                $index += 1;
+                $slots = 0;
+            }
+            let count = values.len().div_ceil($size);
+            if $target >= $index && $target - $index < count {
+                let part = $target - $index;
+                if part == 0 {
+                    write_metadata_key(&mut $bytes, stringify!($field))?;
+                    write_metadata_array_len(&mut $bytes, values.len())?;
+                }
+                let start = part * $size;
+                let end = start.saturating_add($size).min(values.len());
+                for item in &values[start..end] {
+                    metadata_item!(&mut $bytes, $field, item);
+                }
+            }
+            $index += count;
+        }
+    }};
+}
+
 macro_rules! program {
-    ( $( $(#[$before_attr:meta])* $before:ident: $before_ty:ty, )*
-      @code: InstructionStore,
-      $( $(#[$after_attr:meta])* $after:ident: $after_ty:ty, )* ) => {
+    ( $( $(#[$before_attr:meta])* @$before_mode:ident $(($before_size:literal))? $before:ident: $before_ty:ty, )*
+      code: InstructionStore,
+      $( $(#[$after_attr:meta])* @$after_mode:ident $(($after_size:literal))? $after:ident: $after_ty:ty, )* ) => {
         #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
         #[serde(rename_all = "camelCase")]
         pub struct Program {
@@ -1927,68 +2075,108 @@ macro_rules! program {
             $( $(#[$after_attr])* pub $after: $after_ty, )*
         }
 
-        #[derive(Serialize)]
-        #[serde(rename_all = "camelCase")]
-        struct ProgramMetadata<'a> {
-            $( $before: &'a $before_ty, )*
-            code: [Instruction; 0],
-            $( $after: &'a $after_ty, )*
-        }
+        impl Program {
+            pub fn cache_metadata_parts(&self) -> usize {
+                self.encode_cache_metadata(usize::MAX).expect("counting metadata cannot fail").0
+            }
 
-        pub fn serialize_program_metadata<S: serde::Serializer>(program: &Program, serializer: S) -> Result<S::Ok, S::Error> {
-            ProgramMetadata {
-                $( $before: &program.$before, )*
-                code: [],
-                $( $after: &program.$after, )*
-            }.serialize(serializer)
+            pub fn encode_cache_metadata_part(&self, part: usize) -> Result<Option<Vec<u8>>, rmp_serde::encode::Error> {
+                let (count, bytes) = self.encode_cache_metadata(part)?;
+                Ok((part < count).then_some(bytes))
+            }
+
+            fn encode_cache_metadata(&self, target: usize) -> Result<(usize, Vec<u8>), rmp_serde::encode::Error> {
+                let mut bytes = Vec::new();
+                if target == 0 {
+                    let count = 1 $( + { let _ = stringify!($before); 1 } )*
+                      $( + { let _ = stringify!($after); 1 } )*;
+                    rmp::encode::write_map_len(&mut bytes, count)?;
+                }
+                let mut index = 0;
+                let mut slots = 0;
+                $( metadata_field!(self, bytes, target, index, slots, $before, $before_mode $(($before_size))?); )*
+                metadata_field!(self, bytes, target, index, slots, code, empty);
+                $( metadata_field!(self, bytes, target, index, slots, $after, $after_mode $(($after_size))?); )*
+                Ok((index + usize::from(slots > 0), bytes))
+            }
+
         }
     };
 }
 
 program! {
     #[serde(default)]
+    @single
     translations: crate::TranslationTables,
+    @single
     program_id: u64,
+    @single
     profile: CompatibilityProfile,
     #[serde(default)]
+    @single
     debug_mode: bool,
     #[serde(default)]
+    @single
     gamebase_version_defined: bool,
+    @single
     project_config: ProjectConfig,
+    @chunk(1024)
     sources: Vec<String>,
     #[serde(default)]
+    @chunk(1024)
     source_layers: Vec<i32>,
     #[serde(default)]
+    @chunk(1024)
     source_order: Vec<u32>,
     #[serde(default)]
+    @single
     hotkey: Option<crate::HotkeyProgram>,
     #[serde(default)]
+    @chunk(1024)
     macro_names: Vec<String>,
     #[serde(default)]
+    @chunk(1024)
     public_variable_names: Vec<String>,
+    @chunk(1024)
     functions: Vec<Function>,
+    @chunk(8192)
     dispatch_chains: Vec<Vec<FunctionId>>,
+    @chunk(8192)
     variables: Vec<String>,
+    @chunk(2048)
     variable_layouts: Vec<VariableLayout>,
+    @chunk(1024)
     initial_variables: Vec<LinkedInitialVariable>,
+    @chunk(1024)
     character_templates: Vec<LinkedCharacterTemplate>,
+    @chunk(1024)
     index_names: Vec<LinkedIndexName>,
+    @single
     index_name_provenance: IndexNameProvenance,
     #[serde(default)]
+    @single
     extended_data: ExtendedDataConfig,
+    @chunk(4096)
     strings: Vec<String>,
-    @code: InstructionStore,
+    code: InstructionStore,
+    @single
     entry: Option<FunctionId>,
     #[serde(default)]
+    @chunk(1024)
     builtin_usage: Vec<u32>,
     #[serde(default)]
+    @chunk(32768)
     builtin_sites: Vec<(u32, u32)>,
     #[serde(default)]
+    @chunk(1024)
     compile_approximations: Vec<CompileApproximation>,
     #[serde(default)]
+    @chunk(1024)
     skipped_functions: Vec<SkippedFunction>,
     #[serde(default)]
+    @single
     compile_stats: CompileStats,
+    @chunk(1024)
     diagnostics: Vec<crate::Diagnostic>,
 }
 
@@ -2054,23 +2242,6 @@ impl Program {
 mod instruction_store_tests {
     use super::{Function, Instruction, InstructionStore, Program, Span};
     use crate::ProjectConfigValue;
-    use serde::Serialize;
-
-    #[test]
-    fn metadata_omits_only_code() {
-        #[derive(Serialize)]
-        struct Metadata<'a>(
-            #[serde(serialize_with = "super::serialize_program_metadata")] &'a Program,
-        );
-
-        let mut program = Program::default();
-        program.code.push(instruction(1));
-        let encoded = rmp_serde::to_vec_named(&Metadata(&program)).unwrap();
-        let mut expected = program.clone();
-        expected.code = InstructionStore::default();
-        assert_eq!(encoded, rmp_serde::to_vec_named(&expected).unwrap());
-        assert_eq!(program.code.len(), 1);
-    }
 
     fn instruction(index: u32) -> Instruction {
         Instruction::Return {

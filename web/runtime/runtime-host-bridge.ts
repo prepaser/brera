@@ -32,6 +32,10 @@ export interface RuntimeHostBridgeOptions {
 }
 
 const DEFAULT_HOST_MUTATION_TIMEOUT_MS = 30_000;
+const GRAPHICS_WRITES = new Set([
+  "create", "createFromFile", "load", "dispose", "clear", "fillRectangle", "drawLine",
+  "drawGraphics", "drawGraphicsMasked", "drawGraphicsRotated", "drawSprite", "drawText", "setColor",
+]);
 const HOST_REQUEST_EFFECT = {
   activeState: "ordered",
   asyncCancel: "ordered",
@@ -111,6 +115,8 @@ export class RuntimeHostBridge {
   #saveScan: SaveHeaderReader | undefined;
   #hostDisposed = false;
   #hostWait: { epoch: number; id: bigint | number; request: HostRequest } | null = null;
+  #graphicsReadSeen = false;
+  #graphicsReadsSinceWrite = 2;
   readonly #timePointBase = (() => {
     const now = new Date();
     return localClockMilliseconds(now) * 10_000n;
@@ -727,6 +733,9 @@ export class RuntimeHostBridge {
     request: HostRequest,
     signal: AbortSignal,
   ): Promise<void> {
+    if (request.kind === "graphics" && GRAPHICS_WRITES.has(request.command) && this.#graphicsReadSeen) {
+      this.#graphicsReadsSinceWrite = 0;
+    }
     let result: HostResponse;
     let resolvedByHook = false;
     try {
@@ -771,7 +780,12 @@ export class RuntimeHostBridge {
         const [buffer, x, y] = args;
         if (buffer !== undefined && x !== undefined && y !== undefined &&
             Number.isSafeInteger(buffer) && Number.isSafeInteger(x) && Number.isSafeInteger(y)) {
-          try { graphicsRead = this.#host.graphicsReadPixels(buffer, x, y) ?? undefined; } catch {}
+          const size = this.#graphicsReadsSinceWrite < 2 ? 32 : 256;
+          try { graphicsRead = this.#host.graphicsReadPixels(buffer, x, y, size) ?? undefined; } catch {}
+          if (graphicsRead) {
+            this.#graphicsReadSeen = true;
+            this.#graphicsReadsSinceWrite = Math.min(this.#graphicsReadsSinceWrite + 1, 2);
+          }
         }
       }
       const response = await this.#options.request({ type: "hostResponse", id, response: result }, graphicsRead);

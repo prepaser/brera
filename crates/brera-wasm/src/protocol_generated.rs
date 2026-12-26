@@ -16,7 +16,7 @@ pub(crate) const PROTOCOL_VERSION: u32 = 1;
     rename_all = "camelCase",
     rename_all_fields = "camelCase"
 )]
-pub(crate) enum Request {
+pub(crate) enum Request<'a> {
     PrepareProject {
         bundle: Box<ProgramBundle>,
         #[serde(default)]
@@ -41,7 +41,8 @@ pub(crate) enum Request {
     },
     LoadArtifact {
         cache_identity: String,
-        artifact: ByteBuf,
+        #[serde(borrow, with = "serde_bytes")]
+        artifact: std::borrow::Cow<'a, [u8]>,
     },
     Reload {
         bundle: Box<ProgramBundle>,
@@ -62,7 +63,8 @@ pub(crate) enum Request {
     },
     ReloadArtifact {
         cache_identity: String,
-        artifact: ByteBuf,
+        #[serde(borrow, with = "serde_bytes")]
+        artifact: std::borrow::Cow<'a, [u8]>,
     },
     Run {
         budget: u32,
@@ -310,9 +312,10 @@ pub(crate) enum CodecDocument {
 }
 
 #[derive(Deserialize)]
-pub(crate) struct RequestPacket {
+pub(crate) struct RequestPacket<'a> {
     pub(crate) protocol: u32,
-    pub(crate) request: Request,
+    #[serde(borrow)]
+    pub(crate) request: Request<'a>,
 }
 
 #[derive(Serialize)]

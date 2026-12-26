@@ -543,6 +543,54 @@ try {
   assert.equal(layoutCache[3].disabled, false);
   assert.equal(layoutCache[4].generation, "2");
   assert.equal(layoutCache[4].disabled, false);
+  const historical = await page.evaluate(() => {
+    const root = document.createElement("div");
+    root.style.cssText = "font:16px monospace;width:800px;height:400px;overflow:auto";
+    document.body.append(root);
+    const renderer = new BreraConsoleRendererTest.ConsoleRenderer(root);
+    const measured = [];
+    renderer.setWrapOptions({
+      columns: 80, columnWidth: 1, buttonWrap: false, compatiLinefeedAs1739: false,
+      measureSegment(segment) { measured.push(segment.text); return segment.text.length; },
+    });
+    const lines = [];
+    const add = (generation) => {
+      const text = `[${generation}]`;
+      lines.push({
+        id: Number(generation), text, alignment: "LEFT", noBreak: false, single: false, transient: false,
+        segments: [{ text, input: { type: "int", value: BigInt(generation) }, inputGeneration: generation }],
+      });
+    };
+    const render = (generation, clickable, kind) => {
+      measured.length = 0;
+      renderer.render(lines, generation, clickable, kind);
+      return {
+        measured: [...measured],
+        buttons: [...root.querySelectorAll("button.console-choice")].map(button => ({
+          generation: button.dataset.inputGeneration, disabled: button.disabled, tabIndex: button.tabIndex,
+        })),
+      };
+    };
+    add("1");
+    render("1", true, "integer");
+    add("2");
+    render("2", true, "integer");
+    const old = root.querySelector('button[data-input-generation="1"]');
+    const busy = render("2", false, "integer");
+    const string = render("2", true, "string");
+    const retained = old === root.querySelector('button[data-input-generation="1"]');
+    add("3");
+    const next = render("3", true, "integer");
+    const restore = render("1", true, "integer");
+    root.remove();
+    return { busy, string, retained, next, restore };
+  });
+  assert.equal(historical.retained, true);
+  assert.deepEqual(historical.busy.measured, ["[2]"]);
+  assert.deepEqual(historical.string.measured, ["[2]"]);
+  assert.deepEqual(historical.next.measured, ["[3]", "[2]"]);
+  assert.deepEqual(historical.restore.buttons.map(button => button.disabled), [false, true, true]);
+  assert.equal(historical.restore.buttons[0].tabIndex, 0);
   const imageBatch = await page.evaluate(async () => {
     const results = [];
     for (const [width, nested] of [[16, false], [0, false], [0, true]]) {

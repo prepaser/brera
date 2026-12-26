@@ -97,6 +97,7 @@ export interface ScanBatchOptions {
   verifyOnly?: boolean;
   onEntry?: () => void;
   includeFiles?: boolean;
+  includeResources?: boolean;
   onRead?: (openMs: number, dataMs: number, cached: boolean, bytes: number) => void;
   localSources?: LocalSourceCache;
 }

@@ -720,7 +720,8 @@ impl Vm {
         let breakpoints = self.configured_debugger_breakpoints();
         let input_generation_projection = self.input_generation_projection;
         let host_generation_projection = self.host_generation_projection;
-        let mut snapshot = self.snapshot_actual();
+        let mut new_pc = self.pc;
+        let mut mapped_returns = Vec::new();
         let mut mapped = HashMap::new();
         let mut unchanged_code = HashMap::new();
         let mut map = |function, pc| {
@@ -735,8 +736,8 @@ impl Vm {
                 )
             })
         };
-        if let Some(function) = snapshot.current_function {
-            let original_pc = snapshot.pc;
+        if let Some(function) = self.current_function {
+            let original_pc = self.pc;
             let mapped_pc = map(function, original_pc).ok_or(HotReloadError::ProgramCounter {
                 kind: "current",
                 function,
@@ -754,9 +755,9 @@ impl Vm {
                     function,
                 });
             }
-            snapshot.pc = mapped_pc;
+            new_pc = mapped_pc;
         }
-        for frame in &mut snapshot.call_stack {
+        for (index, frame) in self.call_stack.iter().enumerate() {
             let Some(function) = frame.function else {
                 continue;
             };
@@ -778,7 +779,14 @@ impl Vm {
                     function,
                 });
             }
-            frame.return_pc = mapped_pc;
+            mapped_returns.push((index, mapped_pc));
+        }
+        let metadata = Arc::new(RuntimeMetadata::new(&program));
+        let mut snapshot =
+            self.snapshot_projected(false, false, Some(metadata.compatibility(&program)));
+        snapshot.pc = new_pc;
+        for (index, pc) in mapped_returns {
+            snapshot.call_stack[index].return_pc = pc;
         }
         if !snapshot.system_input
             && let Some(wait) = &mut snapshot.waiting
@@ -790,8 +798,6 @@ impl Vm {
         }
         snapshot.program_id = program.program_id;
         snapshot.runtime_strings.clone_from(&program.strings);
-        let metadata = Arc::new(RuntimeMetadata::new(&program));
-        snapshot.continuation_compatibility = metadata.compatibility(&program).clone();
         let mut restored = Self::restore_with_metadata(program, snapshot, Some(metadata))?;
         if !breakpoints.is_empty() {
             restored.configure_debugger(breakpoints);
@@ -801,19 +807,15 @@ impl Vm {
         Ok(restored)
     }
     pub fn snapshot(&self) -> VmSnapshot {
-        self.snapshot_projected(true, false)
+        self.snapshot_projected(true, false, None)
     }
 
     pub fn snapshot_compact(&self) -> VmSnapshot {
-        self.snapshot_projected(true, true)
+        self.snapshot_projected(true, true, None)
     }
 
     pub fn snapshot_view(&self) -> impl Serialize + '_ {
         view::SnapshotView(self)
-    }
-
-    fn snapshot_actual(&self) -> VmSnapshot {
-        self.snapshot_projected(false, false)
     }
 
     fn omit_dynamic_strings_for_snapshot(&self) -> bool {
@@ -864,7 +866,12 @@ impl Vm {
         }
     }
 
-    fn snapshot_projected(&self, project_generations: bool, compact_strings: bool) -> VmSnapshot {
+    fn snapshot_projected(
+        &self,
+        project_generations: bool,
+        compact_strings: bool,
+        compatibility: Option<&ContinuationCompatibility>,
+    ) -> VmSnapshot {
         let (referenced_maps, referenced_tables) = self.receiver_generation_references();
         let SnapshotWaits {
             waiting,
@@ -881,7 +888,9 @@ impl Vm {
             } else {
                 self.program.program_id
             },
-            continuation_compatibility: self.metadata.compatibility(&self.program).clone(),
+            continuation_compatibility: compatibility
+                .unwrap_or_else(|| self.metadata.compatibility(&self.program))
+                .clone(),
             host_initial_values: {
                 let mut values = self
                     .host_initial_values

@@ -36,6 +36,18 @@ PRINTVL GGETCOLOR(1,CHANGE(),0)
 PRINTVL GGETCOLOR(1,0,0)
 PRINTVL GGETCOLOR(999,CHANGE(),0)
 PRINTVL FLAG:0
+FOR X,0,4
+LOCAL:1 = GGETCOLOR(1,X,1)
+GSETCOLOR 1,X,1,-12298906
+NEXT
+PRINTVL GGETCOLOR(1,3,1)
+PRINTVL GGETCOLOR(1,32,0)
+PRINTVL GGETCOLOR(1,0,32)
+GCREATE 2,64,64
+GCLEAR 2,0xff445566
+PRINTVL GGETCOLOR(2,0,0)
+GSETCOLOR 1,0,0,-12298906
+PRINTVL GGETCOLOR(2,0,0)
 RETURN
 @CHANGE()
 #FUNCTION
@@ -60,9 +72,12 @@ RETURNF 0
           return host.graphics(command, ...args);
         },
       };
-      if (cached) capabilities.graphicsReadPixels = (id, x, y) => {
+      if (cached) capabilities.graphicsReadPixels = (id, x, y, size) => {
         calls.readPixels = (calls.readPixels ?? 0) + 1;
-        return host.graphicsReadPixels(id, x, y);
+        (calls.tileSizes ??= []).push(size);
+        const tile = host.graphicsReadPixels(id, x, y, size);
+        (calls.tileBytes ??= []).push(tile?.data.byteLength ?? 0);
+        return tile;
       };
       const runtime = new GraphicsReadTest.RuntimeSession({ host: capabilities, ...(stepBudget ? { stepBudget } : {}),
         onEvent(event) {
@@ -90,6 +105,9 @@ RETURNF 0
   assert.deepEqual(results[1].exchanges, results[0].exchanges);
   assert.equal(results[1].count, results[0].count);
   assert.ok(results[1].calls.getColor < results[0].calls.getColor / 10, JSON.stringify(results));
+  assert.equal(results[1].calls.tileSizes[0], 256);
+  assert.deepEqual(results[1].calls.tileSizes.slice(-5), [32, 32, 256, 32, 32]);
+  assert.deepEqual(results[1].calls.tileBytes.slice(-5), [4096, 4096, 16384, 4096, 4096]);
   assert.equal(results[2].event, "halt");
   assert.equal(results[2].calls.readPixels, undefined);
   console.log("graphics read cache browser: ok", results.map(({ calls, count }) => ({ calls, count })));

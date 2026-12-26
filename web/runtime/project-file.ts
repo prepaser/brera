@@ -9,7 +9,7 @@ import {
   parentPath,
 } from "./project-scan.js";
 import { caseFoldPath, foldPath, hasOverlayAncestor } from "./provider-paths.js";
-import type { ProviderEntry } from "./provider-types.js";
+import type { ProviderEntry, ProviderWriteRead } from "./provider-types.js";
 import type { SaveHeaderReader } from "./runtime-types.js";
 import type { MemoryOverlayBudget, MemoryWriteOverlay } from "./project-types.js";
 import { isResourcePath } from "./project-sprite.js";
@@ -427,6 +427,7 @@ export class ProjectFileStore {
     data: Uint8Array,
     expected: Uint8Array | null,
     signal?: AbortSignal,
+    receipt?: object,
   ): Promise<boolean> {
     signal?.throwIfAborted();
     const normalized = normalizePath(path);
@@ -457,7 +458,7 @@ export class ProjectFileStore {
       try {
         const written = expected === null
           ? await this.#provider.writeFileIfMissing?.(resolved, data, signal)
-          : await this.#provider.writeFileIfUnchanged?.(resolved, data, expected, signal);
+          : await this.#provider.writeFileIfUnchanged?.(resolved, data, expected, signal, receipt);
         if (written === undefined) {
           throw new Error(`conditional writes are unavailable for ${normalized}`);
         }
@@ -481,14 +482,24 @@ export class ProjectFileStore {
     }, () => committed, () => committed);
   }
 
-  async readFileForWrite(path: string, signal?: AbortSignal): Promise<Uint8Array | null> {
+  async readFileForWrite(path: string, signal?: AbortSignal, scan?: DirectoryIndex): Promise<Uint8Array | null> {
     signal?.throwIfAborted();
     const normalized = normalizePath(path);
     if (this.#memoryOnly()) return this.readFile(normalized, signal);
-    const { resolved } = await this.writeTarget(normalized, signal);
+    const { resolved } = await this.writeTarget(normalized, signal, scan);
     signal?.throwIfAborted();
     return this.#provider.readFileForWrite?.(resolved, signal) ??
       this.#provider.readFile(resolved, signal);
+  }
+
+  async readFileForWriteWithReceipt(path: string, signal?: AbortSignal, scan?: DirectoryIndex): Promise<ProviderWriteRead> {
+    if (this.#memoryOnly() || !this.#provider.readFileForWriteWithReceipt) {
+      return { data: await this.readFileForWrite(path, signal, scan) };
+    }
+    signal?.throwIfAborted();
+    const { resolved } = await this.writeTarget(normalizePath(path), signal, scan);
+    signal?.throwIfAborted();
+    return this.#provider.readFileForWriteWithReceipt(resolved, signal);
   }
 
   async deleteFile(path: string, signal?: AbortSignal): Promise<void> {
@@ -794,27 +805,37 @@ export class ProjectFileStore {
     }
   }
 
-  private async resolveWritePath(path: string, signal?: AbortSignal): Promise<string> {
+  private async resolveWritePath(path: string, signal?: AbortSignal, scan?: DirectoryIndex): Promise<string> {
+    if (scan && !this.#provider.listForWrite) {
+      const parent = parentPath(path);
+      if (!parent) return path;
+      const resolved = await this.resolveProviderPath(parent, true, true, signal, scan);
+      return resolved ? `${resolved}/${path.slice(parent.length + 1)}` : path;
+    }
     return resolveProviderPathForWrite(this.#provider, path, signal);
   }
 
-  private async writeTarget(path: string, signal?: AbortSignal) {
+  private async writeTarget(path: string, signal?: AbortSignal, scan?: DirectoryIndex) {
     const unique = await this.#provider.resolveUniqueWritePath?.(path, signal);
     if (unique) return { matches: [], resolved: unique };
-    const matches = await this.resolveProviderMatches(path, signal);
-    return { matches, resolved: matches[0] ?? await this.resolveWritePath(path, signal) };
+    const matches = await this.resolveProviderMatches(path, signal, scan);
+    return { matches, resolved: matches[0] ?? await this.resolveWritePath(path, signal, scan) };
   }
 
-  private async resolveProviderMatches(path: string, signal?: AbortSignal): Promise<string[]> {
+  private async resolveProviderMatches(path: string, signal?: AbortSignal, scan?: DirectoryIndex): Promise<string[]> {
     const parent = parentPath(path);
     const resolvedParent = parent
-      ? await resolveProviderPathCaseInsensitive(this.#provider, parent, true, signal)
+      ? scan && !this.#provider.listForWrite
+        ? await this.resolveProviderPath(parent, true, true, signal, scan)
+        : await resolveProviderPathCaseInsensitive(this.#provider, parent, true, signal)
       : "";
     if (parent && !resolvedParent) return [];
     const listingParent = resolvedParent ?? "";
     const name = path.slice(parent.length + (parent ? 1 : 0));
     const list = (this.#provider.listForWrite ?? this.#provider.list).bind(this.#provider);
-    const entries = await list(listingParent, signal);
+    const entries = scan && !this.#provider.listForWrite
+      ? await this.directoryCandidates(listingParent, name, signal, scan)
+      : await list(listingParent, signal);
     signal?.throwIfAborted();
     return orderedCaseInsensitiveEntries(entries, name, path)
       .filter((entry) => !entry.directory)

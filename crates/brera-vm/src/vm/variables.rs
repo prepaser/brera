@@ -3,6 +3,62 @@ use super::*;
 pub(in crate::vm) const SPARSE_FIRST_LENGTH: usize = 65_536;
 pub(in crate::vm) const SPARSE_FIRST_NONDEFAULT_LIMIT: usize = 256;
 
+impl SparsePositions {
+    fn new(entries: &[(Vec<i64>, Value)]) -> Self {
+        Self {
+            slots: entries
+                .iter()
+                .enumerate()
+                .map(|(i, (key, _))| (key.clone(), i + 1))
+                .collect(),
+            ranks: Vec::new(),
+        }
+    }
+
+    fn rank(&self, mut slot: usize) -> usize {
+        if self.ranks.is_empty() {
+            return slot;
+        }
+        let mut rank = 0;
+        while slot > 0 {
+            rank += self.ranks[slot - 1];
+            slot &= slot - 1;
+        }
+        rank
+    }
+
+    fn position(&self, key: &[i64]) -> Option<usize> {
+        self.slots.get(key).map(|&slot| self.rank(slot) - 1)
+    }
+
+    fn insert(&mut self, key: Vec<i64>) {
+        if self.ranks.is_empty() {
+            self.slots.insert(key, self.slots.len() + 1);
+            return;
+        }
+        let slot = self.ranks.len() + 1;
+        let first = slot - (slot & slot.wrapping_neg());
+        let count = self.slots.len() - self.rank(first) + 1;
+        self.ranks.push(count);
+        self.slots.insert(key, slot);
+    }
+
+    fn remove(&mut self, key: &[i64]) {
+        let mut slot = self.slots.remove(key).expect("indexed key");
+        if self.ranks.is_empty() {
+            let len = self.slots.len() + 1;
+            if slot == len {
+                return;
+            }
+            self.ranks = (1..=len).map(|i| i & i.wrapping_neg()).collect();
+        }
+        while slot <= self.ranks.len() {
+            self.ranks[slot - 1] -= 1;
+            slot += slot & slot.wrapping_neg();
+        }
+    }
+}
+
 impl LiveReferenceStorage {
     pub(super) fn new(frame: FrameVariableState) -> Self {
         Self {
@@ -19,36 +75,37 @@ impl LiveReferenceStorage {
     fn position(&self, indices: &[i64], build: bool) -> Option<usize> {
         let entries = &self.frame.sparse;
         if build && entries.len() >= SPARSE_FIRST_NONDEFAULT_LIMIT {
-            self.positions.get_or_init(|| {
-                entries
-                    .iter()
-                    .enumerate()
-                    .map(|(i, (key, _))| (key.clone(), i))
-                    .collect()
-            });
+            self.positions.get_or_init(|| SparsePositions::new(entries));
         }
         match self.positions.get() {
-            Some(index) => index.get(indices).copied(),
+            Some(index) => index.position(indices),
             None => entries.iter().position(|(saved, _)| saved == indices),
         }
     }
 
     fn set_sparse(&mut self, indices: Vec<i64>, value: Value, is_default: bool) {
-        // Keep snapshot order. A run of deletions must not rebuild the index on every removal.
         if let Some(position) = self.position(&indices, !is_default) {
             if !is_default {
                 self.frame.sparse[position].1 = value;
                 return;
             }
             self.frame.sparse.remove(position);
-            if position != self.frame.sparse.len() {
-                self.positions.take();
-            } else if let Some(index) = self.positions.get_mut() {
+            if let Some(index) = self.positions.get_mut() {
                 index.remove(&indices);
+                if index.ranks.len()
+                    > self
+                        .frame
+                        .sparse
+                        .len()
+                        .saturating_mul(2)
+                        .saturating_add(SPARSE_FIRST_NONDEFAULT_LIMIT)
+                {
+                    self.positions.take();
+                }
             }
         } else if !is_default {
             if let Some(index) = self.positions.get_mut() {
-                index.insert(indices.clone(), self.frame.sparse.len());
+                index.insert(indices.clone());
             }
             self.frame.sparse.push((indices, value));
         }
@@ -2428,10 +2485,64 @@ impl Vm {
 
 #[cfg(test)]
 mod tests {
-    use super::enumeration_upper;
+    use super::*;
 
     #[test]
     fn enumeration_upper_matches_bounded_dotnet_case_controls() {
         assert_eq!(enumeration_upper("ᾀᾳſıßﬀ"), "ᾈᾼSIßﬀ");
+    }
+
+    #[test]
+    fn sparse_reference_index_tracks_deletions_and_reinsertions() {
+        let frame = FrameVariableState {
+            variable: 0,
+            scalar: Value::Empty,
+            dense: None,
+            dense_dirty: None,
+            dense_dirty_indices: None,
+            sparse: Vec::new(),
+            sparse_defaults: Vec::new(),
+            reference: None,
+            reference_storage: None,
+            storage: None,
+        };
+        let mut storage = LiveReferenceStorage::new(frame);
+        let mut expected = Vec::<(Vec<i64>, Value)>::new();
+        for i in 0..600 {
+            let key = vec![i];
+            storage.set_sparse(key.clone(), Value::Int(i + 1), false);
+            expected.push((key, Value::Int(i + 1)));
+        }
+        let mut random = 1_u64;
+        for step in 0..10_000 {
+            random ^= random << 13;
+            random ^= random >> 7;
+            random ^= random << 17;
+            let key = vec![(random % 900) as i64];
+            let position = expected.iter().position(|(saved, _)| saved == &key);
+            let is_default = step % 3 != 0;
+            let value = if is_default {
+                Value::Int(0)
+            } else {
+                Value::Int(step + 1)
+            };
+            storage.set_sparse(key.clone(), value.clone(), is_default);
+            match (position, is_default) {
+                (Some(index), true) => {
+                    expected.remove(index);
+                }
+                (Some(index), false) => expected[index].1 = value,
+                (None, false) => expected.push((key.clone(), value)),
+                (None, true) => {}
+            }
+            assert_eq!(storage.frame.sparse, expected);
+            assert_eq!(
+                storage.position(&key, true),
+                expected.iter().position(|(saved, _)| saved == &key)
+            );
+            if step % 379 == 0 {
+                storage.frame_mut();
+            }
+        }
     }
 }

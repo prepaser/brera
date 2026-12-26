@@ -4,7 +4,7 @@ use std::{
     fmt::Write,
     num::NonZeroU16,
     ops::Index,
-    sync::{Arc, OnceLock},
+    sync::{Arc, Mutex, OnceLock},
 };
 
 use brera_core::{
@@ -1628,6 +1628,7 @@ impl Index<&str> for VariableIds {
 struct RuntimeMetadata {
     translation_indices: HashMap<String, Vec<usize>>,
     continuation_compatibility: OnceLock<ContinuationCompatibility>,
+    compatibility_work: Mutex<Option<compatibility::CompatibilityHasher>>,
     function_ids: Arc<NameMap<String, u32>>,
     dynamic_variables: Interner,
     dynamic_strings: Interner,
@@ -1729,8 +1730,30 @@ fn static_string_digest(strings: &[String]) -> [u8; 32] {
 
 impl RuntimeMetadata {
     fn compatibility(&self, program: &Program) -> &ContinuationCompatibility {
+        if let Some(value) = self.continuation_compatibility.get() {
+            return value;
+        }
+        let mut work = self.compatibility_work.lock().expect("compatibility lock");
         self.continuation_compatibility
-            .get_or_init(|| compatibility::continuation_compatibility(program))
+            .get_or_init(|| work.take().unwrap_or_default().finish(program))
+    }
+
+    fn prepare_compatibility_step(&self, program: &Program) -> bool {
+        if self.continuation_compatibility.get().is_some() {
+            return true;
+        }
+        let mut work = self.compatibility_work.lock().expect("compatibility lock");
+        if self.continuation_compatibility.get().is_some() {
+            return true;
+        }
+        let hasher = work.get_or_insert_with(Default::default);
+        if let Some(value) = hasher.step(program) {
+            let _ = self.continuation_compatibility.set(value);
+            *work = None;
+            true
+        } else {
+            false
+        }
     }
 
     fn new(program: &Arc<Program>) -> Self {
@@ -1776,6 +1799,7 @@ impl RuntimeMetadata {
                 })
                 .collect(),
             continuation_compatibility: OnceLock::new(),
+            compatibility_work: Mutex::new(None),
             function_ids: Arc::new(function_ids(program)),
             dynamic_variables,
             dynamic_strings,
@@ -1846,7 +1870,14 @@ impl GenerationProjection {
 #[derive(Clone)]
 struct LiveReferenceStorage {
     frame: FrameVariableState,
-    positions: OnceLock<HashMap<Vec<i64>, usize>>,
+    positions: OnceLock<SparsePositions>,
+}
+
+#[derive(Clone)]
+struct SparsePositions {
+    slots: HashMap<Vec<i64>, usize>,
+    // Fenwick tree maps stable insertion slots to positions in the ordered frame.
+    ranks: Vec<usize>,
 }
 
 #[derive(Clone)]
@@ -2008,6 +2039,10 @@ enum ArrayFindComparison {
 }
 
 impl Vm {
+    pub fn prepare_compatibility_step(&self) -> bool {
+        self.metadata.prepare_compatibility_step(&self.program)
+    }
+
     pub fn program(&self) -> &Program {
         &self.program
     }

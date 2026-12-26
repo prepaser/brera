@@ -8,6 +8,8 @@ publish = false
 
 [dependencies]
 brera-string.workspace = true
+rmp.workspace = true
+rmp-serde.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 smallvec.workspace = true
@@ -16,5 +18,4 @@ smallvec.workspace = true
 serde_json = "1.0.151"
 
 [dev-dependencies]
-rmp-serde.workspace = true
 serde_json.workspace = true

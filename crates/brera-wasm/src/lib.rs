@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 
-use brera_codec::{decode_packet, encode_packet, project, quick};
+use brera_codec::{encode_packet, project, quick};
 use brera_core::{
     CompileSourceDescriptor, Diagnostic, Program, ProgramBundle, ProjectConfig, ProjectConfigValue,
     verify_program,
@@ -117,6 +117,10 @@ impl Runtime {
         dispatch::dispatch(self, bytes)
     }
 
+    pub fn prepare_compatibility_step(&self) -> bool {
+        self.vm.as_ref().is_none_or(Vm::prepare_compatibility_step)
+    }
+
     pub fn set_artifact_timing(&mut self, enabled: bool) {
         self.artifact_timing_enabled = enabled;
         self.artifact_timing.clear();
@@ -230,7 +234,7 @@ fn encode_protocol_error(error: String) -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
-    use brera_codec::{esav, quick};
+    use brera_codec::{decode_packet, esav, quick};
     use brera_core::{
         CompatibilityProfile, CompileSourceDescriptor, EastAsianLanguage, EraString, ProgramBundle,
         ProgramSource,
@@ -240,8 +244,8 @@ mod tests {
     use super::protocol_generated::{CodecDocument, CodecFormat};
     use super::{
         PROTOCOL_VERSION, ProjectDataFile, Runtime, decode_codec, decode_compile_artifact,
-        decode_packet, encode_codec, encode_packet, encode_protocol_error, load_program,
-        prepare_project, prepare_project_config,
+        encode_codec, encode_packet, encode_protocol_error, load_program, prepare_project,
+        prepare_project_config,
     };
 
     #[derive(Serialize)]
@@ -1884,6 +1888,48 @@ mod tests {
         );
         bytes.push(0);
         assert!(decode_compile_artifact(&bytes, Some("key")).is_err());
+    }
+
+    #[test]
+    fn artifact_metadata_parts_cross_collection_boundaries() {
+        let mut program = brera_core::compile_bundle(bundle()).unwrap();
+        let layout = program.variable_layouts[0].clone();
+        let function = program.functions[0].clone();
+        program
+            .variable_layouts
+            .extend(std::iter::repeat_n(layout, 4097));
+        program
+            .functions
+            .extend(std::iter::repeat_n(function, 1025));
+        program
+            .strings
+            .extend((0..129).map(|index| format!("value {index}")));
+
+        let mut bytes = Vec::new();
+        for part in 0..program.cache_metadata_parts() {
+            let data = program.encode_cache_metadata_part(part).unwrap().unwrap();
+            assert!(!data.is_empty(), "empty metadata part {part}");
+            bytes.extend(data);
+        }
+        assert!(
+            program
+                .encode_cache_metadata_part(program.cache_metadata_parts())
+                .unwrap()
+                .is_none()
+        );
+
+        let mut metadata = program.clone();
+        metadata.code = Default::default();
+        assert_eq!(
+            rmp_serde::from_slice::<brera_model::Program>(&bytes).unwrap(),
+            metadata
+        );
+
+        let artifact = super::encode_compile_artifact(&program, "boundary").unwrap();
+        assert_eq!(
+            decode_compile_artifact(&artifact, Some("boundary")).unwrap(),
+            program
+        );
     }
 
     #[test]

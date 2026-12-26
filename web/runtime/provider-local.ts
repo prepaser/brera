@@ -20,6 +20,7 @@ import {
 } from "./provider-policy.js";
 import { isProjectFile } from "./provider-project.js";
 import { MAX_PROJECT_DIRECTORIES, MAX_PROJECT_FILES } from "./project-scan-policy.js";
+import { MAX_RESOURCE_FILES } from "./resource-limits.js";
 import {
   providerPhysicalLockIdentity,
   registerLocalIdentity,
@@ -28,6 +29,7 @@ import {
 } from "./provider-locks.js";
 import {
   localFileSnapshot,
+  isResourceFile,
   readBoundedFile,
   sameLocalEntry,
   writeLocalFileHandle,
@@ -37,6 +39,7 @@ import {
 interface LocalHandles {
   directories: Map<string, Promise<FileSystemDirectoryHandle>>;
   files?: Map<string, FileSystemFileHandle>;
+  resources?: boolean;
 }
 
 type LocalDirectory = FileSystemDirectoryHandle & {
@@ -46,6 +49,15 @@ type LocalDirectory = FileSystemDirectoryHandle & {
 const SMALL_FILE_BYTES = 128 * 1024;
 const FILES_PER_READ = 8;
 const SLOW_READ_MS = 80;
+
+function isScopedResourceFile(path: string): boolean {
+  for (;;) {
+    if (isResourceFile(path)) return true;
+    const separator = path.indexOf("/");
+    if (separator < 0) return false;
+    path = path.slice(separator + 1);
+  }
+}
 
 interface PendingFile {
   file: File;
@@ -99,9 +111,9 @@ function scanReads(
     signal?.throwIfAborted();
     const dataMs = performance.now() - opened;
     if (source.size <= SMALL_FILE_BYTES && dataMs >= SLOW_READ_MS) groupFiles = false;
-    folder?.remember(path, source, result);
+    const retained = folder?.remember(path, source, result) ?? result;
     onRead?.(opened - start, dataMs, false, result.byteLength);
-    return result;
+    return retained;
   };
 }
 
@@ -157,8 +169,11 @@ export class LocalFileProvider implements FileProvider {
             if (handles.directories.size < MAX_PROJECT_DIRECTORIES && typeof handle.entries === "function") {
               handles.directories.set(child, Promise.resolve(handle));
             }
-          } else if (handles.files && handles.files.size < MAX_PROJECT_FILES && isProjectFile(child) && typeof handle.getFile === "function") {
-            handles.files.set(child, handle);
+          } else if (handles.files && typeof handle.getFile === "function") {
+            const limit = handles.resources ? MAX_RESOURCE_FILES : MAX_PROJECT_FILES;
+            if (handles.files.size < limit && (handles.resources ? isScopedResourceFile(child) : isProjectFile(child))) {
+              handles.files.set(child, handle);
+            }
           }
         }
         onEntry?.();
@@ -200,10 +215,22 @@ export class LocalFileProvider implements FileProvider {
   createScanBatch(options: ScanBatchOptions = {}): ScanBatch {
     // Verification must resolve replacements independently of the scanned tree.
     const handles: LocalHandles = { directories: new Map() };
-    if (options.includeFiles !== false) handles.files = new Map();
+    if (options.includeResources || options.includeFiles !== false) handles.files = new Map();
+    if (options.includeResources) handles.resources = true;
+    const { localSources } = options;
+    const openFile = (path: string, signal?: AbortSignal) => this.withLocalFile(path, signal, file => file, handles);
+    const readFile = scanReads(openFile, this.identity, options);
     return {
       list: (path, signal) => this.listLocal(path, signal, handles, options.onEntry),
-      readFile: scanReads((path, signal) => this.withLocalFile(path, signal, file => file, handles), this.identity, options),
+      readFile,
+      openFile,
+      ...(localSources && {
+        readFileWithReceipt: async (path, request = {}) => {
+          const data = await readFile(path, request.signal);
+          request.signal?.throwIfAborted();
+          return { data, digest: data ? await localSources.digest(data) : "missing" };
+        },
+      }),
     };
   }
 
@@ -229,8 +256,9 @@ export class LocalFileProvider implements FileProvider {
     handles?: LocalHandles,
   ): Promise<T | null> {
     signal?.throwIfAborted();
+    const listed = handles?.files?.get(path);
     try {
-      let handle = handles?.files?.get(path);
+      let handle = listed;
       if (!handle) {
         const parts = pathParts(path);
         const name = parts.pop()!;
@@ -244,6 +272,10 @@ export class LocalFileProvider implements FileProvider {
       signal?.throwIfAborted();
       return result;
     } catch (error) {
+      if (listed && error instanceof DOMException && (error.name === "NotFoundError" || error.name === "NotReadableError")) {
+        handles!.files!.delete(path);
+        return this.withLocalFile(path, signal, read);
+      }
       if (error instanceof DOMException && error.name === "NotFoundError") return null;
       throw error;
     }

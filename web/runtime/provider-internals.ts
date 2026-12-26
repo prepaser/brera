@@ -625,7 +625,8 @@ async function resourceRevision(
   overlayDigests?: ReadonlyMap<string, string>,
 ): Promise<ResourceInventory> {
   const archived = new Map<string, NonNullable<ProviderEntry["archive"]>>();
-  const paths = await resourcePaths(provider, options, snapshot, archived);
+  const batch = provider.kind === "local" ? provider.createScanBatch?.({ includeResources: true, ...(options.onProgress && { onEntry: () => options.onProgress?.(0) }) }) : undefined;
+  const paths = await resourcePaths(provider, options, snapshot, archived, batch);
   let bytes = 0;
   const progress = (delta: number, path?: string, notify = true): void => {
     if (delta > 0) {
@@ -644,7 +645,7 @@ async function resourceRevision(
   const sizeCache = sizes;
   let active = true;
   const stateReader = new OverlayStateReader();
-  const reader = provider.createReadBatch?.() ?? provider;
+  const reader = batch ?? provider.createReadBatch?.() ?? provider;
   const files = await mapProviderTasks(paths, 8, options.signal, async (path, signal) => {
     const memory = snapshot?.files.get(foldPath(path));
     if (memory && memory.path === path) {
@@ -786,8 +787,9 @@ async function resourcePaths(
   options: ProviderRequestOptions,
   overlay?: CapturedResourceOverlay,
   archived?: Map<string, NonNullable<ProviderEntry["archive"]>>,
+  batch?: ScanBatch,
 ): Promise<string[]> {
-  const reader = directoryBatch(provider, options);
+  const reader = batch ?? directoryBatch(provider, options);
   const directories = new Set<string>();
   options.signal?.throwIfAborted();
   for (const entry of await abortableHostWait(reader.list("", options.signal, options.onProgress), options.signal)) {

@@ -130,6 +130,7 @@ name = "brera-model"
 version = "1.0.5"
 dependencies = [
  "brera-string",
+ "rmp",
  "rmp-serde",
  "serde",
  "serde_json",
@@ -168,6 +169,7 @@ dependencies = [
  "jiff",
  "quick-xml",
  "regex",
+ "rmp",
  "rmp-serde",
  "ryu",
  "serde",

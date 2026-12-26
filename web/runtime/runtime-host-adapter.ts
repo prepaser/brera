@@ -426,7 +426,7 @@ export function createRuntimeHostAdapter(
         if (!graphicsReads.has(command) && presentation) await waitForPresentation(signal);
         return host.graphics(command, arguments_, signal, spriteIdentity, selectedSpriteIdentity);
       },
-      graphicsReadPixels: (id, x, y) => current() ? host.graphicsReadPixels(id, x, y) : null,
+      graphicsReadPixels: (id, x, y, size) => current() ? host.graphicsReadPixels(id, x, y, size) : null,
       dispose,
     };
     const adapter: RuntimeHostAdapter = {

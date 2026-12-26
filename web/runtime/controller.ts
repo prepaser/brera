@@ -170,13 +170,17 @@ function isAbortError(error: unknown): boolean {
 
 interface DeferredArtifact {
   readonly parts: Blob[];
+  readonly limit: number;
   bytes: number;
+  longestRequestMs: number;
   readonly cacheKey: string;
   readonly signal: AbortSignal;
 }
 
-function deferredArtifact(cacheKey: string, signal: AbortSignal): DeferredArtifact {
-  return { parts: [], bytes: 0, cacheKey, signal };
+function deferredArtifact(cacheKey: string, signal: AbortSignal, stats: CompileStats, memory?: number): DeferredArtifact | null {
+  const limit = compileArtifactLimit(stats, memory);
+  if (!limit) return null;
+  return { parts: [], bytes: 0, longestRequestMs: 0, cacheKey, signal, limit };
 }
 
 interface RuntimeOperation {
@@ -226,7 +230,7 @@ interface RuntimeReloadState {
   previousHotkeyAvailable: boolean;
   previousCompileStats: CompileStats | null;
   previousSkippedFunctions: readonly SkippedFunctionDiagnostic[];
-  previousArtifactKey: string | undefined;
+  previousArtifact: DeferredArtifact | null;
 }
 
 type BeforeInputSubmission = NonNullable<InputSubmissionOptions["beforeSubmit"]>;
@@ -238,17 +242,19 @@ const MAX_STEP_BUDGET = 65_536;
 const PRIMITIVE_INPUT_BUFFER_MS = 5_000;
 const MAX_TIMER_DELAY_MS = 0x7fff_ffff;
 
-export function canDeferCompileArtifact(
+export function compileArtifactLimit(
   stats: Pick<CompileStats, "sourceBytes" | "instructionCount">,
-): boolean {
-  const sourceBytes = typeof stats.sourceBytes === "bigint"
-    ? Number(stats.sourceBytes)
-    : stats.sourceBytes;
-  if (!Number.isSafeInteger(sourceBytes)) return false;
-  const estimatedBytes =
-    sourceBytes +
-    stats.instructionCount * ESTIMATED_ARTIFACT_BYTES_PER_INSTRUCTION;
-  return Number.isSafeInteger(estimatedBytes) && estimatedBytes <= MAX_COMPILE_ARTIFACT_BYTES;
+  memory?: number,
+): number {
+  const sourceBytes = Number(stats.sourceBytes);
+  if (!Number.isSafeInteger(sourceBytes)) return 0;
+  const estimate = sourceBytes + stats.instructionCount * ESTIMATED_ARTIFACT_BYTES_PER_INSTRUCTION;
+  if (estimate <= MAX_COMPILE_ARTIFACT_BYTES) return MAX_COMPILE_ARTIFACT_BYTES;
+  // Compact, instruction-heavy programs can fit. Charge the live VM against
+  // the budget for these additional entries and enforce the limit as we write.
+  if (!memory) return 0;
+  const remaining = MAX_COMPILE_ARTIFACT_BYTES - memory;
+  return remaining > sourceBytes ? remaining : 0;
 }
 
 export class RuntimeSession implements RuntimeController {
@@ -634,12 +640,8 @@ export class RuntimeSession implements RuntimeController {
         candidate.sourceTexts,
       );
     }
-    if (
-      !response.cacheHit &&
-      !response.artifact &&
-      canDeferCompileArtifact(response.stats)
-    ) {
-      this.#artifactContext = deferredArtifact(candidate.cacheKey, cacheSignal);
+    if (!response.cacheHit && !response.artifact) {
+      this.#artifactContext = deferredArtifact(candidate.cacheKey, cacheSignal, response.stats, this.#transport.compileMemory);
     }
     this.#state = "ready";
     this.clearInputWait();
@@ -660,7 +662,7 @@ export class RuntimeSession implements RuntimeController {
       pending: null, aborting: false, abortPromise: null, candidate: null, response: null, timeoutRemaining: this.inputTimeoutRemaining(), started: performance.now(),
       previousConsoleDisplay: this.#consoleDisplay, previousHotkeyAvailable: this.#hotkeyAvailable,
       previousCompileStats: this.#compileStats, previousSkippedFunctions: this.#skippedFunctions,
-      previousArtifactKey: this.#artifactContext?.cacheKey,
+      previousArtifact: this.#artifactContext,
     };
     this.#pendingReload = state;
     this.beginRestoreWait();
@@ -751,7 +753,7 @@ export class RuntimeSession implements RuntimeController {
       this.#compileStats = state.previousCompileStats;
       this.#skippedFunctions = state.previousSkippedFunctions;
       this.#compileMetadataRevision += 1;
-      if (state.previousArtifactKey !== undefined) this.#artifactContext = deferredArtifact(state.previousArtifactKey, this.#cacheAbortController.signal);
+      if (state.previousArtifact) this.#artifactContext = { ...state.previousArtifact, signal: this.#cacheAbortController.signal };
       this.#state = state.previousState;
       this.invalidateHostVariables(true);
       await this.initializeHostVariables();
@@ -786,7 +788,6 @@ export class RuntimeSession implements RuntimeController {
     if (!checkpoint.pause) throw new Error("reload preparation is still pending");
     if (checkpoint.workerId !== null) throw new Error("reload transaction is already committed");
     const previousState = this.#state;
-    const previousArtifactKey = this.#artifactContext?.cacheKey;
     const operation = this.beginOperation();
     const cacheSignal = this.#cacheAbortController.signal;
     this.clearDeferredArtifact();
@@ -814,10 +815,6 @@ export class RuntimeSession implements RuntimeController {
           if (!this.ownsOperation(operation)) return [];
           if (this.#faultEpoch === this.#lifecycleEpoch) throw error;
           this.#state = previousState;
-          if (previousArtifactKey !== undefined) {
-            this.#artifactContext = deferredArtifact(previousArtifactKey, cacheSignal);
-            this.scheduleDeferredArtifact();
-          }
           this.resumeInputTimer(timeoutRemaining);
           if (previousState === "waitingInput" && this.#inputGeneration !== null) {
             const generation = this.#inputGeneration;
@@ -907,11 +904,8 @@ export class RuntimeSession implements RuntimeController {
       response.stats,
       mapSkippedFunctionDiagnostics(response.skippedFunctions, sourceOrder),
     );
-    if (
-      !response.cacheHit &&
-      canDeferCompileArtifact(response.stats)
-    ) {
-      this.#artifactContext = deferredArtifact(candidate.cacheKey, cacheSignal);
+    if (!response.cacheHit) {
+      this.#artifactContext = deferredArtifact(candidate.cacheKey, cacheSignal, response.stats, this.#transport.compileMemory);
     }
     return diagnostics.concat(this.#skippedFunctions.flatMap(skipped => skipped.diagnostics));
   }
@@ -1771,14 +1765,19 @@ export class RuntimeSession implements RuntimeController {
     }
   }
 
-  private canWriteArtifact(): boolean {
-    return this.#state === "halted" ||
-      (this.#state === "waitingInput" && this.#inputEvent?.timeoutMs === null);
+  private canWriteArtifact(context: DeferredArtifact): boolean {
+    if (this.#selectionPause || this.#pendingReload) return false;
+    if (this.#state === "halted") return true;
+    if (this.#state !== "waitingInput" || !this.#inputEvent) return false;
+    if (this.#inputEvent.timeoutMs === null) return true;
+    // Leave time for a slower part and dispatch of the timeout itself.
+    return this.#inputDeadline !== null &&
+      this.#inputDeadline - performance.now() > Math.max(100, context.longestRequestMs * 2);
   }
 
   private scheduleDeferredArtifact(): void {
     if (
-      !this.#artifactContext || !this.canWriteArtifact() ||
+      !this.#artifactContext || !this.canWriteArtifact(this.#artifactContext) ||
       this.#artifactTimer !== null ||
       this.#artifactPending ||
       this.#artifactContext.signal.aborted ||
@@ -1787,10 +1786,11 @@ export class RuntimeSession implements RuntimeController {
       return;
     }
     const context = this.#artifactContext;
+    const delay = this.#inputDeadline === null ? 1_000 : Math.min(1_000, (this.#inputDeadline - performance.now()) / 3);
     this.#artifactTimer = globalThis.setTimeout(() => {
       this.#artifactTimer = null;
       void this.persistDeferredArtifact(context);
-    }, 1_000);
+    }, delay);
   }
 
   private async persistDeferredArtifact(
@@ -1799,13 +1799,15 @@ export class RuntimeSession implements RuntimeController {
     if (this.#artifactContext !== context || this.#disposed || context.signal.aborted) return;
     this.#artifactPending = true;
     try {
-      while (this.canWriteArtifact()) {
+      while (this.canWriteArtifact(context)) {
+        const started = performance.now();
         const response = await this.request({
           type: "artifact",
           cacheIdentity: context.cacheKey,
           part: context.parts.length,
         });
         if (this.#artifactContext !== context || this.#disposed || context.signal.aborted) return;
+        context.longestRequestMs = Math.max(context.longestRequestMs, performance.now() - started);
         if (response.type !== "bytes") throw new Error("Cannot serialize the program cache");
         if (!response.data.byteLength) {
           const artifact = new Blob(context.parts);
@@ -1816,7 +1818,7 @@ export class RuntimeSession implements RuntimeController {
           return;
         }
         context.bytes += response.data.byteLength;
-        if (context.bytes > MAX_COMPILE_ARTIFACT_BYTES) {
+        if (context.bytes > context.limit) {
           this.#artifactContext = null;
           return;
         }
@@ -2155,6 +2157,7 @@ export class RuntimeSession implements RuntimeController {
         if (state.wasRunning && this.#state === "ready") {
           void this.start().catch((error: unknown) => this.failRuntime(error, this.#lifecycleEpoch));
         }
+        this.scheduleDeferredArtifact();
       })();
       return state.resumePromise!;
     };
@@ -2176,6 +2179,7 @@ export class RuntimeSession implements RuntimeController {
     state.resumeGeneration = 0;
     state.invalidated = false;
     this.#selectionPause = state;
+    this.cancelArtifactTimer();
     if (drivePendingAtPause) {
       void this.#drive?.promise.then(
         () => this.markSelectionPauseReady(),

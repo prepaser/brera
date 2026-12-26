@@ -195,7 +195,7 @@ Quick Save has a separate **64 MiB** limit for the combined VM state, console hi
 
 ## 8. Hot Reload
 
-Hot Reload watches ERB, ERH, CSV, configuration files and resources. Local checks verify file content. Remote checks use directory listings and HTTP metadata such as `ETag` and `Last-Modified`. Local resources are checked every 30 seconds by default.
+Hot Reload watches ERB, ERH, CSV, configuration files and resources. Local checks verify file content. Remote checks use directory listings and HTTP metadata such as `ETag` and `Last-Modified`. The default 30-second resource interval applies to folders chosen in the browser or desktop player, including their local extensions.
 
 Brera pauses input and timed prompts while compiling changes. Compatible edits preserve the running scene. Changes to ERH macros, `_Rename.csv` or extension patches can trigger a full reload.
 

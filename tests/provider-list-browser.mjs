@@ -15,7 +15,7 @@ const bundle = await build({
       import { sourceTarget } from ${JSON.stringify("./web/runtime/source-persistence.ts")};
       import { scanProviderBundle } from ${JSON.stringify("./web/runtime/project-scan.ts")};
       export { LocalSourceCache } from "./web/runtime/local-source-cache.ts";
-      export { captureProjectRevision } from "./web/runtime/provider-internals.ts";
+      export { captureProjectRevision, providerResourceInventory } from "./web/runtime/provider-internals.ts";
       export { HttpFileProvider, WebDavFileProvider, LocalFileProvider, ScopedFileProvider, ProjectFileStore, sourceTarget, scanProviderBundle };
     `,
     resolveDir: process.cwd(),
@@ -290,6 +290,183 @@ try {
     }
   });
   assert.deepEqual(cache, [["@ONE", 1], ["@ONE", 0], ["@CHANGED", 1], ["PART.ERB"], ["@CHANGED,@PART", 0], ["@CHANGED", 1]]);
+
+  const digestReuse = await page.evaluate(async () => {
+    const { LocalSourceCache, LocalFileProvider } = BreraProviderListTest;
+    const root = await navigator.storage.getDirectory();
+    const dir = await root.getDirectoryHandle("digest-reuse", { create: true });
+    const file = await dir.getFileHandle("MAIN.ERB", { create: true });
+    const write = async (text) => {
+      const output = await file.createWritable();
+      await output.write(text);
+      await output.close();
+    };
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    let calls = 0;
+    crypto.subtle.digest = (...args) => { calls++; return digest(...args); };
+    try {
+      await write("@FIRST");
+      const localSources = new LocalSourceCache(new AbortController().signal);
+      const provider = new LocalFileProvider(dir);
+      const scan = provider.createScanBatch({ localSources });
+      const first = await scan.readFileWithReceipt("MAIN.ERB");
+      const verify = provider.createScanBatch({ localSources, verifyOnly: true });
+      const second = await verify.readFileWithReceipt("MAIN.ERB");
+      await write("@CHANGED");
+      const changed = await verify.readFileWithReceipt("MAIN.ERB");
+      await localSources.save();
+      return { calls, same: first.digest === second.digest, changed: first.digest !== changed.digest };
+    } finally {
+      crypto.subtle.digest = digest;
+      await LocalSourceCache.clear();
+    }
+  });
+  assert.deepEqual(digestReuse, { calls: 2, same: true, changed: true });
+
+  const unretained = await page.evaluate(async () => {
+    const { LocalSourceCache, LocalFileProvider } = BreraProviderListTest;
+    const root = await navigator.storage.getDirectory();
+    const dir = await root.getDirectoryHandle("digest-unretained", { create: true });
+    const file = await dir.getFileHandle("UNCACHED.ERB", { create: true });
+    const localSources = new LocalSourceCache(new AbortController().signal);
+    const provider = new LocalFileProvider(dir);
+    const cache = await localSources.folder(provider.identity);
+    const retained = new Uint8Array(8 * 1024 * 1024);
+    for (let i = 0; i < 8; i++) cache.remember(`small${i}.erb`, { size: retained.length, lastModified: 1 }, retained);
+    const data = new Uint8Array(9 * 1024 * 1024);
+    const write = async () => {
+      const output = await file.createWritable();
+      await output.write(data);
+      await output.close();
+    };
+    const original = FileSystemFileHandle.prototype.getFile;
+    FileSystemFileHandle.prototype.getFile = async function (...args) {
+      const current = await original.apply(this, args);
+      return this.name === "UNCACHED.ERB" ? new File([current], current.name, { lastModified: 1 }) : current;
+    };
+    try {
+      await write();
+      const scan = provider.createScanBatch({ localSources });
+      const first = await scan.readFileWithReceipt("UNCACHED.ERB");
+      data[data.length - 1] = 1;
+      await write();
+      const verify = provider.createScanBatch({ localSources, verifyOnly: true });
+      const second = await verify.readFileWithReceipt("UNCACHED.ERB");
+      return first.digest !== second.digest;
+    } finally {
+      FileSystemFileHandle.prototype.getFile = original;
+      await LocalSourceCache.clear();
+    }
+  });
+  assert.equal(unretained, true);
+
+  const selection = await page.evaluate(async () => {
+    const { LocalSourceCache, LocalFileProvider } = BreraProviderListTest;
+    const root = await navigator.storage.getDirectory();
+    const dir = await root.getDirectoryHandle("budget", { create: true });
+    const provider = new LocalFileProvider(dir);
+    const large = new Uint8Array(8 * 1024 * 1024);
+    const small = new Uint8Array(1024 * 1024);
+    const names = [...Array.from({ length: 8 }, (_, i) => `large${i}.erb`), ...Array.from({ length: 8 }, (_, i) => `small${i}.erb`)];
+    const puts = [];
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, ...args) {
+      if (this.transaction.db.name === "brera-local-sources" && value instanceof Map) puts.push([...value.keys()].sort());
+      return put.call(this, value, ...args);
+    };
+    try {
+      const scan = async (paths) => {
+        const cache = new LocalSourceCache(new AbortController().signal);
+        const folder = await cache.folder(provider.identity);
+        for (const path of paths) {
+          const data = path.startsWith("large") ? large : small;
+          const file = { lastModified: 1, size: data.length };
+          if (!folder.lookup(path, file)) folder.remember(path, file, data);
+        }
+        await cache.save();
+      };
+      await scan(names);
+      const first = puts.splice(0);
+      await scan([...names].reverse());
+      const second = puts.splice(0);
+      await scan(names.filter(path => path !== "small0.erb"));
+      return { first, second, removed: puts.splice(0) };
+    } finally {
+      IDBObjectStore.prototype.put = put;
+      await LocalSourceCache.clear();
+    }
+  });
+  assert.equal(selection.first.length, 1);
+  assert.equal(selection.first[0].length, 15);
+  assert.ok(!selection.first[0].includes("large7.erb"));
+  assert.deepEqual(selection.second, []);
+  assert.equal(selection.removed.length, 1);
+  assert.ok(!selection.removed[0].includes("small0.erb"));
+
+  const resources = await page.evaluate(async () => {
+    const { LocalFileProvider, ScopedFileProvider, providerResourceInventory } = BreraProviderListTest;
+    const root = await navigator.storage.getDirectory();
+    const dir = await root.getDirectoryHandle("resource-batch", { create: true });
+    let folder = await dir.getDirectoryHandle("resources", { create: true });
+    const write = async (name, value) => {
+      const handle = await folder.getFileHandle(name, { create: true });
+      const stream = await handle.createWritable();
+      await stream.write(value);
+      await stream.close();
+    };
+    await write("a.png", "old");
+    await write("b.png", "second");
+    const getHandle = FileSystemDirectoryHandle.prototype.getFileHandle;
+    const getFile = FileSystemFileHandle.prototype.getFile;
+    let lookups = 0;
+    let replace = "";
+    FileSystemDirectoryHandle.prototype.getFileHandle = function (...args) {
+      lookups++;
+      return getHandle.apply(this, args);
+    };
+    FileSystemFileHandle.prototype.getFile = async function (...args) {
+      if (replace && this.name === "a.png") {
+        const mode = replace;
+        replace = "";
+        if (mode === "directory") {
+          await dir.removeEntry("resources", { recursive: true });
+          folder = await dir.getDirectoryHandle("resources", { create: true });
+        } else {
+          await folder.removeEntry("a.png");
+        }
+        await write("a.png", mode);
+      }
+      return getFile.apply(this, args);
+    };
+    try {
+      const provider = new LocalFileProvider(dir);
+      const old = await providerResourceInventory(provider);
+      const firstLookups = lookups;
+      lookups = 0;
+      const scoped = new ScopedFileProvider(new LocalFileProvider(root), "resource-batch");
+      const scopedInventory = await providerResourceInventory(scoped);
+      const scopedLookups = lookups;
+      replace = "file";
+      const changed = await providerResourceInventory(provider);
+      const direct = await providerResourceInventory(provider);
+      await folder.removeEntry("b.png");
+      const beforeMoved = await providerResourceInventory(provider);
+      replace = "directory";
+      const moved = await providerResourceInventory(provider);
+      const movedDirect = await providerResourceInventory(provider);
+      return { firstLookups, scopedLookups, scoped: scopedInventory.revision, old: old.revision, changed: changed.revision, direct: direct.revision, beforeMoved: beforeMoved.revision, moved: moved.revision, movedDirect: movedDirect.revision };
+    } finally {
+      FileSystemDirectoryHandle.prototype.getFileHandle = getHandle;
+      FileSystemFileHandle.prototype.getFile = getFile;
+    }
+  });
+  assert.equal(resources.firstLookups, 0);
+  assert.equal(resources.scopedLookups, 0);
+  assert.equal(resources.scoped, resources.old);
+  assert.notEqual(resources.old, resources.changed);
+  assert.equal(resources.changed, resources.direct);
+  assert.notEqual(resources.moved, resources.beforeMoved);
+  assert.equal(resources.moved, resources.movedDirect);
 
   const local = await page.evaluate(async () => {
     const root = await navigator.storage.getDirectory();

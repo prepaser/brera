@@ -105,6 +105,11 @@ export class WorkerTransport {
   #failure: Error | null = null;
   #failureNotified = false;
   #bootstrapSent = false;
+  #compileMemory: number | undefined;
+
+  get compileMemory(): number | undefined {
+    return this.#compileMemory;
+  }
   readonly #workerReadyTimeoutMs: number;
   readonly #workerRequestTimeoutMs: number;
   readonly #workerCompileTimeoutMs: number;
@@ -208,6 +213,7 @@ export class WorkerTransport {
         if (!pending) return;
         pending.onReply?.(message.artifactTiming);
         const response = assertResponse(decodePacket(message.packet));
+        if (response.type === "loaded" || response.type === "reloadPrepared") this.#compileMemory = message.compileMemory;
         if (pending.timer !== null) globalThis.clearTimeout(pending.timer);
         pending.timer = null;
         if (message.graphicsExchanges?.length) await pending.onExchanges?.(message.graphicsExchanges);
