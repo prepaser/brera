@@ -1755,6 +1755,12 @@ impl Vm {
                     })
             }
             Instruction::Add(value)
+                if matches!(value.value.as_slice(), [ExprOp::Int(_)])
+                    && self.simple_character_target_supported(&value.target) =>
+            {
+                self.execute_simple_character_add(&value.target, &value.value, value.span)
+            }
+            Instruction::Add(value)
                 if self.simple_integer_target_supported(&value.target, &value.value) =>
             {
                 self.execute_simple_integer_target(
@@ -1859,31 +1865,7 @@ impl Vm {
                 if value.operation == BinaryOp::Add
                     && self.simple_character_target_supported(&value.target) =>
             {
-                let rhs = match value.value.as_slice() {
-                    [ExprOp::Int(value)] => Some(*value),
-                    [ExprOp::Load(variable)] => self.plain_integer_load(*variable),
-                    _ => None,
-                }?;
-                let indices: SmallVec<[i64; 4]> = value
-                    .target
-                    .indices
-                    .iter()
-                    .map(|index| match index.as_slice() {
-                        [ExprOp::Int(index)] => *index,
-                        _ => unreachable!(),
-                    })
-                    .collect();
-                Some(
-                    self.get_checked(value.target.variable, &indices, value.span)
-                        .and_then(|left| {
-                            self.set_checked(
-                                value.target.variable,
-                                indices.into_vec(),
-                                Value::Int(left.as_int().wrapping_add(rhs)),
-                                value.span,
-                            )
-                        }),
-                )
+                self.execute_simple_character_add(&value.target, &value.value, value.span)
             }
             Instruction::Update(value)
                 if value.operation == BinaryOp::Add
@@ -2001,11 +1983,37 @@ impl Vm {
                     && layout.value_type == ValueType::Integer
                     && layout.computed == brera_core::ComputedVariable::None
                     && target.indices.len() == layout.dimensions.len() + 1
-                    && target
-                        .indices
-                        .iter()
-                        .all(|index| matches!(index.as_slice(), [ExprOp::Int(_)]))
             })
+    }
+
+    fn execute_simple_character_add(
+        &mut self,
+        target: &VariableTarget,
+        value: &ExprCode,
+        span: Span,
+    ) -> Option<Result<(), VmEvent>> {
+        let operand = |code: &ExprCode| match code.as_slice() {
+            [ExprOp::Int(value)] => Some(*value),
+            [ExprOp::Load(variable)] => self.plain_integer_load(*variable),
+            _ => None,
+        };
+        let rhs = operand(value)?;
+        let indices = target
+            .indices
+            .iter()
+            .map(operand)
+            .collect::<Option<SmallVec<[i64; 4]>>>()?;
+        Some(
+            self.get_checked(target.variable, &indices, span)
+                .and_then(|left| {
+                    self.set_checked(
+                        target.variable,
+                        indices.into_vec(),
+                        Value::Int(left.as_int().wrapping_add(rhs)),
+                        span,
+                    )
+                }),
+        )
     }
 
     fn simple_integer_target_supported(&self, target: &VariableTarget, value: &ExprCode) -> bool {

@@ -1,5 +1,5 @@
 import { fileReadLimit, isGameSave, ROOT_SAVE, DATA_SAVE } from "./provider-policy.js";
-import { openZip, writeZipStream } from "./extension-zip.js";
+import { openZip, writeZipStream, ZipReadBatch, type ZipEntry } from "./extension-zip.js";
 import { MAX_RETAINED_PREVIOUS, PartialFileWriteError, type DirectoryIndex, type PreparedFileWrite, type ProjectFileStore } from "./project-file.js";
 import { foldPath, hasOverlayAncestor, normalizePath } from "./provider-paths.js";
 
@@ -44,9 +44,12 @@ export async function importSaves(
 ): Promise<string[]> {
   const { signal, confirmOverwrite } = options;
   const zip = /\.zip$/i.test(file.name);
-  const entries = zip
+  const archive = zip
     ? await openZip(file, { ...(signal && { signal }), maxBytes: MAX_BYTES, maxExpanded: MAX_BYTES, maxEntries: MAX_FILES, maxFileBytes: MAX_BYTES })
-    : [{ path: file.name, size: file.size, read: () => file.arrayBuffer().then(data => new Uint8Array(data)) }];
+    : undefined;
+  const entries: Pick<ZipEntry, "path" | "size" | "read">[] = archive
+    ?? [{ path: file.name, size: file.size, read: () => file.arrayBuffer().then(data => new Uint8Array(data)) }];
+  const batch = archive && new ZipReadBatch([...archive]);
   if (!entries.length) throw new Error("No save files found");
   const seen = new Set<string>();
   let total = 0;
@@ -72,7 +75,7 @@ export async function importSaves(
   const budget = { remaining: MAX_RETAINED_PREVIOUS };
   for (const { path, entry } of destinations) {
     signal?.throwIfAborted();
-    const data = new Blob([await entry.read(signal) as Uint8Array<ArrayBuffer>]);
+    const data = new Blob([await entry.read(signal, batch) as Uint8Array<ArrayBuffer>]);
     const prepared = await store.prepareWrite(path, budget, signal, directories);
     if (prepared.primary.data !== null || await store.fileExists(path, signal, directories)) conflicts.push(path);
     files.push({ path, data, prepared });

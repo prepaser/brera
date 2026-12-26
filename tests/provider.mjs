@@ -4749,6 +4749,51 @@ await assert.rejects(
   assert.equal(rawReads, 1);
 }
 
+{
+  const calls = new Map();
+  const fixture = (identity, files) => ({
+    ...mapProvider(identity, files, false),
+    async list(path) {
+      const key = `${identity}/${path}`;
+      calls.set(key, (calls.get(key) ?? 0) + 1);
+      if (!path) return [{ path: "resources", directory: true }];
+      return [...files.keys()].map((name) => ({ path: name, directory: false }));
+    },
+  });
+  const baseFiles = new Map(Array.from({ length: 120 }, (_, i) => [`resources/base${i}.png`, Uint8Array.of(i)]));
+  const extFiles = new Map(Array.from({ length: 120 }, (_, i) => [`resources/ext${i}.png`, Uint8Array.of(i)]));
+  const base = fixture("inventory-cache-base", baseFiles);
+  const ext = fixture("inventory-cache-ext", extFiles);
+  const overlay = new OverlayFileProvider(base, ext, "inventory-cache");
+  const first = await providerResourceInventory(overlay);
+  assert.equal(first.files.length, 240);
+  assert.ok((calls.get("inventory-cache-ext/resources") ?? 0) <= 4);
+  extFiles.set("resources/base1.png", Uint8Array.of(222));
+  const nestedFiles = new Map([["resources/base2.png", Uint8Array.of(223)]]);
+  const nested = new OverlayFileProvider(overlay, fixture("inventory-cache-top", nestedFiles), "inventory-cache-top");
+  const selected = await nested.captureFileRevision(["resources/base1.png", "resources/base2.png"]);
+  assert.deepEqual(selected.map(({ digest }) => digest), [
+    await digestBytes(Uint8Array.of(222)),
+    await digestBytes(Uint8Array.of(223)),
+  ]);
+  const baseFirst = new OverlayFileProvider(base, ext, "inventory-cache-base-first", true);
+  const [preferred] = await baseFirst.captureFileRevision(["resources/base1.png"]);
+  assert.equal(preferred.digest, await digestBytes(Uint8Array.of(1)));
+  const names = new Map([["resources/case.png", Uint8Array.of(4)], ["resources/CASE.png", Uint8Array.of(5)]]);
+  const cases = fixture("inventory-cache-cases", names);
+  cases.readFile = async (path) => names.get(path) ?? null;
+  const caseOverlay = new OverlayFileProvider(base, cases, "inventory-cache-cases");
+  const exact = await caseOverlay.captureFileRevision(["resources/case.png", "resources/CASE.png"]);
+  assert.deepEqual(exact.map(({ digest }) => digest), [await digestBytes(Uint8Array.of(4)), await digestBytes(Uint8Array.of(5))]);
+  await assert.rejects(caseOverlay.captureFileRevision(["resources/Case.png"]), /ambiguous case-insensitive matches/);
+  extFiles.set("resources/new.png", Uint8Array.of(3));
+  extFiles.delete("resources/ext0.png");
+  const second = await providerResourceInventory(overlay);
+  assert.notEqual(first.revision, second.revision);
+  assert.ok(second.files.some(({ path }) => path === "resources/new.png"));
+  assert.ok(!second.files.some(({ path }) => path === "resources/ext0.png"));
+}
+
 console.log("provider ok");
 } finally {
   await rm(directory, { recursive: true, force: true });

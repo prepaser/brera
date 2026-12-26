@@ -86,7 +86,7 @@ try {
 
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   const providerBundle = await build({
-    stdin: { contents: 'export { ZipFileProvider, ZipPathConflict } from "./web/runtime/zip-provider.ts"; export { ProjectFileStore } from "./web/runtime/project-file.ts"; export { importSaves } from "./web/runtime/save-transfer.ts"; export { writeZipStream } from "./web/runtime/extension-zip.ts";', resolveDir: process.cwd(), loader: "ts" },
+    stdin: { contents: 'export { ZipFileProvider, ZipPathConflict } from "./web/runtime/zip-provider.ts"; export { ProjectFileStore } from "./web/runtime/project-file.ts"; export { importSaves } from "./web/runtime/save-transfer.ts"; export { writeZipStream, readExtensionZip } from "./web/runtime/extension-zip.ts";', resolveDir: process.cwd(), loader: "ts" },
     bundle: true, format: "iife", globalName: "ZipProviderTest", platform: "browser", write: false,
   });
   await page.addScriptTag({ content: providerBundle.outputFiles[0].text });
@@ -133,6 +133,83 @@ try {
     await expectConflict(provider.validateTree());
     const recovery = await provider.recoveryFiles();
     if (recovery.length !== 2 || new TextDecoder().decode(await recovery[1].read()) !== "child") throw new Error("conflicting saves unavailable for recovery");
+  });
+  await page.evaluate(async () => {
+    const bytes = new TextEncoder().encode("data");
+    const paths = Array.from({ length: 40 }, (_, i) => `sav/slot${39 - i}.sav`);
+    const blob = await ZipProviderTest.writeZipStream(paths, async () => bytes);
+    const countReads = file => {
+      const slice = file.slice.bind(file);
+      let count = 0;
+      file.slice = (...args) => { count++; return slice(...args); };
+      return () => count;
+    };
+    const extension = new File([blob], "extension.zip");
+    const extensionReads = countReads(extension);
+    const files = await ZipProviderTest.readExtensionZip(extension);
+    if (files.map(file => file.path).join() !== paths.join()) throw new Error("Extension ZIP order changed");
+    if (extensionReads() > 3) throw new Error(`Extension ZIP read ${extensionReads()} ranges`);
+    const saved = [];
+    let confirmed;
+    const store = {
+      prepareWrite: async path => ({ path, primary: { data: bytes } }),
+      writePreparedFile: async (data, prepared) => {
+        if (new TextDecoder().decode(data) !== "data") throw new Error("Save contents changed");
+        saved.push(prepared.path);
+        return true;
+      },
+    };
+    const backup = new File([blob], "backup.zip");
+    const saveReads = countReads(backup);
+    await ZipProviderTest.importSaves(store, backup, {
+      useSaveFolder: true,
+      confirmOverwrite: async conflicts => { confirmed = [...conflicts]; return true; },
+    });
+    if (saved.join() !== paths.join() || confirmed.join() !== paths.join()) throw new Error("Save import order changed");
+    if (saveReads() > 3) throw new Error(`Save ZIP read ${saveReads()} ranges`);
+  });
+  await page.evaluate(async () => {
+    const bytes = new TextEncoder().encode("save");
+    const provider = new ZipProviderTest.ZipFileProvider(crypto.randomUUID(), [
+      { path: "sav/a/original.sav", size: bytes.length, read: async () => bytes },
+      { path: "sav/a/deleted.sav", size: bytes.length, read: async () => bytes },
+    ], "", "test");
+    await provider.deleteFile("sav/a/deleted.sav");
+    await provider.writeFile("sav/a/added.sav", bytes);
+    await provider.writeFile("sav/a/￿.sav", bytes);
+    await provider.writeFile("sav/ab/neighbor.sav", bytes);
+    const getAll = IDBObjectStore.prototype.getAll;
+    let count = -1;
+    IDBObjectStore.prototype.getAll = function (...args) {
+      const result = getAll.apply(this, args);
+      if (this.name === "files") result.addEventListener("success", () => { count = result.result.length; });
+      return result;
+    };
+    try {
+      const listed = await provider.list("SAV/A");
+      if (listed.map(item => item.path).join() !== "sav/a/added.sav,sav/a/original.sav,sav/a/￿.sav") throw new Error("ZIP directory listing changed");
+      if (count !== 3) throw new Error(`ZIP directory query returned ${count} records`);
+      await provider.writeFile("sav/a/later.sav", bytes);
+      if (!(await provider.list("sav/a")).some(item => item.path === "sav/a/later.sav")) throw new Error("ZIP directory listing became stale");
+    } finally {
+      IDBObjectStore.prototype.getAll = getAll;
+    }
+    const root = await navigator.storage.getDirectory();
+    const folder = crypto.randomUUID();
+    const directory = await root.getDirectoryHandle(folder, { create: true });
+    try {
+      const sav = await directory.getDirectoryHandle("sav", { create: true });
+      const a = await sav.getDirectoryHandle("a", { create: true });
+      const file = await a.getFileHandle("external.sav", { create: true });
+      const writable = await file.createWritable();
+      await writable.write(bytes);
+      await writable.close();
+      const external = new ZipProviderTest.ZipFileProvider(provider.identity.slice(4), [], "", "test", directory);
+      const names = (await external.list("sav/a")).map(item => item.path);
+      if (!names.includes("sav/a/added.sav") || !names.includes("sav/a/external.sav")) throw new Error("ZIP listing missed the external save folder");
+    } finally {
+      await root.removeEntry(folder, { recursive: true });
+    }
   });
   await page.evaluate(async () => {
     const bytes = new TextEncoder().encode("new");

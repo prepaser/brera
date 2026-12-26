@@ -2658,11 +2658,12 @@ async function reloadProject(game: ActiveGameRecord, watch: ReloadWatch, signal:
   if (!ready()) return;
 
   let observedRevision: ReloadRevision;
+  const localSources = new LocalSourceCache(signal, { persistent: false });
   reloadProgressStatusRevision = null;
   try {
     const resourceSeconds = localResourcePoll?.valueAsNumber || 30;
     const resourceDelay = Math.max(1, Math.min(600, resourceSeconds)) * 1_000;
-    observedRevision = await watch.revision({ signal }, undefined, resourceDelay);
+    observedRevision = await watch.revision({ signal, localSources }, undefined, resourceDelay);
   } catch (error) {
     if (presentable()) reportReloadFailure(error, null, true);
     return;
@@ -2683,7 +2684,12 @@ async function reloadProject(game: ActiveGameRecord, watch: ReloadWatch, signal:
   try {
     setStatus(resourcesOnly ? "Hot reload: reloading resources" : "Hot reload: compiling changes");
     reloadProgressStatusRevision = statusRevision;
-    const stable = resourcesOnly ? null : await rebuildStable(watch, current, signal);
+    let stable;
+    try {
+      stable = resourcesOnly ? null : await rebuildStable(watch, current, signal, localSources);
+    } finally {
+      localSources.discard();
+    }
     if (!resourcesOnly && !stable) return;
     const build = stable?.build;
     const revision = stable?.revision ?? observedRevision;

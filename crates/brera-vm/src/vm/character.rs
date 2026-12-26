@@ -420,20 +420,21 @@ impl Vm {
         if valid_character {
             for index in 0..length {
                 let index = index as i64;
+                let character_indices = [character, index];
+                let plain_indices = [index];
                 let delta_indices = if character_values {
-                    vec![character, index]
+                    character_indices.as_slice()
                 } else {
-                    vec![index]
+                    plain_indices.as_slice()
                 };
-                let increase = self.get(up, &delta_indices).as_int();
-                let decrease = self.get(down, &delta_indices).as_int();
+                let increase = self.get(up, delta_indices).as_int();
+                let decrease = self.get(down, delta_indices).as_int();
                 if increase <= 0 && decrease <= 0 {
                     continue;
                 }
-                let palam_indices = vec![character, index];
-                let current = self.get(palam, &palam_indices).as_int();
+                let current = self.get(palam, &character_indices).as_int();
                 let updated = current.wrapping_add(increase).wrapping_sub(decrease);
-                self.set_internal(palam, palam_indices, Value::Int(updated));
+                self.set_internal(palam, character_indices.into(), Value::Int(updated));
                 if (!self.skip_display && !self.train_control.skip_print) || self.no_skip_depth != 0
                 {
                     let name = self.get(palam_name, &[index]).as_string();

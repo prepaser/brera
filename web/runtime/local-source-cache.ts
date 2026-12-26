@@ -232,7 +232,7 @@ export class LocalSourceCache {
   readonly #folders = new Map<string, Promise<Folder>>();
   readonly #digests = new WeakMap<Uint8Array, Promise<string>>();
 
-  constructor(private readonly signal: AbortSignal) {}
+  constructor(private readonly signal: AbortSignal, private readonly options: { persistent?: boolean } = {}) {}
 
   digest(data: Uint8Array): Promise<string> {
     let digest = this.#digests.get(data);
@@ -249,7 +249,9 @@ export class LocalSourceCache {
   folder(identity: string): Promise<Folder> {
     let folder = this.#folders.get(identity);
     if (!folder) {
-      folder = loadFolder(identity, this.signal).catch(() => new Folder());
+      folder = this.options.persistent !== false
+        ? loadFolder(identity, this.signal).catch(() => new Folder())
+        : Promise.resolve(new Folder());
       this.#folders.set(identity, folder);
     }
     return folder;
@@ -261,6 +263,10 @@ export class LocalSourceCache {
       await folder.save(this.signal);
       this.signal.throwIfAborted();
     }
+    this.#folders.clear();
+  }
+
+  discard(): void {
     this.#folders.clear();
   }
 }

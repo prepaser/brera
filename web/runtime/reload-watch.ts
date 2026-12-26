@@ -315,8 +315,9 @@ export async function rebuildStable(
   watch: ReloadWatch,
   current: () => boolean,
   signal: AbortSignal,
+  localSources?: ProjectScanOptions["localSources"],
 ): Promise<VerifiedBuild | null> {
-  const options = { signal };
+  const options = { signal, ...(localSources && { localSources }) };
   for (let attempt = 0; attempt < HOT_RELOAD_STABLE_BUILD_ATTEMPTS; attempt += 1) {
     const result = await watch.rebuild(current, options, () => options);
     if (result || !current()) return result;

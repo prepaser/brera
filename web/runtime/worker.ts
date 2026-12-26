@@ -103,6 +103,7 @@ async function boot(): Promise<void> {
   removeBootstrapListener = null;
   const runtime = new Runtime();
   let compatibilityTimer: number | undefined;
+  let cacheHit = false;
   function prepareCompatibility(): void {
     compatibilityTimer = undefined;
     if (activeRequest) return;
@@ -114,11 +115,12 @@ async function boot(): Promise<void> {
   }
 
   function scheduleCompatibility(response: RuntimeResponse): void {
+    if (response.type === "loaded") cacheHit = response.cacheHit;
     const idle = response.type === "event" && response.event.type === "needInput" && response.event.timeoutMs === null;
     // Cache writes return bytes. Let the writer finish before using the same worker.
     const resume = compatibilityTimer !== undefined && response.type === "bytes";
     if (compatibilityTimer !== undefined) scope.clearTimeout(compatibilityTimer);
-    compatibilityTimer = idle || resume ? scope.setTimeout(prepareCompatibility, 1_250) : undefined;
+    compatibilityTimer = idle || resume ? scope.setTimeout(prepareCompatibility, cacheHit && idle ? 250 : 1_250) : undefined;
   }
 
   const sharedMemory = new SharedMemoryStore();

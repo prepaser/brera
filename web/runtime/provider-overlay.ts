@@ -31,6 +31,7 @@ import { abortableHostWait, schedulerYield } from "./runtime-helpers.js";
 import { mapProviderTasks } from "./provider-revision.js";
 import {
   OverlayStateBusyError,
+  OverlayListingCache as ListingCache,
   type OverlayStateReader,
   knownResourceSize,
   committedPreviousOverlayState,
@@ -41,6 +42,7 @@ import {
   overlayReservationExpired,
   overlayStateKey,
   overlayStateReader,
+  overlayListingCache,
   overlayStateScope,
   releaseOverlayStateReservation,
   saveOverlayState,
@@ -51,7 +53,6 @@ import {
 const OVERLAY_RECOVERY_TIMEOUT_MS = 500;
 const OVERLAY_INITIALIZATION_TIMEOUT_MS = 30_000;
 const MAX_DIRECT_ANCESTOR_LOOKUPS = 64;
-type ListingCache = Map<FileProvider, Map<string, Promise<ProviderEntry[]>>>;
 
 export class OverlayFileProvider implements FileProvider {
   readonly kind = "overlay";
@@ -254,7 +255,7 @@ export class OverlayFileProvider implements FileProvider {
     signal?: AbortSignal,
     onProgress?: ProviderProgressObserver,
   ): Promise<ProviderEntry[]> {
-    return this.listWithCache(path, signal, onProgress, new Map());
+    return this.listWithCache(path, signal, onProgress, new ListingCache());
   }
 
   private async listWithCache(
@@ -269,8 +270,8 @@ export class OverlayFileProvider implements FileProvider {
     return this.withMutation(async () => {
       signal?.throwIfAborted();
       if (this.#baseFirst) return this.listBaseFirst(path, signal, onProgress, cache);
-      if (path && await this.hasOverlayFileAncestor(path, signal)) return [];
-      const overlayEntry = path ? await this.overlayEntry(path, signal) : undefined;
+      if (path && await this.hasOverlayFileAncestor(path, signal, cache)) return [];
+      const overlayEntry = path ? await this.overlayEntry(path, signal, cache) : undefined;
       if (overlayEntry && !overlayEntry.directory) return [];
       let base: ProviderEntry[];
       let overlay: ProviderEntry[];
@@ -279,16 +280,13 @@ export class OverlayFileProvider implements FileProvider {
         base = baseEntry?.directory
           ? await this.listBaseDirectory(baseEntry.path, signal, onProgress, cache)
           : [];
-        overlay = await abortableHostWait(
-          this.#overlay.list(overlayEntry.path, signal, onProgress),
-          signal,
-        );
+        overlay = await this.listProvider(this.#overlay, overlayEntry.path, signal, onProgress, cache);
       } else {
         [base, overlay] = await Promise.all([
           baseEntry?.directory
             ? this.listBaseDirectory(baseEntry.path, signal, onProgress, cache)
             : this.listBaseDirectory(path, signal, onProgress, cache),
-          abortableHostWait(this.#overlay.list(path, signal, onProgress), signal),
+          this.listProvider(this.#overlay, path, signal, onProgress, cache),
         ]);
       }
       signal?.throwIfAborted();
@@ -297,7 +295,7 @@ export class OverlayFileProvider implements FileProvider {
         ...overlay.filter((entry) => !(entry.literalBackslash || entry.invalidUtf8)).map((entry) => entry.path),
       ], signal);
       await this.reconcileList(path, base.filter((entry) => !(entry.literalBackslash || entry.invalidUtf8)), signal);
-      if (await this.hasOverlayFileAtOrAbove(path, signal)) return [];
+      if (await this.hasOverlayFileAtOrAbove(path, signal, cache)) return [];
       if (this.isShadowedDirectory(path)) return [];
       const baseByKey = new Map(base.filter((entry) => !(entry.literalBackslash || entry.invalidUtf8)).map((entry) => [overlayPathKey(entry.path), entry]));
       const baseByPath = new Map<string, ProviderEntry>();
@@ -332,7 +330,7 @@ export class OverlayFileProvider implements FileProvider {
     signal?: AbortSignal,
     onProgress?: ProviderProgressObserver,
   ): Promise<Uint8Array | null> {
-    return this.readFileWithCache(path, signal, onProgress, new Map());
+    return this.readFileWithCache(path, signal, onProgress, new ListingCache());
   }
 
   async captureFileRevision(
@@ -341,6 +339,7 @@ export class OverlayFileProvider implements FileProvider {
   ): Promise<readonly ProviderScanFileReceipt[]> {
     const { signal: ownerSignal, onProgress } = options;
     const reader = (options as ProviderRequestOptions & { [overlayStateReader]?: OverlayStateReader })[overlayStateReader];
+    const cache = (options as ProviderRequestOptions & { [overlayListingCache]?: ListingCache })[overlayListingCache] ?? new ListingCache();
     ownerSignal?.throwIfAborted();
     await this.ready(ownerSignal);
     return mapProviderTasks(normalizedRevisionPaths(paths), 8, ownerSignal, async (path, signal) => {
@@ -369,7 +368,6 @@ export class OverlayFileProvider implements FileProvider {
           return { path, digest: await digestBytes(data), bytes: data.byteLength };
         }
         if (this.#deleted.has(key)) return null;
-        const cache: ListingCache = new Map();
         let provider: FileProvider;
         let physicalPath: string;
         if (this.#baseFirst) {
@@ -383,20 +381,22 @@ export class OverlayFileProvider implements FileProvider {
           provider = entry ? this.#base : this.#overlay;
           physicalPath = (entry ?? fallback)!.path;
         } else {
-          if (await this.hasOverlayFileAncestor(normalized, signal)) {
+          if (await this.hasOverlayFileAncestor(normalized, signal, cache)) {
             return { path, digest: "missing" };
           }
-          const entry = await this.overlayEntry(normalized, signal);
+          const entry = await this.overlayEntry(normalized, signal, cache);
           if (entry?.directory) return { path, digest: "missing" };
           provider = entry ? this.#overlay : this.#base;
           physicalPath = entry?.path ?? normalized;
         }
         if (provider.captureFileRevision) {
-          const values = await abortableHostWait(provider.captureFileRevision([physicalPath], {
+          const revisionOptions = {
             ...options,
+            [overlayListingCache]: cache,
             ...(signal ? { signal } : {}),
             onProgress: progress,
-          }), signal);
+          };
+          const values = await abortableHostWait(provider.captureFileRevision([physicalPath], revisionOptions), signal);
           if (values.length !== 1 || values[0]?.path !== physicalPath) {
             throw new Error(`resource revision returned an invalid receipt for ${physicalPath}`);
           }
@@ -418,7 +418,7 @@ export class OverlayFileProvider implements FileProvider {
       const bytes = await this.readFileWithCache(path, signal, (delta) => {
         if (delta > 0) observed += delta;
         progress(delta);
-      }, new Map());
+      }, new ListingCache());
       if (bytes && bytes.byteLength > observed) progress(bytes.byteLength - observed);
       return { path, digest: bytes ? await digestBytes(bytes) : "missing", ...(bytes ? { bytes: bytes.byteLength } : {}) };
     });
@@ -440,7 +440,7 @@ export class OverlayFileProvider implements FileProvider {
         return exists;
       }
       if (this.isHidden(path)) return false;
-      const cache: ListingCache = new Map();
+      const cache = new ListingCache();
       if (this.#baseFirst) {
         if (await this.hasPreferredFile(path, false, signal, cache)) return false;
         const entry = await this.baseEntry(path, signal, cache);
@@ -448,8 +448,8 @@ export class OverlayFileProvider implements FileProvider {
         const fallback = await this.resolveOverlayEntry(path, signal, cache);
         return !!fallback && !fallback.directory && await this.providerFileExists(this.#overlay, fallback.path, signal);
       }
-      if (await this.hasOverlayFileAncestor(path, signal)) return false;
-      const entry = await this.overlayEntry(path, signal);
+      if (await this.hasOverlayFileAncestor(path, signal, cache)) return false;
+      const entry = await this.overlayEntry(path, signal, cache);
       if (entry) return !entry.directory && await this.providerFileExists(this.#overlay, entry.path, signal);
       return this.providerFileExists(this.#base, path, signal);
     }, signal);
@@ -510,8 +510,8 @@ export class OverlayFileProvider implements FileProvider {
           ? null
           : abortableHostWait(this.#overlay.readFile(fallback.path, signal, onProgress), signal);
       }
-      if (await this.hasOverlayFileAncestor(path, signal)) return null;
-      const entry = await this.overlayEntry(path, signal);
+      if (await this.hasOverlayFileAncestor(path, signal, cache)) return null;
+      const entry = await this.overlayEntry(path, signal, cache);
       if (entry) {
         return entry.directory
           ? null
@@ -952,7 +952,7 @@ export class OverlayFileProvider implements FileProvider {
       signal?.throwIfAborted();
       const requested = joinPath(directory, parts[index]!);
       const entries = await this.listProvider(this.#base, directory, signal, undefined, cache);
-      entry = selectOverlayIdentityEntry(entries, parts[index]!, requested) ?? undefined;
+      entry = this.selectEntry(entries, parts[index]!, requested, cache) ?? undefined;
       if (!entry || (index < parts.length - 1 && !entry.directory)) return null;
       directory = entry.path;
     }
@@ -969,14 +969,15 @@ export class OverlayFileProvider implements FileProvider {
     }
   }
 
-  private async overlayEntry(path: string, signal?: AbortSignal): Promise<ProviderEntry | undefined> {
+  private async overlayEntry(path: string, signal?: AbortSignal, cache?: ListingCache): Promise<ProviderEntry | undefined> {
     const normalized = normalizePath(path);
     try {
-      const entries = await abortableHostWait(this.#overlay.list(parentPath(normalized), signal), signal);
-      return selectOverlayIdentityEntry(
+      const entries = await this.listProvider(this.#overlay, parentPath(normalized), signal, undefined, cache);
+      return this.selectEntry(
         entries,
         normalized.slice(normalized.lastIndexOf("/") + 1),
         normalized,
+        cache,
       ) ?? undefined;
     } catch (error) {
       if (error instanceof Error && error.name === "TypeMismatchError") return undefined;
@@ -1066,15 +1067,15 @@ export class OverlayFileProvider implements FileProvider {
     return this.#written.has(key) || this.#deleted.has(key) || hasOverlayAncestor(key, this.#deleted, this.#written);
   }
 
-  private async hasOverlayFileAtOrAbove(path: string, signal?: AbortSignal): Promise<boolean> {
+  private async hasOverlayFileAtOrAbove(path: string, signal?: AbortSignal, cache?: ListingCache): Promise<boolean> {
     const normalized = normalizePath(path, true);
     if (!normalized) return false;
-    const entry = await this.overlayEntry(normalized, signal);
+    const entry = await this.overlayEntry(normalized, signal, cache);
     if (entry && !entry.directory) return true;
-    return this.hasOverlayFileAncestor(normalized, signal);
+    return this.hasOverlayFileAncestor(normalized, signal, cache);
   }
 
-  private async hasOverlayFileAncestor(path: string, signal?: AbortSignal): Promise<boolean> {
+  private async hasOverlayFileAncestor(path: string, signal?: AbortSignal, cache?: ListingCache): Promise<boolean> {
     const normalized = normalizePath(path, true);
     if (!normalized) return false;
     if (
@@ -1090,12 +1091,12 @@ export class OverlayFileProvider implements FileProvider {
         const requested = joinPath(directory, name);
         let entries: ProviderEntry[];
         try {
-          entries = await abortableHostWait(this.#overlay.list(directory, signal), signal);
+          entries = await this.listProvider(this.#overlay, directory, signal, undefined, cache);
         } catch (error) {
           if (error instanceof Error && error.name === "TypeMismatchError") return true;
           throw error;
         }
-        const entry = selectOverlayIdentityEntry(entries, name, requested);
+        const entry = this.selectEntry(entries, name, requested, cache);
         if (!entry) return false;
         if (!entry.directory) return true;
         directory = entry.path;
@@ -1106,7 +1107,7 @@ export class OverlayFileProvider implements FileProvider {
     let visited = 0;
     while (end > 0) {
       signal?.throwIfAborted();
-      const entry = await this.overlayEntry(foldPath(normalized.slice(0, end)), signal);
+      const entry = await this.overlayEntry(foldPath(normalized.slice(0, end)), signal, cache);
       if (entry && !entry.directory) return true;
       end = normalized.lastIndexOf("/", end - 1);
       if (++visited % 64 === 0) await abortableHostWait(schedulerYield(), signal);
@@ -1189,11 +1190,27 @@ export class OverlayFileProvider implements FileProvider {
       signal?.throwIfAborted();
       const requested = joinPath(directory, parts[index]!);
       const entries = await this.listProvider(this.#overlay, directory, signal, undefined, cache);
-      entry = selectOverlayIdentityEntry(entries, parts[index]!, requested) ?? undefined;
+      entry = this.selectEntry(entries, parts[index]!, requested, cache) ?? undefined;
       if (!entry || (index < parts.length - 1 && !entry.directory)) return undefined;
       directory = entry.path;
     }
     return entry;
+  }
+
+  private selectEntry(entries: ProviderEntry[], name: string, path: string, cache?: ListingCache): ProviderEntry | null {
+    if (!cache) return selectOverlayIdentityEntry(entries, name, path);
+    let index = cache.indices.get(entries);
+    if (!index) {
+      index = new Map();
+      for (const entry of entries) {
+        const key = foldPath(entry.path.slice(entry.path.lastIndexOf("/") + 1));
+        const group = index.get(key);
+        if (group) group.push(entry);
+        else index.set(key, [entry]);
+      }
+      cache.indices.set(entries, index);
+    }
+    return selectOverlayIdentityEntry(index.get(foldPath(name)) ?? [], name, path);
   }
 
   private listProvider(

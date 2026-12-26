@@ -46,24 +46,24 @@ impl Vm {
             }
             _ => {}
         }
-        if !code.iter().all(|op| {
-            matches!(
-                op,
-                ExprOp::Int(_)
-                    | ExprOp::Load(_)
-                    | ExprOp::Unary(_)
-                    | ExprOp::Binary(_)
-                    | ExprOp::BinaryRightFirst(_)
-            )
-        }) {
-            return None;
+        for op in code {
+            match op {
+                ExprOp::Int(_) | ExprOp::Load(_) | ExprOp::Unary(_) | ExprOp::Binary(_) => {}
+                ExprOp::BinaryRightFirst(_) => {
+                    if !self.simple_integer_expression_supported(code) {
+                        return None;
+                    }
+                    break;
+                }
+                _ => return None,
+            }
         }
-        if code
-            .iter()
-            .any(|op| matches!(op, ExprOp::BinaryRightFirst(_)))
-            && !self.simple_integer_expression_supported(code)
-        {
-            return None;
+        self.eval_integer_ops(code, span)
+    }
+
+    fn eval_integer_ops(&mut self, code: &ExprCode, span: Span) -> Option<Result<i64, VmEvent>> {
+        if let [ExprOp::Int(right), ExprOp::BinaryRightFirst(expression)] = code.as_slice() {
+            return self.eval_right_first(expression, *right, span);
         }
         let mut stack = SmallVec::<[i64; 4]>::new();
         for op in code {
@@ -96,18 +96,7 @@ impl Vm {
                 }
                 ExprOp::BinaryRightFirst(expression) => {
                     let right = stack.pop()?;
-                    if right == 0 {
-                        match self.binary_integer(expression.operation, 0, right, span) {
-                            Ok(_) => unreachable!("right-first zero operation was not division"),
-                            Err(event) => return Some(Err(event)),
-                        }
-                    }
-                    let left = match self.eval_simple_integer_expression(&expression.left, span) {
-                        Some(Ok(value)) => value,
-                        Some(Err(event)) => return Some(Err(event)),
-                        None => return None,
-                    };
-                    match self.binary_integer(expression.operation, left, right, span) {
+                    match self.eval_right_first(expression, right, span)? {
                         Ok(value) => value,
                         Err(event) => return Some(Err(event)),
                     }
@@ -121,6 +110,19 @@ impl Vm {
         } else {
             Err(self.fault("E_EXPR_RESULT", "invalid expression result", span))
         })
+    }
+
+    fn eval_right_first(
+        &mut self,
+        expression: &brera_core::BinaryRightFirstExpr,
+        right: i64,
+        span: Span,
+    ) -> Option<Result<i64, VmEvent>> {
+        if right == 0 {
+            return Some(self.binary_integer(expression.operation, 0, right, span));
+        }
+        let left = self.eval_integer_ops(&expression.left, span)?;
+        Some(left.and_then(|value| self.binary_integer(expression.operation, value, right, span)))
     }
 
     pub(super) fn eval_simple_expression(

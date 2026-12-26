@@ -26,6 +26,9 @@ for (let index = -warmups; index < runs; index += 1) {
     String(config.iterations),
   ]);
   const report = JSON.parse(result.stdout.trim().split(/\r?\n/u).at(-1) ?? "");
+  for (const name of Object.keys(report.workloads)) {
+    if (!samples.has(name)) samples.set(name, []);
+  }
   for (const [name, values] of samples) {
     const value = report.workloads?.[name]?.runMs;
     assert.ok(Number.isFinite(value) && value >= 0, `${name} runMs`);
@@ -37,6 +40,10 @@ let failed = false;
 for (const [name, values] of samples) {
   const medianMs = median(values);
   const baselineMs = config.workloads[name];
+  if (baselineMs === undefined) {
+    console.log(JSON.stringify({ name, samplesMs: values, medianMs, baselineMs: null }));
+    continue;
+  }
   const limitMs = baselineMs * (1 + config.threshold);
   const passed = medianMs <= limitMs;
   console.log(JSON.stringify({

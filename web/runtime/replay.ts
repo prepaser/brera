@@ -1631,8 +1631,10 @@ async function workerFingerprint(value: unknown, signal?: AbortSignal): Promise<
     let pending = 0;
     for await (const chunk of encodePacketChunks(value, signal)) {
       if (failure) throw failure;
-      worker.postMessage(chunk);
-      pending += chunk.byteLength;
+      // The packet encoder may reuse its backing buffer on the next yield.
+      const owned = new Uint8Array(chunk);
+      pending += owned.byteLength;
+      worker.postMessage(owned, [owned.buffer]);
       if (pending >= 2 * 1024 * 1024) {
         await exchange("flush");
         pending = 0;

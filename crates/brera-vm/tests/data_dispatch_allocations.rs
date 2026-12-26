@@ -69,6 +69,10 @@ fn program(command: &str, alternatives: usize) -> brera_core::Program {
         text.push_str("PRINTSL OUT:0\n");
     }
     text.push_str("RETURN\n");
+    compile(text)
+}
+
+fn compile(text: String) -> brera_core::Program {
     compile_bundle(ProgramBundle {
         sources: vec![ProgramSource {
             path: "ERB/DATA_DISPATCH_ALLOC.ERB".into(),
@@ -136,4 +140,23 @@ fn data_dispatch_allocation_does_not_scale_with_choice_count() {
             "{command} run allocation scaled with choices: one={one}, many={many}"
         );
     }
+}
+
+#[test]
+fn row_sum_allocations_do_not_scale_with_range_length() {
+    let allocated = |end| {
+        let program = compile(format!(
+            "#DIM MATRIX, 2, 10000\n@SYSTEM_TITLE\nMATRIX:1:4 = 13\nX = SUMARRAY(MATRIX:1:0, 2, {end})\nIF X != 13\nTHROW invalid sum\nENDIF\nRETURN\n"
+        ));
+        let mut vm = Vm::new_without_load_label(program);
+        ALLOCATED.set(0);
+        run_to_halt(&mut vm, "SUMARRAY");
+        ALLOCATED.get()
+    };
+    let small = allocated(10);
+    let large = allocated(10_000);
+    assert!(
+        large <= small + 4096,
+        "row sum allocated {small} vs {large} bytes"
+    );
 }

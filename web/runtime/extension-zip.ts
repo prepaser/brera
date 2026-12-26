@@ -132,8 +132,9 @@ export async function readExtensionZip(file: Blob): Promise<ZipFile[]> {
     utf8Only: true,
   });
   const files: ZipFile[] = [];
+  const batch = new ZipReadBatch([...entries]);
   for (const entry of entries) {
-    files.push({ path: entry.path, data: new Blob([await entry.read() as Uint8Array<ArrayBuffer>]) });
+    files.push({ path: entry.path, data: new Blob([await entry.read(undefined, batch) as Uint8Array<ArrayBuffer>]) });
   }
   return files;
 }

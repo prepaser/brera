@@ -8,7 +8,7 @@ use serde::{
     ser::{SerializeSeq, SerializeStruct},
 };
 use sha2::{Digest, Sha256};
-use std::io::{self, Write};
+use std::io::{self, BufWriter, Write};
 
 pub(crate) const CONTINUATION_COMPATIBILITY_VERSION: u32 = 1;
 pub(crate) const VM_CONTINUATION_ABI: u32 = 1;
@@ -33,12 +33,22 @@ pub(crate) fn continuation_compatibility(program: &Program) -> ContinuationCompa
 #[derive(Default)]
 struct HashWriter(Sha256);
 
-#[derive(Default)]
 pub(super) struct CompatibilityHasher {
-    writer: HashWriter,
+    writer: BufWriter<HashWriter>,
     field: usize,
     offset: usize,
     templates: Option<Vec<usize>>,
+}
+
+impl Default for CompatibilityHasher {
+    fn default() -> Self {
+        Self {
+            writer: BufWriter::new(HashWriter::default()),
+            field: 0,
+            offset: 0,
+            templates: None,
+        }
+    }
 }
 
 impl CompatibilityHasher {
@@ -51,7 +61,7 @@ impl CompatibilityHasher {
     }
 
     pub(super) fn step(&mut self, program: &Program) -> Option<ContinuationCompatibility> {
-        fn encode(writer: &mut HashWriter, value: &impl Serialize) {
+        fn encode(writer: &mut BufWriter<HashWriter>, value: &impl Serialize) {
             rmp_serde::encode::write_named(writer, value)
                 .expect("program compatibility serialization");
         }
@@ -184,10 +194,11 @@ impl CompatibilityHasher {
         );
         scalar!("builtins", BuiltinRegistry);
         assert_eq!(field, FIELDS as usize);
+        self.writer.flush().expect("program compatibility digest");
         Some(ContinuationCompatibility {
             version: CONTINUATION_COMPATIBILITY_VERSION,
             vm_abi: VM_CONTINUATION_ABI,
-            digest: self.writer.0.clone().finalize().into(),
+            digest: self.writer.get_ref().0.clone().finalize().into(),
         })
     }
 }

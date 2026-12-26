@@ -98,7 +98,7 @@ The generator embeds the JavaScript and data notices from `runtime/THIRD_PARTY_N
 
 ### Pipeline
 
-1. Cargo builds `brera-wasm` for `wasm32-unknown-unknown`.
+1. Cargo builds `brera-wasm` for `wasm32-unknown-unknown`. The player build sets `brera-core` to `opt-level = 3` to speed up game compilation. Native builds keep their workspace profile.
 2. `wasm-opt -O3` optimizes the module and `brera-build` generates its JS ABI. `BRERA_WASM_OPT_LEVEL` accepts `-Oz`, `-O2`, or `-O3` for reproducible size and speed comparisons.
 3. esbuild bundles the Worker without the Wasm payload and bundles the main-thread UI.
 4. The Go generator embeds both bundles, HTML, CSS, WOFF2, and the validated final wasm-bindgen Wasm as deterministic gzip bytes encoded in base64 inside the inert `#brera-wasm` asset script. The `.wasm` build artifact itself remains uncompressed.
@@ -153,7 +153,7 @@ npm run check:project -- /path/to/era --target http-pack
 
 The default is `browser-loose`. Index and pack checks require the corresponding artifact in the folder and use the browser's artifact parsers without requesting the server. These checks cover source discovery, decoding, and admission limits. A project needs at least one admitted ERB or ERH source, and indexed project files selected by the scan policy must exist. To check excluded startup functions after native compilation, use `brera-cli check <project> --require-startup`.
 
-Generate static HTTP source packs and indexes before publishing a project:
+On static HTTP hosts, publish the source pack alongside the index and regenerate both with every source change. The index lists paths, so the browser still fetches and revalidates each file. The pack combines the source bodies into a single download. Use live files for projects edited over WebDAV.
 
 ```sh
 npm run gen:project-index -- /path/to/era

@@ -252,6 +252,43 @@ fn map_removals_keep_allocation_accounting_current() {
 }
 
 #[test]
+fn clearing_a_map_preserves_other_maps_and_recovers_invalid_accounting() {
+    let mut runtime = vm("@SYSTEM_TITLE\nRETURN\n");
+    let call = |runtime: &mut Vm, id, args: &[Value], name| {
+        runtime
+            .eval_map_builtin(id, args, name, Span::default())
+            .unwrap()
+            .unwrap()
+    };
+    let mut retired = StringMap::new();
+    retired.insert("old".into(), "value".into());
+    runtime.data.retired_string_maps.insert(1, retired);
+    runtime.map_allocation = None;
+    let clear = [Value::String("clear")];
+    let other = [Value::String("other")];
+    for args in [&clear, &other] {
+        call(&mut runtime, builtin_id::MAP_CREATE, args, "MAP_CREATE");
+    }
+    let set = |runtime: &mut Vm, name: Value| {
+        let args = [name, Value::String("key😀"), Value::String("value😀")];
+        call(runtime, builtin_id::MAP_SET, &args, "MAP_SET");
+    };
+    set(&mut runtime, other[0].clone());
+    let before = runtime.map_allocation.expect("allocation cached");
+    set(&mut runtime, clear[0].clone());
+    call(&mut runtime, builtin_id::MAP_CLEAR, &clear, "MAP_CLEAR");
+    assert_eq!(runtime.map_allocation, Some(before));
+    assert_eq!(runtime.data.retired_string_maps[&1].len(), 1);
+
+    set(&mut runtime, clear[0].clone());
+    runtime.map_allocation = Some((0, 0));
+    call(&mut runtime, builtin_id::MAP_CLEAR, &clear, "MAP_CLEAR");
+    assert_eq!(runtime.map_allocation, None);
+    set(&mut runtime, other[0].clone());
+    assert_eq!(runtime.map_allocation, Some(before));
+}
+
+#[test]
 fn map_creation_stops_at_snapshot_collection_limit() {
     let mut runtime = vm("@SYSTEM_TITLE\nRETURN\n");
     for index in 0..super::persistence::MAX_SNAPSHOT_STRING_MAPS {
@@ -599,7 +636,7 @@ fn map_snapshot_bytes_charge_replaced_keys_once() {
         )
         .unwrap()
         .unwrap();
-    assert!(runtime.map_allocation.is_none());
+    assert_eq!(runtime.map_allocation, Some((0, "map".len() * 2)));
     runtime
         .eval_map_builtin(
             builtin_id::MAP_SET,

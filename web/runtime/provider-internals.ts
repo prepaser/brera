@@ -53,6 +53,11 @@ export const MAX_RESOURCE_BYTES = 1024 * 1024 * 1024;
 const EMPTY_RESOURCE_DIGEST = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 const resourceSizes = new WeakMap<FileProvider, Map<string, { digest: string; bytes: number }>>();
 export const overlayStateReader = Symbol("overlayStateReader");
+export const overlayListingCache = Symbol("overlayListingCache");
+
+export class OverlayListingCache extends Map<FileProvider, Map<string, Promise<ProviderEntry[]>>> {
+  readonly indices = new WeakMap<ProviderEntry[], Map<string, ProviderEntry[]>>();
+}
 
 export class OverlayStateReader {
   #database: Promise<IDBDatabase> | null = null;
@@ -645,6 +650,7 @@ async function resourceRevision(
   const sizeCache = sizes;
   let active = true;
   const stateReader = new OverlayStateReader();
+  const listings = new OverlayListingCache();
   const reader = batch ?? provider.createReadBatch?.() ?? provider;
   const files = await mapProviderTasks(paths, 8, options.signal, async (path, signal) => {
     const memory = snapshot?.files.get(foldPath(path));
@@ -665,6 +671,7 @@ async function resourceRevision(
     const request = {
       ...options,
       [overlayStateReader]: stateReader,
+      [overlayListingCache]: listings,
       ...(signal ? { signal } : {}),
       ...(sizeCache.get(path)?.digest ? { expectedDigest: sizeCache.get(path)!.digest } : {}),
       onProgress: (delta: number) => {

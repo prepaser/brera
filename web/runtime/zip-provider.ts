@@ -87,9 +87,16 @@ export class ZipFileProvider implements FileProvider {
     } finally { db.close(); }
   }
 
-  async #changes(signal?: AbortSignal): Promise<Map<string, Change>> {
-    const items = await this.#transaction<Change[]>("readonly", store =>
-      store.getAll(IDBKeyRange.bound([this.identity], [this.identity, []])), signal);
+  #descendants(key: string, signal?: AbortSignal) {
+    // "0" is the exclusive upper bound after "/" in IndexedDB string order.
+    const range = key
+      ? IDBKeyRange.bound([this.identity, key + "/"], [this.identity, key + "0"], false, true)
+      : IDBKeyRange.bound([this.identity], [this.identity, []]);
+    return this.#transaction<Change[]>("readonly", store => store.getAll(range), signal);
+  }
+
+  async #changes(signal?: AbortSignal, directory = ""): Promise<Map<string, Change>> {
+    const items = await this.#descendants(foldPath(normalizePath(directory, true)), signal);
     return new Map(items?.map(item => [foldPath(item.path), item]));
   }
 
@@ -183,7 +190,7 @@ export class ZipFileProvider implements FileProvider {
   }
 
   async list(path: string, signal?: AbortSignal): Promise<ProviderEntry[]> {
-    return this.#list(path, await this.#changes(signal), signal);
+    return this.#list(path, await this.#changes(signal, path), signal);
   }
 
   #hasUniqueKey(path: string): boolean {
@@ -296,9 +303,7 @@ export class ZipFileProvider implements FileProvider {
       const change = await this.#transaction<Change>("readonly", store => store.get([this.identity, parent]), signal);
       if (change ? change.data : this.#files.has(parent)) throw new ZipPathConflict(this, path);
     }
-    // The exclusive upper bound is the character after "/" in IndexedDB string order.
-    const descendants = IDBKeyRange.bound([this.identity, key + "/"], [this.identity, key + "0"], false, true);
-    const branch = await this.#transaction<Change[]>("readonly", store => store.getAll(descendants), signal);
+    const branch = await this.#descendants(key, signal);
     if (branch?.some(change => change.data)) throw new ZipPathConflict(this, path);
   }
 

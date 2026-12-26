@@ -661,6 +661,50 @@ try {
     return result;
   });
   assert.deepEqual(staggeredImages, { calls: 8, images: 8 });
+  const batchedAppend = await page.evaluate(() => {
+    const run = (batch) => {
+      const root = document.createElement("div");
+      root.style.cssText = "font:16px monospace;width:160px;height:120px;overflow:auto";
+      document.body.append(root);
+      const model = new BreraConsoleRendererTest.ConsoleModel();
+      const renderer = new BreraConsoleRendererTest.ConsoleRenderer(root, { limit: 300 });
+      const measure = BreraConsoleRendererTest.createConsoleLayoutMeasure(root);
+      model.setColumns(10);
+      model.setLayoutMeasure(measure);
+      renderer.setWrapOptions(model.physicalWrapOptions);
+      const render = () => renderer.render(model.lines, model.activeChoiceGeneration, model.choicesClickable, "integer");
+      const initial = Array.from({ length: 65 }, (_, i) => [{ op: "text", text: `Initial ${i}` }, { op: "newline" }]).flat();
+      model.apply(initial);
+      render();
+      root.scrollTop = root.scrollHeight / 2;
+      const anchor = root.children[30];
+      const before = anchor.getBoundingClientRect().top;
+      const additions = Array.from({ length: 70 }, (_, i) => [
+        i === 20 ? { op: "button", label: "Choose", value: { type: "int", value: 7n } } : { op: "text", text: `한글 상태 ${i} 긴 문장입니다` },
+        { op: "newline" },
+      ]);
+      if (batch) {
+        model.apply(additions.flat());
+        render();
+      } else {
+        for (const ops of additions) {
+          model.apply(ops);
+          render();
+        }
+      }
+      const result = {
+        html: root.innerHTML,
+        heights: [...root.children].map((row) => row.getBoundingClientRect().height),
+        anchor: anchor.getBoundingClientRect().top - before,
+        scrollTop: root.scrollTop,
+      };
+      measure.dispose();
+      root.remove();
+      return result;
+    };
+    return [run(false), run(true)];
+  });
+  assert.deepEqual(batchedAppend[1], batchedAppend[0], "batching must preserve wrapping, choices and scroll position");
   const reconciliation = await page.evaluate(() => {
     const root = document.createElement("div");
     root.style.cssText = "font:16px monospace;width:400px;height:100px;overflow:auto";

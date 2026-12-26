@@ -165,20 +165,19 @@ impl SparseVariables {
         indices: Vec<i64>,
         value: Value,
     ) -> Option<Value> {
-        if let Some(groups) = self.first_indices.get_mut(&variable)
-            && let Some(&first) = indices.first()
-        {
-            groups.entry(first).or_default().insert(indices.clone());
+        match self.values.entry(variable).or_default().entry(indices) {
+            std::collections::hash_map::Entry::Occupied(mut entry) => Some(entry.insert(value)),
+            std::collections::hash_map::Entry::Vacant(entry) => {
+                if let Some(groups) = self.first_indices.get_mut(&variable)
+                    && let Some(&first) = entry.key().first()
+                {
+                    groups.entry(first).or_default().insert(entry.key().clone());
+                }
+                entry.insert(value);
+                self.len += 1;
+                None
+            }
         }
-        let previous = self
-            .values
-            .entry(variable)
-            .or_default()
-            .insert(indices, value);
-        if previous.is_none() {
-            self.len += 1;
-        }
-        previous
     }
 
     pub(crate) fn remove(&mut self, variable: VariableId, indices: &[i64]) -> Option<Value> {

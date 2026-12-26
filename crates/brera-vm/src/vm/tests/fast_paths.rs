@@ -122,6 +122,35 @@ fn explicit_character_updates_match_the_expression_machine() {
 }
 
 #[test]
+fn character_add_with_variable_indices_matches_the_expression_machine() {
+    let body = "#DIM CHARADATA C, 2\n#DIM I\n@SYSTEM_TITLE\nADDVOIDCHARA\nADDVOIDCHARA\nC:0:1 = 9223372036854775807\nFOR TARGET, 0, 2\nFOR I, 0, 2\nC:TARGET:I += VALUE\nNEXT\nNEXT\nTARGET = 1\nC:1 += VALUE\nPRINTVL C:0:0\nPRINTVL C:0:1\nPRINTVL C:1:0\nPRINTVL C:1:1\nRETURN\n";
+    let fast = body.replace("VALUE", "1");
+    let slow = body.replace("VALUE", "TOINT(TOSTR(1))");
+    assert_eq!(run_output(&fast), "1\n-9223372036854775808\n1\n2");
+    assert_eq!(run_output(&fast), run_output(&slow));
+
+    let unbound =
+        "#DIM CHARADATA C, 2\n#DIM REF R\n@SYSTEM_TITLE\nADDVOIDCHARA\nC:R:0 += 1\nRETURN\n";
+    assert_eq!(fault_code(unbound), "E_REF_UNBOUND");
+
+    for (character, index) in [(-1, 0), (1, 0), (0, -1), (0, 2)] {
+        let body = format!(
+            "#DIM CHARADATA C, 2\n#DIM I\n@SYSTEM_TITLE\nADDVOIDCHARA\nI = {character}\nC:I:{index} += VALUE\nRETURN\n"
+        );
+        assert_eq!(
+            fault_code(&body.replace("VALUE", "1")),
+            fault_code(&body.replace("VALUE", "TOINT(TOSTR(1))"))
+        );
+    }
+}
+
+#[test]
+fn character_add_with_computed_index_evaluates_side_effects_once() {
+    let source = "#DIM CHARADATA C, 2\n#DIM N\n@SYSTEM_TITLE\nADDVOIDCHARA\nC:0:GETINDEX() += 1\nPRINTVL N\nPRINTVL C:0:1\nRETURN\n@GETINDEX()\n#FUNCTION\nN += 1\nRETURNF 1\n";
+    assert_eq!(run_output(source), "1\n1");
+}
+
+#[test]
 fn simple_integer_indexed_assignments_match_the_expression_machine() {
     let fast = "#DIM A, 8\n#DIM I\n@SYSTEM_TITLE\nFOR I, 0, 4\nA:(I % 8) = I + 1\nNEXT\nPRINTVL A:0\nPRINTVL A:1\nPRINTVL A:2\nPRINTVL A:3\nPRINTVL A:4\nRETURN\n";
     let slow = "#DIM A, 8\n#DIM I\n@SYSTEM_TITLE\nFOR I, 0, 4\nA:(TOINT(TOSTR(I)) % 8) = TOINT(TOSTR(I)) + 1\nNEXT\nPRINTVL A:0\nPRINTVL A:1\nPRINTVL A:2\nPRINTVL A:3\nPRINTVL A:4\nRETURN\n";

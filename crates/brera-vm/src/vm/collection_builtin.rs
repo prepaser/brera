@@ -476,7 +476,7 @@ impl Vm {
                 }
             }};
         }
-        if matches!(id, builtin_id::MAP_RELEASE | builtin_id::MAP_CLEAR) {
+        if id == builtin_id::MAP_RELEASE {
             self.map_allocation = None;
         }
         Some((|| -> Result<Value, VmEvent> {
@@ -613,6 +613,16 @@ impl Vm {
                     let Some(map) = self.data.string_maps.get_mut(&name) else {
                         return Ok(Value::Int(-1));
                     };
+                    self.map_allocation = self.map_allocation.and_then(|(entries, bytes)| {
+                        let bytes = map.iter().try_fold(bytes, |bytes, (key, value)| {
+                            bytes.checked_sub(
+                                key.utf16_len()
+                                    .checked_add(value.utf16_len())?
+                                    .checked_mul(2)?,
+                            )
+                        })?;
+                        Some((entries.checked_sub(map.len())?, bytes))
+                    });
                     map.clear();
                     Ok(Value::Int(1))
                 }
@@ -880,17 +890,16 @@ impl Vm {
                 span,
             ));
         }
-        let value_at = |vm: &Self, index| {
-            let indices = if request.across_characters {
-                let mut indices = Vec::with_capacity(prefix.len() + 1);
-                indices.push(index);
-                indices.extend_from_slice(&prefix);
-                indices
-            } else {
-                let mut indices = prefix.clone();
-                indices.push(index);
-                indices
-            };
+        let mut indices = prefix;
+        let axis = if request.across_characters {
+            indices.insert(0, start);
+            0
+        } else {
+            indices.push(start);
+            indices.len() - 1
+        };
+        let mut value_at = |vm: &Self, index| {
+            indices[axis] = index;
             vm.get(request.variable, &indices).as_int()
         };
         Ok(match request.operation {

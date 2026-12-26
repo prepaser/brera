@@ -13,6 +13,7 @@ import type { InputKind } from "./protocol-events.generated.js";
 
 const MAX_UNAVAILABLE_IMAGE_ENTRIES = 65_536;
 const MAX_UNAVAILABLE_IMAGE_BYTES = 8 * 1024 * 1024;
+const APPEND_MEASURE_BATCH = 64;
 const choiceIdentities = new WeakMap<HTMLButtonElement, object>();
 const choiceLabels = new WeakMap<object, string>();
 
@@ -33,6 +34,11 @@ interface ConsoleRenderContext {
   readonly markImageUnavailable: (name: string, image?: ConsoleImage) => boolean;
   readonly clearImageUnavailable: (name: string, image?: ConsoleImage) => void;
   readonly onLayoutChanged: (source: string) => void;
+}
+
+function isPlainTextLine(line: ConsoleLine): boolean {
+  return line.segments.every((segment) => segment.input === undefined && segment.image === undefined &&
+    segment.space === undefined && segment.rectangle === undefined && segment.division === undefined);
 }
 
 export class ConsoleRenderer {
@@ -569,26 +575,43 @@ export class ConsoleRenderer {
         depthChanged = this.removeFirstRow() || depthChanged;
       }
     }
-    for (const line of lines) {
-      const rows = projectConsoleLines([line], context.wrapOptions);
-      const version = lineLayoutVersion(line, context.activeGeneration, layoutVersion, choiceLayoutVersion);
-      this.#layoutRows.set(line.id, { line, version, rows });
-      for (const row of rows) {
-        const element = renderLine(row, context);
-        this.#rows.set(row.id, {
-          fingerprint: lineFingerprint(row, context.activeGeneration, context.choicesClickable, context.choiceInputKind, context.animationInterval),
-          element,
-          line: row,
-        });
-        choicesChanged = this.#trackChoiceRow(row.id, element) || choicesChanged;
-        this.#rowOwners.set(row.id, line.id);
-        this.#ownerCounts.set(line.id, (this.#ownerCounts.get(line.id) ?? 0) + 1);
-        this.#visibleIds.push(row.id);
-        this.#element.append(element);
-        depthChanged ||= row.segments.some((segment) => segment.division !== undefined);
-        while (this.#visibleIds.length > rowLimit) {
-          choicesChanged = this.#choiceRows.has(this.#visibleIds[0]!) || choicesChanged;
-          depthChanged = this.removeFirstRow() || depthChanged;
+    for (let index = 0; index < lines.length;) {
+      const start = index;
+      let projected: ConsoleLine[][] | undefined;
+      if (isPlainTextLine(lines[index]!)) {
+        projected = [];
+        let rowCount = 0;
+        do {
+          const rows = projectConsoleLines([lines[index]!], context.wrapOptions);
+          projected.push(rows);
+          rowCount += rows.length;
+          index += 1;
+        } while (index < lines.length && index - start < APPEND_MEASURE_BATCH && rowCount < rowLimit && isPlainTextLine(lines[index]!));
+      } else {
+        index += 1;
+      }
+      for (let offset = start; offset < index; offset += 1) {
+        const line = lines[offset]!;
+        const rows = projected?.[offset - start] ?? projectConsoleLines([line], context.wrapOptions);
+        const version = lineLayoutVersion(line, context.activeGeneration, layoutVersion, choiceLayoutVersion);
+        this.#layoutRows.set(line.id, { line, version, rows });
+        for (const row of rows) {
+          const element = renderLine(row, context);
+          this.#rows.set(row.id, {
+            fingerprint: lineFingerprint(row, context.activeGeneration, context.choicesClickable, context.choiceInputKind, context.animationInterval),
+            element,
+            line: row,
+          });
+          choicesChanged = this.#trackChoiceRow(row.id, element) || choicesChanged;
+          this.#rowOwners.set(row.id, line.id);
+          this.#ownerCounts.set(line.id, (this.#ownerCounts.get(line.id) ?? 0) + 1);
+          this.#visibleIds.push(row.id);
+          this.#element.append(element);
+          depthChanged ||= row.segments.some((segment) => segment.division !== undefined);
+          while (this.#visibleIds.length > rowLimit) {
+            choicesChanged = this.#choiceRows.has(this.#visibleIds[0]!) || choicesChanged;
+            depthChanged = this.removeFirstRow() || depthChanged;
+          }
         }
       }
     }

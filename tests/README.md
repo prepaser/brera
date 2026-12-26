@@ -121,9 +121,12 @@ On Linux, `run-budgeted.mjs` samples the child process tree through `/proc`, app
 ```sh
 npm run bench
 npm run test:performance
+npm run test:performance:suite
 ```
 
 `test:performance` warms up twice and runs a two-million-iteration native VM workload nine times. It compares the median with the fixed limit in `performance-baseline.json`. The absolute gates check the configured reference platform, architecture, and CPU before measuring. They still require a quiet reference host.
+
+`test:performance:suite` measures individual VM workloads. Only workloads in `performance-suite-baseline.json` have release thresholds. A null baseline marks a measurement without a threshold. `characterLiteral` increments a character flag through `TARGET`, and `rowSum` scans a 10,000-cell row once per 1,000 loop iterations.
 
 Set `BRERA_BENCH_RUNS` to another odd value of at least three only for local investigation. `BRERA_BENCH_WARMUPS` controls discarded warmup runs (default two). Reports retain raw samples and record the CPU, Node version, and host load. Builds and browser suites should not run concurrently with timing measurements.
 

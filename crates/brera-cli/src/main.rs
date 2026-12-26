@@ -1666,6 +1666,7 @@ fn benchmark(iterations: u32) -> ExitCode {
 
 fn benchmark_suite(iterations: u32) -> ExitCode {
     let output_iterations = iterations.min(10_000);
+    let sums = iterations.div_ceil(1_000);
     let workloads = [
         (
             "scalar",
@@ -1698,6 +1699,18 @@ fn benchmark_suite(iterations: u32) -> ExitCode {
         (
             "output",
             format!("@SYSTEM_TITLE\nFOR I, 0, {output_iterations}\nPRINTV I\nNEXT\nRETURN\n"),
+        ),
+        (
+            "characterLiteral",
+            format!(
+                "@SYSTEM_TITLE\nADDVOIDCHARA\nTARGET = 0\nFOR I, 0, {iterations}\nCFLAG:TARGET:1 += 1\nNEXT\nRETURN\n"
+            ),
+        ),
+        (
+            "rowSum",
+            format!(
+                "#DIM MATRIX, 2, 10000\n@SYSTEM_TITLE\nMATRIX:1:4 = 13\nFOR I, 0, {sums}\nX += SUMARRAY(MATRIX:1:0)\nNEXT\nRETURN\n"
+            ),
         ),
     ];
     let mut results = serde_json::Map::new();
