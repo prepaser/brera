@@ -1011,7 +1011,10 @@ impl Vm {
     }
 
     pub(in crate::vm) fn target_slot(&self) -> i64 {
-        self.resolve_variable("TARGET")
+        self.current_function
+            .and_then(|id| self.metadata.target_variables.get(id as usize))
+            .copied()
+            .unwrap_or(self.metadata.global_target)
             .map(|target| self.get(target, &[]).as_int())
             .unwrap_or(0)
     }

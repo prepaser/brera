@@ -4,12 +4,51 @@ use crate::store::unflatten_index;
 
 use super::shop::ShopStage;
 use super::{
-    CallFrame, DISPATCH_STAGE, ExpressionContinuation, ExpressionProgress, FrameInitializationCall,
-    FrameVariableState, LiveReferenceStorage, MAX_REFERENCE_STORAGES, PendingExpression,
-    RuntimePhase, Value, Vm, VmEvent, default_value, next_dispatch,
+    CallFrame, DISPATCH_STAGE, DenseVariableSpare, ExpressionContinuation, ExpressionProgress,
+    FrameInitializationCall, FrameVariableState, LiveReferenceStorage, MAX_REFERENCE_STORAGES,
+    PendingExpression, RuntimePhase, Value, Vm, VmEvent, default_value, next_dispatch,
 };
 
 const MAX_FRAME_REPLACEMENT_VALUES: usize = 1_000_000;
+
+pub(super) struct FrameDenseSpares {
+    common: smallvec::SmallVec<[(VariableId, Option<DenseVariableSpare>); 4]>,
+    other: std::collections::HashMap<VariableId, DenseVariableSpare>,
+}
+
+impl FrameDenseSpares {
+    pub(super) fn new(variables: &[VariableId]) -> Self {
+        Self {
+            common: variables.iter().copied().map(|id| (id, None)).collect(),
+            other: std::collections::HashMap::new(),
+        }
+    }
+
+    pub(super) fn remove(&mut self, variable: &VariableId) -> Option<DenseVariableSpare> {
+        if let Some((_, spare)) = self.common.iter_mut().find(|(id, _)| id == variable) {
+            spare.take()
+        } else {
+            self.other.remove(variable)
+        }
+    }
+
+    fn insert(&mut self, variable: VariableId, spare: DenseVariableSpare) {
+        if let Some((_, current)) = self.common.iter_mut().find(|(id, _)| *id == variable) {
+            *current = Some(spare);
+        } else {
+            self.other.insert(variable, spare);
+        }
+    }
+
+    #[cfg(test)]
+    pub(super) fn get(&self, variable: &VariableId) -> Option<&DenseVariableSpare> {
+        self.common
+            .iter()
+            .find(|(id, _)| id == variable)
+            .and_then(|(_, spare)| spare.as_ref())
+            .or_else(|| self.other.get(variable))
+    }
+}
 
 impl Vm {
     pub(super) fn finish_return(
@@ -456,7 +495,7 @@ impl Vm {
         self.data.reference_storage_bindings.get(&variable).copied()
     }
 
-    fn validate_frame_replacements(&self, function: Option<u32>) -> Result<(), VmEvent> {
+    pub(super) fn validate_frame_replacements(&self, function: Option<u32>) -> Result<(), VmEvent> {
         for &variable in self.frame_variable_ids(function) {
             let Some(length) = self.frame_dense_length(variable) else {
                 continue;

@@ -500,6 +500,8 @@ impl Vm {
             .unwrap_or(snapshot.font_name != program.project_config.font_name);
         Ok(Self {
             snapshot_program_id: snapshot.program_id,
+            #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+            jit: Default::default(),
             #[cfg(feature = "vm-profile")]
             profile: Default::default(),
             data_table_append_allocation: None,
@@ -556,7 +558,9 @@ impl Vm {
                 translation_memory: snapshot.translation_memory,
                 rng: snapshot.rng,
             },
-            frame_dense_spares: HashMap::new(),
+            frame_dense_spares: super::frame::FrameDenseSpares::new(
+                &metadata.frame_global_variables,
+            ),
             frame_state_spares: Vec::new(),
             pc: snapshot.pc,
             current_function: snapshot.current_function,

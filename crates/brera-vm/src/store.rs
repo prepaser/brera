@@ -1,14 +1,145 @@
 use std::collections::{HashMap, HashSet};
 
 use brera_core::{ValueType, VariableId, VariableLayout};
+use smallvec::SmallVec;
 
 use crate::Value;
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct SparseVariables {
-    values: HashMap<VariableId, HashMap<Vec<i64>, Value>>,
+    values: VariablePages,
     first_indices: HashMap<VariableId, HashMap<i64, HashSet<Vec<i64>>>>,
     len: usize,
+}
+
+const VARIABLE_PAGE_SIZE: usize = 256;
+
+type SparseValues = HashMap<Vec<i64>, Value>;
+type VariablePage = [Option<Box<VariableEntries>>; VARIABLE_PAGE_SIZE];
+
+#[derive(Clone, Debug)]
+struct VariableEntries {
+    active_index: usize,
+    values: SparseValues,
+}
+
+#[derive(Clone, Debug, Default)]
+struct VariablePages {
+    pages: Vec<Option<Box<VariablePage>>>,
+    overflow: HashMap<VariableId, Box<VariableEntries>>,
+    active: Vec<VariableId>,
+}
+
+impl VariablePages {
+    fn location(id: VariableId) -> Option<(usize, usize)> {
+        let id = id as usize;
+        (id < brera_core::MAX_COMPILE_VARIABLES)
+            .then_some((id / VARIABLE_PAGE_SIZE, id % VARIABLE_PAGE_SIZE))
+    }
+
+    fn entry(&self, id: VariableId) -> Option<&VariableEntries> {
+        if let Some((page, slot)) = Self::location(id) {
+            self.pages.get(page)?.as_ref()?.get(slot)?.as_deref()
+        } else {
+            self.overflow.get(&id).map(Box::as_ref)
+        }
+    }
+
+    fn entry_mut(&mut self, id: VariableId) -> Option<&mut VariableEntries> {
+        if let Some((page, slot)) = Self::location(id) {
+            self.pages
+                .get_mut(page)?
+                .as_mut()?
+                .get_mut(slot)?
+                .as_deref_mut()
+        } else {
+            self.overflow.get_mut(&id).map(Box::as_mut)
+        }
+    }
+
+    fn get(&self, id: &VariableId) -> Option<&SparseValues> {
+        self.entry(*id).map(|entry| &entry.values)
+    }
+
+    fn get_mut(&mut self, id: &VariableId) -> Option<&mut SparseValues> {
+        self.entry_mut(*id).map(|entry| &mut entry.values)
+    }
+
+    fn contains_key(&self, id: &VariableId) -> bool {
+        self.entry(*id).is_some()
+    }
+
+    fn get_or_insert(&mut self, id: VariableId) -> &mut SparseValues {
+        if !self.contains_key(&id) {
+            self.insert(id, HashMap::new());
+        }
+        self.get_mut(&id).expect("variable entry exists")
+    }
+
+    fn insert(&mut self, id: VariableId, values: SparseValues) {
+        if let Some(entry) = self.entry_mut(id) {
+            entry.values = values;
+            return;
+        }
+        let entry = Box::new(VariableEntries {
+            active_index: self.active.len(),
+            values,
+        });
+        self.active.push(id);
+        if let Some((page, slot)) = Self::location(id) {
+            if self.pages.len() <= page {
+                self.pages.resize_with(page + 1, || None);
+            }
+            let page =
+                self.pages[page].get_or_insert_with(|| Box::new(std::array::from_fn(|_| None)));
+            page[slot] = Some(entry);
+        } else {
+            self.overflow.insert(id, entry);
+        }
+    }
+
+    fn remove(&mut self, id: &VariableId) -> Option<SparseValues> {
+        let entry = if let Some((page, slot)) = Self::location(*id) {
+            self.pages.get_mut(page)?.as_mut()?.get_mut(slot)?.take()?
+        } else {
+            self.overflow.remove(id)?
+        };
+        self.active.swap_remove(entry.active_index);
+        if let Some(&moved) = self.active.get(entry.active_index) {
+            self.entry_mut(moved)
+                .expect("active variable entry exists")
+                .active_index = entry.active_index;
+        }
+        Some(entry.values)
+    }
+
+    fn reserve(&mut self, additional: usize) {
+        self.active.reserve(additional);
+    }
+
+    fn keys(&self) -> impl Iterator<Item = &VariableId> {
+        self.active.iter()
+    }
+
+    fn iter(&self) -> impl Iterator<Item = (&VariableId, &SparseValues)> {
+        self.active
+            .iter()
+            .map(|id| (id, self.get(id).expect("active variable entry exists")))
+    }
+
+    fn retain(&mut self, mut keep: impl FnMut(&VariableId, &mut SparseValues) -> bool) {
+        let mut index = 0;
+        while let Some(&id) = self.active.get(index) {
+            if keep(
+                &id,
+                self.get_mut(&id).expect("active variable entry exists"),
+            ) {
+                index += 1;
+            } else {
+                self.remove(&id);
+            }
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default)]
@@ -165,7 +296,7 @@ impl SparseVariables {
         indices: Vec<i64>,
         value: Value,
     ) -> Option<Value> {
-        match self.values.entry(variable).or_default().entry(indices) {
+        match self.values.get_or_insert(variable).entry(indices) {
             std::collections::hash_map::Entry::Occupied(mut entry) => Some(entry.insert(value)),
             std::collections::hash_map::Entry::Vacant(entry) => {
                 if let Some(groups) = self.first_indices.get_mut(&variable)
@@ -280,7 +411,12 @@ impl SparseVariables {
             .and_then(|groups| groups.get(&character))
             .into_iter()
             .flatten()
-            .map(move |indices| (indices.as_slice(), &self.values[&variable][indices]));
+            .map(move |indices| {
+                (
+                    indices.as_slice(),
+                    &self.values.get(&variable).expect("indexed variable exists")[indices],
+                )
+            });
         let unindexed = self
             .values
             .get(&variable)
@@ -458,7 +594,8 @@ impl<'a> VariableStore<'a> {
                 .get(id, &indices[..layout.dimensions.len()])
                 .unwrap_or_else(default)
         } else {
-            let indices = normalized_multi_indices(&layout.dimensions, indices.to_vec());
+            let mut indices = SmallVec::<[i64; 4]>::from_slice(indices);
+            indices.resize(layout.dimensions.len(), 0);
             self.sparse.get(id, &indices).unwrap_or_else(default)
         }
     }
@@ -743,6 +880,37 @@ mod tests {
     use brera_core::VariableLayout;
 
     use super::*;
+
+    #[test]
+    fn sparse_variable_pages_track_removal_and_large_ids() {
+        let ids = [0, 255, 256, 1_048, 999_999, 1_000_000, u32::MAX];
+        let mut values = SparseVariables::new();
+        for &id in &ids {
+            values.insert(id, vec![1, 2], Value::Int(i64::from(id)));
+        }
+        for &id in &ids {
+            assert_eq!(values.get(id, &[1, 2]), Some(&Value::Int(i64::from(id))));
+        }
+        assert!(
+            values.values.pages.len()
+                <= brera_core::MAX_COMPILE_VARIABLES.div_ceil(VARIABLE_PAGE_SIZE)
+        );
+        assert_eq!(values.values.overflow.len(), 2);
+        assert_eq!(values.remove_variable(255).len(), 1);
+        assert_eq!(
+            values.remove(u32::MAX, &[1, 2]),
+            Some(Value::Int(i64::from(u32::MAX)))
+        );
+        values.index_characters(1_000_000);
+        values.remove_character(1_000_000, 1);
+        values.replace_variable(256, HashMap::from([(vec![7], Value::Int(9))]));
+        values.retain_variables(|id| id != 1_048);
+        let mut actual: Vec<_> = values.variable_ids().collect();
+        actual.sort_unstable();
+        assert_eq!(actual, [0, 256, 999_999]);
+        assert_eq!(values.get(256, &[7]), Some(&Value::Int(9)));
+        assert_eq!(values.iter().count(), 3);
+    }
 
     #[test]
     fn character_index_tracks_sparse_mutations() {

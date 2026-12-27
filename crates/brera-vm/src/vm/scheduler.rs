@@ -94,6 +94,10 @@ impl Vm {
         let program = Arc::clone(&self.program);
         let mut remaining = budget.max(1);
         'run: while remaining > 0 {
+            #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+            {
+                self.jit.fuel = 0;
+            }
             let initializing = self.frame_initializer_pending();
             if let Some(event) = self.advance_pending_work() {
                 return event;
@@ -161,6 +165,12 @@ impl Vm {
                     self.pc = test.target;
                     continue 'run;
                 }
+                #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+                if matches!(instruction, Instruction::JumpIfLoopEnd(_))
+                    && self.run_jit_loop(instruction_pc, &mut remaining)
+                {
+                    continue 'run;
+                }
                 if let Some(result) = self.execute_fast_instruction(instruction) {
                     if let Err(event) = result {
                         let event = self.guard_expression_event(event, instruction_span);
@@ -192,6 +202,10 @@ impl Vm {
                 break instruction.clone();
             };
             let instruction_span = instruction.span();
+            #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+            {
+                self.jit.fuel = remaining;
+            }
             let event = match instruction {
                 Instruction::TrackBuiltin { .. } => unreachable!(),
                 Instruction::Print {
@@ -1686,6 +1700,10 @@ impl Vm {
                     })
                 }
             };
+            #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+            {
+                remaining = self.jit.fuel;
+            }
             if let Some(event) = event {
                 let event = self.guard_expression_event(event, instruction_span);
                 return self.flush_or(event);

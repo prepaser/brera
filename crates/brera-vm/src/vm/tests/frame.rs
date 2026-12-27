@@ -509,7 +509,8 @@ fn recursive_tail_reference_preserves_sparse_defaults_and_writes() {
 
 #[test]
 fn repeated_frame_dense_roundtrips_reuse_spare_allocations() {
-    let mut runtime = vm("@SYSTEM_TITLE\nCALL WORK\nRETURN\n@WORK\nVARI CACHE, 4\nRETURN\n");
+    let mut runtime =
+        vm("#DIM LOCAL, 4\n@SYSTEM_TITLE\nCALL WORK\nRETURN\n@WORK\nVARI CACHE, 4\nRETURN\n");
     let variable = runtime
         .program
         .variables
@@ -517,14 +518,22 @@ fn repeated_frame_dense_roundtrips_reuse_spare_allocations() {
         .position(|name| name.ends_with("_CACHE"))
         .expect("frame array") as u32;
     let function = runtime.function_ids["WORK"];
+    let local = runtime.variable_ids["LOCAL"];
     runtime.reset_frame_variables(Some(function)).unwrap();
     runtime.set_internal(variable, vec![0], Value::Int(7));
+    runtime.set_internal(local, vec![1], Value::Int(9));
     let state = runtime.save_frame_state(Some(function)).unwrap();
     runtime.restore_frame_state(state);
-    let spare = runtime.frame_dense_spares[&variable].0.as_ptr();
+    let spares =
+        [variable, local].map(|id| runtime.frame_dense_spares.get(&id).unwrap().0.as_ptr());
     let state = runtime.save_frame_state(Some(function)).unwrap();
     runtime.restore_frame_state(state);
-    assert_eq!(runtime.frame_dense_spares[&variable].0.as_ptr(), spare);
+    assert_eq!(
+        [variable, local].map(|id| runtime.frame_dense_spares.get(&id).unwrap().0.as_ptr()),
+        spares
+    );
+    assert_eq!(runtime.get(variable, &[0]), &Value::Int(7));
+    assert_eq!(runtime.get(local, &[1]), &Value::Int(9));
 }
 
 #[test]

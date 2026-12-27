@@ -9,6 +9,7 @@ rust-version.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [features]
+vm-jit = ["brera-vm/vm-jit"]
 vm-profile = ["brera-vm/vm-profile"]
 
 [dependencies]

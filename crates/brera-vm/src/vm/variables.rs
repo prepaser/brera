@@ -1121,7 +1121,7 @@ impl Vm {
             if computed != ComputedVariable::None {
                 return self.computed_value(computed, id, indices, span);
             }
-            if flatten_index(&layout.dimensions, indices).is_none() {
+            let Some(flat) = flatten_index(&layout.dimensions, indices) else {
                 return Err(self.indexed_fault(
                     "E_INDEX_RANGE",
                     "array index is out of range",
@@ -1129,6 +1129,12 @@ impl Vm {
                     id,
                     indices,
                 ));
+            };
+            if self.data.reference_storage_bindings.is_empty()
+                && let Some(Some(values)) = self.data.dense_variables.get(id as usize)
+                && let Some(value) = values.get(flat)
+            {
+                return Ok(value.clone());
             }
             return Ok(self.get_resolved(id, indices).clone());
         }
@@ -1164,7 +1170,13 @@ impl Vm {
                 .ok()?;
             return Some(self.get_resolved(id, &indices));
         }
-        flatten_index(&layout.dimensions, indices)?;
+        let flat = flatten_index(&layout.dimensions, indices)?;
+        if self.data.reference_storage_bindings.is_empty()
+            && let Some(Some(values)) = self.data.dense_variables.get(id as usize)
+            && let Some(value) = values.get(flat)
+        {
+            return Some(value);
+        }
         Some(self.get_resolved(id, indices))
     }
 

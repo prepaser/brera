@@ -80,6 +80,67 @@ fn local_variable_shadows_global_variable_without_a_local_map() {
 }
 
 #[test]
+fn target_slot_follows_local_resolution_and_hidden_variables() {
+    let mut program = vm("#DIM VALUE\n@SYSTEM_TITLE\nRETURN\n@WORK\n#DIM value\nRETURN\n")
+        .program
+        .as_ref()
+        .clone();
+    let work = program
+        .functions
+        .iter_mut()
+        .find(|f| f.name == "WORK")
+        .unwrap();
+    let index = work
+        .local_names
+        .iter()
+        .position(|name| name == "value")
+        .unwrap();
+    let local = work.local_variables[index];
+    let id = work.id;
+    work.local_names[index] = "target".into();
+
+    let mut runtime = Vm::new(program.clone());
+    let global = runtime.variable_ids["TARGET"];
+    runtime.set_internal(global, vec![], Value::Int(1));
+    runtime.set_internal(local, vec![], Value::Int(7));
+    runtime.set_current_function(Some(id));
+    assert_eq!(
+        runtime.target_slot(),
+        runtime
+            .get(runtime.resolve_variable("TARGET").unwrap(), &[])
+            .as_int()
+    );
+    assert_eq!(runtime.target_slot(), 7);
+    runtime.set_current_function(None);
+    assert_eq!(runtime.target_slot(), 1);
+
+    program
+        .project_config
+        .runtime_values
+        .insert("IgnoreCase".into(), brera_core::ProjectConfigValue::Int(0));
+    let mut runtime = Vm::new(program.clone());
+    runtime.set_internal(global, vec![], Value::Int(2));
+    runtime.set_current_function(Some(id));
+    assert_eq!(runtime.target_slot(), 2);
+
+    program
+        .project_config
+        .runtime_values
+        .insert("IgnoreCase".into(), brera_core::ProjectConfigValue::Int(1));
+    program
+        .functions
+        .iter_mut()
+        .find(|f| f.id == id)
+        .unwrap()
+        .temporary_variables
+        .push(local);
+    let mut runtime = Vm::new(program);
+    runtime.set_current_function(Some(id));
+    assert_eq!(runtime.resolve_variable("TARGET"), None);
+    assert_eq!(runtime.target_slot(), 0);
+}
+
+#[test]
 fn case_sensitive_local_resolution_preserves_distinct_names() {
     let mut config = ProjectConfig::default();
     config

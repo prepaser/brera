@@ -83,6 +83,8 @@ mod host_path;
 mod host_resume;
 mod input;
 mod inspection;
+#[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+mod jit;
 mod persistence;
 #[cfg(feature = "vm-profile")]
 mod profile;
@@ -1628,6 +1630,8 @@ impl Index<&str> for VariableIds {
 }
 
 struct RuntimeMetadata {
+    target_variables: Vec<Option<VariableId>>,
+    global_target: Option<VariableId>,
     translation_indices: HashMap<String, Vec<usize>>,
     continuation_compatibility: OnceLock<ContinuationCompatibility>,
     compatibility_work: Mutex<Option<compatibility::CompatibilityHasher>>,
@@ -1774,6 +1778,31 @@ impl RuntimeMetadata {
             .collect::<HashSet<_>>();
         let for_header_steps = for_header_steps(program, &for_step_variables);
 
+        let ignore_case = program.project_config.runtime_flag("IgnoreCase");
+        let global_target = variable_ids
+            .get("TARGET")
+            .copied()
+            .filter(|id| !temporary_variables.contains(id));
+        let target_variables = program
+            .functions
+            .iter()
+            .map(|function| {
+                function
+                    .local_names
+                    .iter()
+                    .zip(function.local_variables.iter().copied())
+                    .rev()
+                    .find_map(|(local, id)| {
+                        (local == "TARGET"
+                            || (ignore_case
+                                && program.project_config.variable_name_key(local) == "TARGET"))
+                            .then_some(id)
+                    })
+                    .or(global_target)
+                    .filter(|id| !temporary_variables.contains(id))
+            })
+            .collect();
+
         let (
             frame_global_variables,
             function_frame_variables,
@@ -1787,6 +1816,8 @@ impl RuntimeMetadata {
             digest: static_string_digest(&program.strings),
         });
         Self {
+            target_variables,
+            global_target,
             translation_indices: program
                 .translations
                 .tables
@@ -1915,6 +1946,8 @@ struct VmDataState {
 }
 
 pub struct Vm {
+    #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+    jit: jit::Cache,
     #[cfg(feature = "vm-profile")]
     profile: profile::Profile,
     program: Arc<Program>,
@@ -1940,7 +1973,7 @@ pub struct Vm {
     metadata: Arc<RuntimeMetadata>,
     host_initial_values: HashMap<VariableId, InitialValue>,
     data: VmDataState,
-    frame_dense_spares: HashMap<VariableId, DenseVariableSpare>,
+    frame_dense_spares: frame::FrameDenseSpares,
     frame_state_spares: Vec<Vec<FrameVariableState>>,
     pc: u32,
     current_function: Option<u32>,
@@ -2192,6 +2225,8 @@ impl Vm {
         let dense_variables = vec![None; variable_count];
         let mut vm = Self {
             snapshot_program_id: program.program_id,
+            #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+            jit: Default::default(),
             #[cfg(feature = "vm-profile")]
             profile: Default::default(),
 
@@ -2237,7 +2272,7 @@ impl Vm {
                 translation_memory: TranslationMemoryState::default(),
                 rng: Sfmt19937::new(1),
             },
-            frame_dense_spares: HashMap::new(),
+            frame_dense_spares: frame::FrameDenseSpares::new(&metadata.frame_global_variables),
             frame_state_spares: Vec::new(),
             pc: entry,
             current_function,
@@ -2411,7 +2446,19 @@ impl Vm {
 
     pub fn run(&mut self, budget: u32) -> VmEvent {
         self.prune_retired_receivers();
-        self.run_until(budget, None)
+        let event = self.run_until(budget, None);
+        #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+        {
+            self.jit.fuel = 0;
+        }
+        #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+        if matches!(
+            event,
+            VmEvent::NeedInput { .. } | VmEvent::Halt { .. } | VmEvent::Fault { .. }
+        ) {
+            self.jit.report();
+        }
+        event
     }
 
     fn reset_console_style(&mut self) {
@@ -2891,7 +2938,11 @@ impl Vm {
             | PendingExpression::Return { machine, span, .. }
             | PendingExpression::Values { machine, span, .. } => (machine, *span),
         };
-        match self.drive_expression(machine, span) {
+        #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+        let progress = self.drive_compiled_calls(machine, span);
+        #[cfg(not(all(feature = "vm-jit", target_arch = "wasm32")))]
+        let progress = self.drive_expression(machine, span);
+        match progress {
             Ok(ExpressionProgress::Complete(value)) => {
                 self.prune_xml_retired_documents();
                 self.prune_retired_receivers();

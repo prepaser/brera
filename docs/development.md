@@ -72,6 +72,26 @@ Run `BRERA_VM_PROFILE=1 go run ./cmd/brera-gen -src runtime -out brera-profile.h
 
 Each row shows function entries, time in the function itself and time including callees, in milliseconds. Times cover VM execution between prompts and exclude waits for input and host responses. Inclusive times overlap. Use a regular build for latency comparisons because timing each call adds overhead.
 
+### Experimental Wasm JIT
+
+The regular build leaves the JIT out. To compare the two browser builds, run
+
+```sh
+npm run build:min
+BRERA_VM_JIT=1 go run ./cmd/brera-gen -src runtime -out build/brera-jit.html -minify
+node tools/compare-jit.mjs
+```
+
+The comparison checks output, yields and replay digests under different instruction budgets, then reports the median time for a synthetic arithmetic loop.
+
+The second command replaces the intermediate bundles in `build/runtime/`. Run a regular build before reusing those bundles with `BRERA_SKIP_BUILD=1`.
+
+After 128 visits the VM tries to compile a counted arithmetic loop or an integer `#FUNCTION`. Functions can use static integer parameters and locals, forward branches, selected array and character reads, and empty-string tests. The compiler emits direct calls to eligible callees and inlines single-return functions. A VM caches up to 128 functions and 128 loops. Restoring a snapshot or reloading the program starts a fresh cache.
+
+Generated functions work on a private scratch page. The VM commits writes and charges executed instructions only after a successful return. It uses the interpreter for unsupported code, short time slices, debugging and profiling. Compiled loops run only whole iterations that fit the budget. A compilation or execution failure disables that site for the current VM.
+
+Filter the browser console for `BRERA_JIT` at debug level. Each report shows the cache size and counts of top-level compiled calls, direct calls, inlined calls, iterations and failures since the last report. Measure gameplay separately from the arithmetic benchmark.
+
 ### Native Applications
 
 Both desktop builds stage their embedded HTML separately from the source tree. To run either executable, Linux needs WebKitGTK 4.1 or 6.0, Windows needs the WebView2 Runtime, and macOS uses its built-in WebKit framework.
