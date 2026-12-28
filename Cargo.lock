@@ -73,14 +73,14 @@ dependencies = [
 
 [[package]]
 name = "brera-build"
-version = "1.0.5"
+version = "1.1.0"
 dependencies = [
  "wasm-bindgen-cli-support",
 ]
 
 [[package]]
 name = "brera-cli"
-version = "1.0.5"
+version = "1.1.0"
 dependencies = [
  "brera-codec",
  "brera-core",
@@ -92,7 +92,7 @@ dependencies = [
 
 [[package]]
 name = "brera-codec"
-version = "1.0.5"
+version = "1.1.0"
 dependencies = [
  "brera-core",
  "brera-vm",
@@ -107,7 +107,7 @@ dependencies = [
 
 [[package]]
 name = "brera-core"
-version = "1.0.5"
+version = "1.1.0"
 dependencies = [
  "brera-model",
  "brera-regex",
@@ -127,7 +127,7 @@ dependencies = [
 
 [[package]]
 name = "brera-model"
-version = "1.0.5"
+version = "1.1.0"
 dependencies = [
  "brera-string",
  "rmp",
@@ -139,7 +139,7 @@ dependencies = [
 
 [[package]]
 name = "brera-regex"
-version = "1.0.5"
+version = "1.1.0"
 dependencies = [
  "brera-string",
  "fancy-regex",
@@ -149,7 +149,7 @@ dependencies = [
 
 [[package]]
 name = "brera-string"
-version = "1.0.5"
+version = "1.1.0"
 dependencies = [
  "rmp-serde",
  "serde",
@@ -159,7 +159,7 @@ dependencies = [
 
 [[package]]
 name = "brera-vm"
-version = "1.0.5"
+version = "1.1.0"
 dependencies = [
  "brera-core",
  "brera-model",
@@ -189,7 +189,7 @@ dependencies = [
 
 [[package]]
 name = "brera-wasm"
-version = "1.0.5"
+version = "1.1.0"
 dependencies = [
  "brera-codec",
  "brera-core",
