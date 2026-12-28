@@ -83,7 +83,7 @@ mod host_path;
 mod host_resume;
 mod input;
 mod inspection;
-#[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+#[cfg(target_arch = "wasm32")]
 mod jit;
 mod persistence;
 #[cfg(feature = "vm-profile")]
@@ -1946,7 +1946,7 @@ struct VmDataState {
 }
 
 pub struct Vm {
-    #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+    #[cfg(target_arch = "wasm32")]
     jit: jit::Cache,
     #[cfg(feature = "vm-profile")]
     profile: profile::Profile,
@@ -2225,7 +2225,7 @@ impl Vm {
         let dense_variables = vec![None; variable_count];
         let mut vm = Self {
             snapshot_program_id: program.program_id,
-            #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+            #[cfg(target_arch = "wasm32")]
             jit: Default::default(),
             #[cfg(feature = "vm-profile")]
             profile: Default::default(),
@@ -2447,11 +2447,12 @@ impl Vm {
     pub fn run(&mut self, budget: u32) -> VmEvent {
         self.prune_retired_receivers();
         let event = self.run_until(budget, None);
-        #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+        #[cfg(target_arch = "wasm32")]
         {
             self.jit.fuel = 0;
+            self.jit.functions.probe = None;
         }
-        #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+        #[cfg(target_arch = "wasm32")]
         if matches!(
             event,
             VmEvent::NeedInput { .. } | VmEvent::Halt { .. } | VmEvent::Fault { .. }
@@ -2938,9 +2939,13 @@ impl Vm {
             | PendingExpression::Return { machine, span, .. }
             | PendingExpression::Values { machine, span, .. } => (machine, *span),
         };
-        #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
-        let progress = self.drive_compiled_calls(machine, span);
-        #[cfg(not(all(feature = "vm-jit", target_arch = "wasm32")))]
+        #[cfg(target_arch = "wasm32")]
+        let progress = if self.jit.enabled {
+            self.drive_compiled_calls(machine, span)
+        } else {
+            self.drive_expression(machine, span)
+        };
+        #[cfg(not(target_arch = "wasm32"))]
         let progress = self.drive_expression(machine, span);
         match progress {
             Ok(ExpressionProgress::Complete(value)) => {
@@ -3184,7 +3189,7 @@ impl Vm {
         let integer = |value: bool| Value::Int(i64::from(value));
         let value = match op {
             BinaryOp::Add if matches!(left, Value::Text(_)) || matches!(right, Value::Text(_)) => {
-                Value::Text(left.as_era_string().concat(&right.as_era_string()))
+                Value::Text(left.into_era_string().concat_owned(right.into_era_string()))
             }
             BinaryOp::Mul if matches!(left, Value::Text(_)) || matches!(right, Value::Text(_)) => {
                 let (text, count) = if matches!(left, Value::Text(_)) {

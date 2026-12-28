@@ -72,6 +72,7 @@ interface TaskSlot {
 export class AdaptiveTaskPool {
   readonly #transportOptions: TransportOptions;
   readonly #stepBudget: number;
+  readonly #jitEnabled: (() => boolean) | undefined;
   readonly #maxWorkers: number;
   readonly #slots: TaskSlot[] = [];
   readonly #queue: TaskJob[] = [];
@@ -86,7 +87,7 @@ export class AdaptiveTaskPool {
   readonly #waiters = new Set<() => void>();
 
   constructor(
-    options: TransportOptions & { stepBudget?: number } = {},
+    options: TransportOptions & { stepBudget?: number; jitEnabled?: () => boolean } = {},
     sharedMemory = new SharedMemoryStore(),
   ) {
     this.#transportOptions = {
@@ -102,6 +103,7 @@ export class AdaptiveTaskPool {
         : { workerCompileTimeoutMs: options.workerCompileTimeoutMs }),
     };
     this.#stepBudget = options.stepBudget ?? 100_000;
+    this.#jitEnabled = options.jitEnabled;
     this.#maxWorkers = adaptiveWorkerLimit();
     this.#sharedMemory = sharedMemory;
   }
@@ -437,10 +439,9 @@ export class AdaptiveTaskPool {
       job.status = 1;
       for (;;) {
         await this.checkpoint(job);
-        response = await slot.transport.request({
-          type: job.cancelled ? "taskCancel" : "taskRun",
-          ...(job.cancelled ? {} : { budget: this.#stepBudget }),
-        } as Extract<RuntimeRequest, { type: "taskRun" | "taskCancel" }>);
+        response = await slot.transport.request(job.cancelled
+          ? { type: "taskCancel" }
+          : { type: "taskRun", budget: this.#stepBudget, ...(this.#jitEnabled?.() ? { jitEnabled: true } : {}) });
         if (response.type === "error") throw new Error(response.message);
         if (response.type !== "taskEvent") {
           throw new Error(`unexpected async task response ${response.type}`);

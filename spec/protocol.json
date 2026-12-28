@@ -469,7 +469,8 @@
       "artifact": "bytes"
     },
     "run": {
-      "budget": "u32"
+      "budget": "u32",
+      "jitEnabled": "optional:bool"
     },
     "input": {
       "generation": "u64",
@@ -556,7 +557,8 @@
       "arguments": "array:RuntimeValue"
     },
     "taskRun": {
-      "budget": "u32"
+      "budget": "u32",
+      "jitEnabled": "optional:bool"
     },
     "taskCancel": {},
     "taskHostResponse": {

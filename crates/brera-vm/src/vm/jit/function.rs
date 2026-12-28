@@ -1,60 +1,21 @@
 use super::*;
-use wasm_encoder::{EntityType, ImportSection, MemArg, MemoryType};
+use sites::Sample;
+mod text;
+use text::Text;
 
-// Words 0 and 1 hold the result and the executed PC mask. Other words are integer slots.
+// Only these fixed offsets from the caller-provided pointer can address VM memory.
 const RESULT: usize = 0;
 const TRACE: usize = 1;
-const FIRST: usize = 2;
+const LAST_CALL: usize = 2;
+const FIRST: usize = 3;
 const WORDS: usize = 48;
 const MAX_STEPS: usize = 64;
 const MAX_DEPTH: usize = 6;
 
-#[derive(Default)]
-pub(super) struct Functions {
-    heat: Vec<u8>,
-    ready: HashMap<u32, Compiled>,
-}
-
-impl Functions {
-    pub(super) fn len(&self) -> usize {
-        self.ready.len()
-    }
-    fn observe(
-        &mut self,
-        program: &Program,
-        metadata: &RuntimeMetadata,
-        id: u32,
-    ) -> Result<bool, JsValue> {
-        if self.heat.is_empty() {
-            self.heat.resize(program.functions.len(), 0);
-        }
-        let hits = &mut self.heat[id as usize];
-        if *hits == DISABLED {
-            return Ok(false);
-        }
-        if *hits < HOT {
-            *hits += 1;
-            if *hits < HOT {
-                return Ok(false);
-            }
-            *hits = DISABLED;
-            if self.ready.len() >= MAX_KERNELS {
-                return Ok(false);
-            }
-            let Some((plan, bytes)) = Builder::build(program, metadata, id) else {
-                return Ok(false);
-            };
-            let run = compile(&bytes)?;
-            self.ready.insert(id, Compiled { plan, run });
-            *hits = HOT;
-        }
-        Ok(true)
-    }
-}
-
-struct Compiled {
-    plan: CallPlan,
-    run: JsValue,
+#[derive(Clone, Copy)]
+enum Selector {
+    Integer(usize),
+    String(Text),
 }
 
 #[derive(Clone, Copy)]
@@ -68,18 +29,23 @@ enum Entry {
 enum Index {
     Fixed(i64),
     Argument(usize, i64),
+    Cell(Slot, i64),
 }
 
 impl Index {
-    fn resolve(self, args: &PreparedCallArguments) -> Option<i64> {
+    fn resolve(self, vm: &Vm, args: &[Option<PreparedCallArgument>]) -> Option<i64> {
         match self {
             Self::Fixed(n) => Some(n),
+            Self::Cell(slot, add) => Some(
+                vm.plain_integer_at(slot.id, slot.index.as_slice())?
+                    .wrapping_add(add),
+            ),
             Self::Argument(i, add) => Some(argument(args, i)?.wrapping_add(add)),
         }
     }
 }
 
-fn argument(args: &PreparedCallArguments, i: usize) -> Option<i64> {
+fn argument(args: &[Option<PreparedCallArgument>], i: usize) -> Option<i64> {
     match args.get(i)?.as_ref()? {
         PreparedCallArgument::Value(Value::Int(n)) => Some(*n),
         _ => None,
@@ -88,6 +54,8 @@ fn argument(args: &PreparedCallArguments, i: usize) -> Option<i64> {
 
 enum Input {
     Param(Slot, usize),
+    Equal(Text, Text),
+    Length(Text, bool),
     Cell(Slot),
     Indexed {
         id: VariableId,
@@ -98,20 +66,45 @@ enum Input {
 }
 
 #[derive(Default)]
-struct CallPlan {
-    arity: usize,
+pub(super) struct CallPlan {
+    pub(super) arity: usize,
     builtins: Vec<(u64, u32)>,
     inputs: Vec<Input>,
+    text_params: Vec<(Slot, usize)>,
+    text_results: Vec<Vec<Text>>,
+    text_temps: Vec<(u64, Slot, Text)>,
+    temp_owner: Option<u32>,
     writes: Vec<(u64, usize, Slot)>,
-    steps: u32,
+    pub(super) steps: u32,
     entries: Vec<(u64, u32, Entry)>,
+    pub(super) end: Option<u32>,
+    branch: Option<u32>,
 }
 
 impl CallPlan {
-    fn prepare(&self, vm: &Vm, args: &PreparedCallArguments, words: &mut [i64]) -> Option<()> {
+    fn prepare(
+        &self,
+        vm: &Vm,
+        args: &[Option<PreparedCallArgument>],
+        words: &mut [i64],
+    ) -> Option<()> {
+        for &(_, i) in &self.text_params {
+            Text::Param(i).get(vm, args)?;
+        }
         for (dest, input) in words[FIRST..].iter_mut().zip(&self.inputs) {
             *dest = match *input {
                 Input::Param(_, i) => argument(args, i)?,
+                Input::Equal(left, right) => {
+                    i64::from(left.get(vm, args)?.as_str()? == right.get(vm, args)?.as_str()?)
+                }
+                Input::Length(text, unicode) => {
+                    let s = text.get(vm, args)?;
+                    if unicode {
+                        s.utf16_len() as i64
+                    } else {
+                        encoded_length(&s, vm.program.project_config.east_asian_language)
+                    }
+                }
                 Input::Cell(slot) => vm.plain_integer_at(slot.id, slot.index.as_slice())?,
                 Input::Indexed {
                     id,
@@ -120,9 +113,9 @@ impl CallPlan {
                     empty,
                 } => {
                     let indices = [
-                        first.resolve(args)?,
+                        first.resolve(vm, args)?,
                         match second {
-                            Some(i) => i.resolve(args)?,
+                            Some(i) => i.resolve(vm, args)?,
                             None => 0,
                         },
                     ];
@@ -139,31 +132,24 @@ impl CallPlan {
     }
 }
 
-struct Builder<'a> {
+pub(super) struct Builder<'a> {
     program: &'a Program,
     metadata: &'a RuntimeMetadata,
-    plan: CallPlan,
+    pub(super) plan: CallPlan,
     functions: Vec<Function>,
     path: Vec<u32>,
     ops_left: usize,
     current_bit: u64,
     indices: Vec<(Slot, Index)>,
-}
-
-fn address(word: usize) -> MemArg {
-    MemArg {
-        offset: (word * 8) as u64,
-        align: 3,
-        memory_index: 0,
-    }
+    pub(super) reason: &'static str,
 }
 
 fn load(f: &mut Function, word: usize) {
-    f.instructions().i32_const(0).i64_load(address(word));
+    f.instructions().local_get(0).i64_load(address(word));
 }
 
 fn mark(f: &mut Function, bit: u64) {
-    f.instructions().i32_const(0);
+    f.instructions().local_get(0);
     load(f, TRACE);
     f.instructions()
         .i64_const(bit as i64)
@@ -172,15 +158,9 @@ fn mark(f: &mut Function, bit: u64) {
 }
 
 impl<'a> Builder<'a> {
-    fn build(
-        program: &'a Program,
-        metadata: &'a RuntimeMetadata,
-        id: u32,
-    ) -> Option<(CallPlan, Vec<u8>)> {
-        if !metadata.frame_global_initializers.is_empty() {
-            return None;
-        }
-        let mut builder = Self {
+    pub(super) fn new(program: &'a Program, metadata: &'a RuntimeMetadata) -> Self {
+        Self {
+            reason: "variable or operand",
             program,
             metadata,
             plan: CallPlan::default(),
@@ -189,51 +169,32 @@ impl<'a> Builder<'a> {
             indices: Vec::new(),
             ops_left: 128,
             current_bit: 0,
-        };
+        }
+    }
+
+    pub(super) fn build(&mut self, id: u32) -> Option<Vec<u8>> {
+        if !self.metadata.frame_global_initializers.is_empty() {
+            self.reason = "frame initializer";
+            return None;
+        }
         let mut root = Function::new([(3, ValType::I64)]);
-        builder.bind(id, true, &mut root)?;
-        builder.body(id, Entry::Root, &mut root)?;
-        // The entry wrapper writes the result without a JS BigInt conversion.
-        let index = builder.functions.len() as u32;
-        builder.functions.push(root);
+        self.bind(id, true, &mut root)?;
+        self.body(id, Entry::Root, &mut root)?;
+        Some(self.finish(root))
+    }
+
+    fn finish(&mut self, root: Function) -> Vec<u8> {
+        let index = self.functions.len() as u32;
+        self.functions.push(root);
         let mut wrapper = Function::new([]);
         wrapper
             .instructions()
-            .i32_const(0)
+            .local_get(0)
+            .local_get(0)
             .call(index)
             .i64_store(address(RESULT))
             .end();
-        let mut types = TypeSection::new();
-        types.ty().function([], [ValType::I64]);
-        types.ty().function([], []);
-        let mut imports = ImportSection::new();
-        imports.import(
-            "jit",
-            "scratch",
-            EntityType::Memory(MemoryType {
-                minimum: 1,
-                maximum: Some(1),
-                memory64: false,
-                shared: false,
-                page_size_log2: None,
-            }),
-        );
-        let mut functions = FunctionSection::new();
-        let mut code = CodeSection::new();
-        for f in &builder.functions {
-            functions.function(0);
-            code.function(f);
-        }
-        functions.function(1);
-        code.function(&wrapper);
-        let mut module = Module::new();
-        module
-            .section(&types)
-            .section(&imports)
-            .section(&functions)
-            .section(ExportSection::new().export("run", ExportKind::Func, index + 1))
-            .section(&code);
-        Some((builder.plan, module.finish()))
+        module(&self.functions, &wrapper)
     }
 
     fn stable(&self, id: VariableId) -> bool {
@@ -272,13 +233,13 @@ impl<'a> Builder<'a> {
 
     fn write(
         &mut self,
-        owner: &brera_core::Function,
+        owner: Option<&brera_core::Function>,
         target: &VariableTarget,
         bit: u64,
         param: Option<usize>,
     ) -> Option<usize> {
         let slot = self.slot(target.variable, &target.indices)?;
-        if !owner.local_variables.contains(&slot.id)
+        if owner.is_some_and(|fun| !fun.local_variables.contains(&slot.id))
             || self.program.variable_layouts[slot.id as usize].constant
             || self.plan.writes.iter().any(|&(_, _, old)| old == slot)
             || self
@@ -300,29 +261,25 @@ impl<'a> Builder<'a> {
     }
 
     fn index(&self, code: &ExprCode) -> Option<Index> {
-        match code.as_slice() {
-            [ExprOp::Int(i)] => Some(Index::Fixed(*i)),
-            [ExprOp::Load(id)] => {
-                let slot = self.slot(*id, &[])?;
-                self.indices
-                    .iter()
-                    .find_map(|(s, key)| (*s == slot).then_some(*key))
-            }
-            [
-                ExprOp::Load(id),
-                ExprOp::Int(n),
-                ExprOp::Binary(BinaryOp::Add),
-            ] => {
-                let slot = self.slot(*id, &[])?;
-                self.indices.iter().find_map(|(s, key)| match key {
-                    Index::Argument(i, offset) if *s == slot => {
-                        Some(Index::Argument(*i, offset.wrapping_add(*n)))
-                    }
-                    _ => None,
-                })
-            }
-            _ => None,
+        let (op, add) = match code.as_slice() {
+            [ExprOp::Int(i)] => return Some(Index::Fixed(*i)),
+            [op] => (op, 0),
+            [op, ExprOp::Int(n), ExprOp::Binary(BinaryOp::Add)] => (op, *n),
+            _ => return None,
+        };
+        let slot = match op {
+            ExprOp::Load(id) => self.slot(*id, &[])?,
+            ExprOp::LoadIndexed(x) => self.slot(x.variable, &x.indices)?,
+            _ => return None,
+        };
+        if let Some((_, key)) = self.indices.iter().find(|(s, _)| *s == slot) {
+            return Some(match *key {
+                Index::Argument(i, n) => Index::Argument(i, n.wrapping_add(add)),
+                Index::Fixed(n) => Index::Fixed(n.wrapping_add(add)),
+                Index::Cell(s, n) => Index::Cell(s, n.wrapping_add(add)),
+            });
         }
+        (!self.plan.writes.iter().any(|&(_, _, s)| s == slot)).then_some(Index::Cell(slot, add))
     }
 
     fn indexed(&mut self, x: &IndexedExpr, empty: bool) -> Option<usize> {
@@ -356,6 +313,20 @@ impl<'a> Builder<'a> {
     fn expr(&mut self, code: &ExprCode, f: &mut Function) -> Option<()> {
         self.ops_left = self.ops_left.checked_sub(code.len())?;
         if let [
+            left,
+            right,
+            ExprOp::Binary(op @ (BinaryOp::Equal | BinaryOp::NotEqual)),
+        ] = code.as_slice()
+            && let Some(a) = self.text(left)
+            && let Some(b) = self.text(right)
+        {
+            load(f, self.add_input(Input::Equal(a, b))?);
+            if *op == BinaryOp::NotEqual {
+                f.instructions().i64_eqz().i64_extend_i32_u();
+            }
+            return Some(());
+        }
+        if let [
             ExprOp::LoadIndexed(x),
             ExprOp::String(id),
             ExprOp::Binary(op @ (BinaryOp::Equal | BinaryOp::NotEqual)),
@@ -366,18 +337,6 @@ impl<'a> Builder<'a> {
             if *op == BinaryOp::NotEqual {
                 f.instructions().i64_eqz().i64_extend_i32_u();
             }
-            return Some(());
-        }
-        if let [ExprOp::Int(right), ExprOp::BinaryRightFirst(x)] = code.as_slice()
-            && *right > 0
-        {
-            self.expr(&x.left, f)?;
-            f.instructions().i64_const(*right);
-            f.instruction(&match x.operation {
-                BinaryOp::Div => Op::I64DivS,
-                BinaryOp::Rem => Op::I64RemS,
-                _ => return None,
-            });
             return Some(());
         }
         for op in code {
@@ -396,25 +355,42 @@ impl<'a> Builder<'a> {
                 }
                 ExprOp::Function(call) => self.call(call, f)?,
                 ExprOp::Builtin(b)
-                    if b.builtin == builtin_id::INRANGE && b.arguments.len() == 3 =>
+                    if matches!(b.builtin, builtin_id::STRLENS | builtin_id::STRLENSU)
+                        && self.program.translations.is_empty() =>
                 {
+                    let [arg] = b.arguments.as_slice() else {
+                        return None;
+                    };
+                    let [op] = arg.as_slice() else { return None };
+                    let text = self.text(op)?;
+                    load(
+                        f,
+                        self.add_input(Input::Length(text, b.builtin == builtin_id::STRLENSU))?,
+                    );
+                    self.plan.builtins.push((self.current_bit, b.builtin));
+                }
+                ExprOp::Builtin(b) => {
                     for arg in &b.arguments {
                         self.expr(arg, f)?;
                     }
-                    f.instructions()
-                        .local_set(2)
-                        .local_set(1)
-                        .local_tee(0)
-                        .local_get(1)
-                        .i64_ge_s()
-                        .local_get(0)
-                        .local_get(2)
-                        .i64_le_s()
-                        .i32_and()
-                        .i64_extend_i32_u();
+                    if builtins::emit(b.builtin, b.arguments.len(), 1, f).is_none() {
+                        self.reason = "builtin";
+                        return None;
+                    }
                     self.plan.builtins.push((self.current_bit, b.builtin));
                 }
-                _ => arithmetic(op, f)?,
+                _ => {
+                    if numeric_op(op, 1, f, |arm, f| {
+                        let before = self.plan.builtins.len();
+                        self.expr(arm, f)?;
+                        (self.plan.builtins.len() == before).then_some(())
+                    })
+                    .is_none()
+                    {
+                        self.reason = "expression";
+                        return None;
+                    }
+                }
             }
         }
         Some(())
@@ -426,8 +402,20 @@ impl<'a> Builder<'a> {
             return None;
         }
         for arg in &call.arguments {
-            f.instructions().i32_const(0);
+            f.instructions().local_get(0);
             self.expr(arg.as_ref()?, f)?;
+        }
+        let aliases = self.indices.len();
+        let actual = call
+            .arguments
+            .iter()
+            .map(|arg| arg.as_ref().and_then(|code| self.index(code)))
+            .collect::<SmallVec<[_; 8]>>();
+        for (param, arg) in target.parameters.iter().zip(actual) {
+            if let Some(index) = arg {
+                let slot = self.slot(param.target.variable, &param.target.indices)?;
+                self.indices.push((slot, index));
+            }
         }
         let caller_bit = self.current_bit;
         self.bind(call.function, false, f)?;
@@ -446,14 +434,33 @@ impl<'a> Builder<'a> {
             self.body(call.function, Entry::Direct, &mut callee)?;
             let index = self.functions.len() as u32;
             self.functions.push(callee);
-            f.instructions().call(index);
+            f.instructions().local_get(0).call(index);
         }
+        if self.path.is_empty() {
+            f.instructions()
+                .local_set(1)
+                .local_get(0)
+                .local_get(1)
+                .i64_store(address(LAST_CALL))
+                .local_get(1);
+        }
+        self.indices.truncate(aliases);
         self.current_bit = caller_bit;
         Some(())
     }
 
     fn bind(&mut self, id: u32, root: bool, f: &mut Function) -> Option<()> {
         let fun = self.program.function(id)?;
+        if fun.return_type != Some(ValueType::Integer)
+            && !(root && fun.return_type == Some(ValueType::String))
+        {
+            self.reason = "return type";
+            return None;
+        }
+        if fun.end.checked_sub(fun.entry)? as usize > MAX_STEPS {
+            self.reason = "size";
+            return None;
+        }
         if fun.parameters.len() > 8 {
             return None;
         }
@@ -463,7 +470,17 @@ impl<'a> Builder<'a> {
             self.plan.arity = fun.parameters.len();
         }
         for (i, param) in fun.parameters.iter().enumerate() {
-            let word = self.write(fun, &param.target, entry, root.then_some(i))?;
+            if self.program.variable_layouts[param.target.variable as usize].value_type
+                == ValueType::String
+            {
+                if !root {
+                    self.reason = "nested text argument";
+                    return None;
+                }
+                self.text_param(fun, &param.target, i)?;
+                continue;
+            }
+            let word = self.write(Some(fun), &param.target, entry, root.then_some(i))?;
             if !root {
                 words.push(word);
             }
@@ -474,65 +491,164 @@ impl<'a> Builder<'a> {
         Some(())
     }
 
+    fn step(&mut self, pc: u32, f: &mut Function) -> Option<u64> {
+        let bit = 1u64.checked_shl(self.plan.steps)?;
+        self.current_bit = bit;
+        self.plan.steps += 1;
+        if let Some(builtin) = self.metadata.instruction_builtins[pc as usize] {
+            self.plan.builtins.push((bit, u32::from(builtin.get() - 1)));
+        }
+        mark(f, bit);
+        Some(bit)
+    }
+
+    pub(super) fn block(&mut self, start: u32, end: u32) -> Option<Vec<u8>> {
+        let mut f = Function::new([(3, ValType::I64)]);
+        let mut next = start;
+        while next < end {
+            if self.metadata.for_header_steps.contains_key(&next) {
+                break;
+            }
+            let Some(instruction) = self.program.code.get(next as usize) else {
+                break;
+            };
+            let (target, value, op) = match instruction {
+                Instruction::Set(x) => (&x.target, &x.value, None),
+                Instruction::Add(x) => (&x.target, &x.value, Some(BinaryOp::Add)),
+                Instruction::Update(x) => (&x.target, &x.value, Some(x.operation)),
+                Instruction::JumpIfFalse {
+                    condition, target, ..
+                } => {
+                    self.step(next, &mut f)?;
+                    self.expr(condition, &mut f)?;
+                    self.plan.branch = Some(*target);
+                    next += 1;
+                    break;
+                }
+                _ => break,
+            };
+            let bit = self.step(next, &mut f)?;
+            let slot = self.slot(target.variable, &target.indices)?;
+            f.instructions().local_get(0);
+            if op.is_some() {
+                load(&mut f, self.cell(slot)?);
+            }
+            self.expr(value, &mut f)?;
+            if let Some(op) = op {
+                arithmetic(&ExprOp::Binary(op), &mut f)?;
+            }
+            let word = self.write(None, target, bit, None)?;
+            f.instructions().i64_store(address(word));
+            next += 1;
+            self.plan.end = Some(next);
+        }
+        if next == start || (self.plan.entries.is_empty() && next - start < 5) {
+            self.reason = "short block";
+            return None;
+        }
+        if !self.plan.entries.is_empty() && !self.metadata.frame_global_initializers.is_empty() {
+            return None;
+        }
+        if self.plan.branch.is_none() {
+            f.instructions().i64_const(1);
+        }
+        f.instructions().end();
+        self.plan.end = Some(next);
+        Some(self.finish(f))
+    }
+
     fn body(&mut self, id: u32, kind: Entry, f: &mut Function) -> Option<()> {
         let fun = self.program.function(id)?;
         if !fun.callable
             || fun.event
-            || fun.return_type != Some(ValueType::Integer)
             || self.path.contains(&id)
             || self.path.len() >= MAX_DEPTH
-            || !fun.temporary_variables.is_empty()
-            || fun.parameters.len() > 8
-            || fun.end.checked_sub(fun.entry)? as usize > MAX_STEPS
+            || (!fun.temporary_variables.is_empty() && !matches!(kind, Entry::Root))
             || fun.local_variables.iter().any(|&v| {
                 let l = &self.program.variable_layouts[v as usize];
-                l.dynamic || l.reference
+                (l.dynamic && !fun.temporary_variables.contains(&v)) || l.reference
             })
         {
+            self.reason = "frame or recursion";
             return None;
         }
         self.path.push(id);
-        let root = matches!(kind, Entry::Root);
-        let mut labels = Vec::new();
-        if !matches!(kind, Entry::Inline) {
-            for pc in fun.entry..fun.end {
-                if let Instruction::Jump { target, .. } | Instruction::JumpIfFalse { target, .. } =
-                    self.program.code.get(pc as usize)?
-                {
-                    if *target <= pc || *target >= fun.end {
-                        return None;
-                    }
-                    labels.push(*target);
-                }
-            }
-            labels.sort_unstable();
-            labels.dedup();
-            for _ in &labels {
-                f.instructions().block(BlockType::Empty);
-            }
-        }
-        let mut unconditional = root;
+        let mut branches =
+            Branches::scan(self.program, fun.entry..fun.end, None).or_else(|| {
+                self.reason = "branch targets";
+                None
+            })?;
+        branches.open(f);
+        let mut unconditional = true;
+        let mut select = None;
+
         for pc in fun.entry..fun.end {
-            if labels.first() == Some(&pc) {
-                labels.remove(0);
-                f.instructions().end();
+            if !branches.enter(pc, f) {
+                continue;
             }
-            let bit = 1u64.checked_shl(self.plan.steps)?;
-            self.current_bit = bit;
-            self.plan.steps += 1;
+            let bit = self.step(pc, f)?;
             if pc == fun.entry {
                 self.plan.entries.push((bit, id, kind));
             }
-            if let Some(builtin) = self.metadata.instruction_builtins[pc as usize] {
-                self.plan.builtins.push((bit, u32::from(builtin.get() - 1)));
-            }
-            mark(f, bit);
             match self.program.code.get(pc as usize)? {
+                Instruction::SetInternal {
+                    variable, value, ..
+                } if fun.temporary_variables.contains(variable) => {
+                    if !matches!(self.program.code.get(pc as usize+1)?,Instruction::SelectDispatch(x) if x.variable==*variable)
+                    {
+                        return None;
+                    }
+                    self.plan.temp_owner = Some(id);
+                    let kind = self.program.variable_layouts[*variable as usize].value_type;
+                    let slot = Slot::typed(self.program, *variable, &[], true, kind)?;
+                    select = Some(match kind {
+                        ValueType::Integer => {
+                            let word = self.cell(slot)?;
+                            f.instructions().local_get(0);
+                            self.expr(value, f)?;
+                            f.instructions().i64_store(address(word));
+                            self.plan.writes.push((bit, word, slot));
+                            Selector::Integer(word)
+                        }
+                        ValueType::String => {
+                            let [op] = value.as_slice() else { return None };
+                            let text = self.text(op)?;
+                            self.plan.text_temps.push((bit, slot, text));
+                            Selector::String(text)
+                        }
+                    });
+                }
+                Instruction::SelectDispatch(x) => {
+                    match select.take()? {
+                        Selector::Integer(word) => {
+                            for case in &x.integers {
+                                load(f, word);
+                                f.instructions()
+                                    .i64_const(case.value)
+                                    .i64_eq()
+                                    .br_if(branches.depth(case.target)?);
+                            }
+                        }
+                        Selector::String(text) => {
+                            for case in &x.strings {
+                                let word =
+                                    self.add_input(Input::Equal(text, Text::Literal(case.value)))?;
+                                load(f, word);
+                                f.instructions()
+                                    .i32_wrap_i64()
+                                    .br_if(branches.depth(case.target)?);
+                            }
+                        }
+                    }
+                    f.instructions().br(branches.depth(x.fallback)?);
+                    unconditional = false;
+                }
+                Instruction::ValidateCase { .. } => {}
                 Instruction::Set(x) => {
                     let slot = self.slot(x.target.variable, &x.target.indices)?;
-                    f.instructions().i32_const(0);
+                    f.instructions().local_get(0);
                     self.expr(&x.value, f)?;
-                    let word = self.write(fun, &x.target, bit, None)?;
+                    let word = self.write(Some(fun), &x.target, bit, None)?;
                     f.instructions().i64_store(address(word));
                     if unconditional && let Some(index) = self.index(&x.value) {
                         self.indices.push((slot, index));
@@ -542,14 +658,11 @@ impl<'a> Builder<'a> {
                     condition, target, ..
                 } => {
                     self.expr(condition, f)?;
-                    f.instructions()
-                        .i64_eqz()
-                        .br_if(labels.binary_search(target).ok()? as u32);
+                    f.instructions().i64_eqz().br_if(branches.depth(*target)?);
                     unconditional = false;
                 }
                 Instruction::Jump { target, .. } => {
-                    f.instructions()
-                        .br(labels.binary_search(target).ok()? as u32);
+                    f.instructions().br(branches.depth(*target)?);
                     unconditional = false;
                 }
                 Instruction::Return {
@@ -558,6 +671,13 @@ impl<'a> Builder<'a> {
                     ..
                 } => {
                     match values.as_ref() {
+                        [] if fun.return_type == Some(ValueType::String) => {
+                            self.return_text(&[], f)?
+                        }
+                        [code] if fun.return_type == Some(ValueType::String) => {
+                            self.return_text(code, f)?
+                        }
+
                         [] => {
                             f.instructions().i64_const(0);
                         }
@@ -570,7 +690,10 @@ impl<'a> Builder<'a> {
                     f.instructions().return_();
                     unconditional = false;
                 }
-                _ => return None,
+                _ => {
+                    self.reason = "instruction";
+                    return None;
+                }
             }
         }
         if !matches!(kind, Entry::Inline) {
@@ -599,52 +722,102 @@ impl Vm {
             let Some(result) = self.compiled_call(function, values) else {
                 return Ok(progress);
             };
-            self.function_result = Value::Int(result);
+            self.function_result = result.clone();
             machine
-                .push_value(Value::Int(result))
+                .push_value(result)
                 .map_err(|message| self.fault("E_EXPR_STATE", message, span))?;
         }
     }
 
-    fn compiled_call(&mut self, id: u32, args: &PreparedCallArguments) -> Option<i64> {
-        if self.jit.fuel < 2
-            || self.debugger.is_some()
-            || cfg!(feature = "vm-profile")
+    fn compiled_call(&mut self, id: u32, args: &PreparedCallArguments) -> Option<Value> {
+        if self.jit.fuel < 2 {
+            return None;
+        }
+        let (result, spent) = self.execute_site(Site::Call(id), args, self.jit.fuel)?;
+        self.jit.fuel -= spent;
+        Some(result)
+    }
+
+    pub(in crate::vm) fn run_jit_block(&mut self, pc: u32, remaining: &mut u32) -> bool {
+        let Some((_, spent)) = self.execute_site(Site::Block(pc), &[], *remaining + 1) else {
+            return false;
+        };
+        *remaining -= spent - 1;
+        true
+    }
+
+    fn execute_site(
+        &mut self,
+        site: Site,
+        args: &[Option<PreparedCallArgument>],
+        budget: u32,
+    ) -> Option<(Value, u32)> {
+        if self.debugger.is_some()
             || !self.data.reference_storage_bindings.is_empty()
             || !self.data.reference_bindings.is_empty()
+            || !self.jit.available(&self.program, &self.metadata, site)
         {
             return None;
         }
-        match self
-            .jit
-            .functions
-            .observe(&self.program, &self.metadata, id)
+        let sample = if matches!(site, Site::Call(_)) {
+            self.jit
+                .functions
+                .sample(site, self.call_stack.len(), args.len(), budget)
+        } else {
+            Sample::Untimed
+        };
+        if matches!(sample, Sample::Interpreter) {
+            return None;
+        }
+        let compiled = &self.jit.functions.ready[&site];
+        let plan = &compiled.plan;
+        if plan.steps >= budget {
+            return None;
+        }
+        if !plan.entries.is_empty() {
+            self.validate_frame_replacements(self.current_function)
+                .ok()?;
+        }
+        if let Some(id) = plan.temp_owner
+            && (self.current_function == Some(id)
+                || self
+                    .call_stack
+                    .iter()
+                    .any(|frame| frame.function == Some(id)))
         {
-            Ok(true) => {}
-            Ok(false) => return None,
-            Err(_) => {
-                self.jit.failures += 1;
-                return None;
+            return None;
+        }
+        let mut words = [0_i64; WORDS];
+        if plan.prepare(self, args, &mut words).is_none() {
+            if self.jit.functions.miss(site) {
+                self.jit.retired += 1;
+            }
+            return None;
+        }
+        if invoke(&compiled.run, words.as_mut_ptr()).is_err() {
+            self.jit.failures += 1;
+            self.jit.functions.remove(site);
+            return None;
+        }
+        let result = plan.result(self, args, words[RESULT])?;
+        let mask = words[TRACE] as u64;
+        let mut temps = SmallVec::<[_; 1]>::new();
+        for &(bit, slot, text) in &plan.text_temps {
+            if mask & bit != 0 {
+                temps.push((slot, text.get(self, args)?.into_owned()));
             }
         }
-        let compiled = &self.jit.functions.ready[&id];
-        let plan = &compiled.plan;
-        // Leave a scheduler boundary after RETURNF. A shorter slice runs in the interpreter.
-        if plan.arity != args.len() || plan.steps >= self.jit.fuel {
-            return None;
+        if let Some(end) = plan.end {
+            self.pc = if words[RESULT] == 0 {
+                plan.branch.unwrap_or(end)
+            } else {
+                end
+            };
+            self.jit.blocks += 1;
+            if plan.entries.iter().any(|&(bit, _, _)| mask & bit != 0) {
+                self.function_result = Value::Int(words[LAST_CALL]);
+            }
         }
-        self.validate_frame_replacements(self.current_function)
-            .ok()?;
-        let mut words = [0; WORDS];
-        plan.prepare(self, args, &mut words)?;
-        if invoke(&compiled.run, &mut words[..FIRST + plan.inputs.len()]).is_err() {
-            self.jit.failures += 1;
-            self.jit.functions.heat[id as usize] = DISABLED;
-            self.jit.functions.ready.remove(&id);
-            return None;
-        }
-        let mask = words[TRACE] as u64;
-        self.jit.fuel -= mask.count_ones();
         for &(bit, function, kind) in &plan.entries {
             if mask & bit != 0 {
                 self.executed_functions[function as usize] = true;
@@ -666,9 +839,26 @@ impl Vm {
                 stores.push((slot, words[word]));
             }
         }
-        for (slot, value) in stores {
-            self.set_internal_resolved(slot.id, slot.index.as_slice().to_vec(), Value::Int(value));
+        let texts = plan
+            .text_params
+            .iter()
+            .copied()
+            .collect::<SmallVec<[_; 4]>>();
+        for (slot, i) in texts {
+            let Some(PreparedCallArgument::Value(value)) = &args[i] else {
+                unreachable!()
+            };
+            self.set_internal_resolved(slot.id, slot.index.as_slice().to_vec(), value.clone());
         }
-        Some(words[RESULT])
+        for (slot, value) in temps {
+            self.set_internal_resolved(slot.id, Vec::new(), Value::Text(value));
+        }
+        for (slot, value) in stores {
+            self.write_jit_slot(slot, value);
+        }
+        if let Sample::Timed(start) = sample {
+            self.jit.functions.timed(site, start);
+        }
+        Some((result, mask.count_ones()))
     }
 }

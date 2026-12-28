@@ -1,8 +1,18 @@
 use super::*;
+use std::borrow::Cow;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 const MAX_DYNAMIC_FUNCTION_KEY_BYTES: usize = 64 * 1024;
 pub(super) const INVALID_DYNAMIC_EXPRESSION: &str = "expression failed validation: incompatible type, invalid variable indices, invalid argument count, or invalid operand";
+
+pub(super) fn dynamic_call_name(value: &Value) -> Option<Cow<'_, str>> {
+    match value {
+        Value::Text(EraString::Utf8(text)) => Some(Cow::Borrowed(text)),
+        Value::Text(EraString::Utf16(units)) => String::from_utf16(units).ok().map(Cow::Owned),
+        Value::Int(value) => Some(Cow::Owned(value.to_string())),
+        Value::Empty => Some(Cow::Borrowed("")),
+    }
+}
 
 pub(super) fn references_internal_variables(
     expression: &ExprCode,
@@ -1079,6 +1089,22 @@ mod tests {
             })
             .expect("compile fixture"),
         )
+    }
+
+    #[test]
+    fn dynamic_call_name_borrows_utf8_and_validates_utf16() {
+        let utf8 = Value::String("NAME_123");
+        assert!(matches!(
+            dynamic_call_name(&utf8),
+            Some(Cow::Borrowed("NAME_123"))
+        ));
+        assert_eq!(
+            dynamic_call_name(&Value::Text(EraString::Utf16(vec![0x0041, 0xd55c]))).as_deref(),
+            Some("A한")
+        );
+        assert!(dynamic_call_name(&Value::Text(EraString::Utf16(vec![0xd800]))).is_none());
+        assert_eq!(dynamic_call_name(&Value::Int(-42)).as_deref(), Some("-42"));
+        assert_eq!(dynamic_call_name(&Value::Empty).as_deref(), Some(""));
     }
 
     #[test]

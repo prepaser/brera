@@ -42,7 +42,8 @@ export const RUNTIME_REQUEST_SCHEMAS = {
     "artifact": "bytes"
   },
   "run": {
-    "budget": "u32"
+    "budget": "u32",
+    "jitEnabled": "optional:bool"
   },
   "input": {
     "generation": "u64",
@@ -129,7 +130,8 @@ export const RUNTIME_REQUEST_SCHEMAS = {
     "arguments": "array:RuntimeValue"
   },
   "taskRun": {
-    "budget": "u32"
+    "budget": "u32",
+    "jitEnabled": "optional:bool"
   },
   "taskCancel": {},
   "taskHostResponse": {
@@ -406,6 +408,7 @@ export type RuntimeRequest =
   | {
       type: "run";
       budget: number;
+      jitEnabled?: boolean;
     }
   | {
       type: "input";
@@ -514,6 +517,7 @@ export type RuntimeRequest =
   | {
       type: "taskRun";
       budget: number;
+      jitEnabled?: boolean;
     }
   | { type: "taskCancel" }
   | {

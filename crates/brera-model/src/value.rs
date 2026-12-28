@@ -55,4 +55,12 @@ impl Value {
             Self::Empty => EraString::new(),
         }
     }
+
+    pub fn into_era_string(self) -> EraString {
+        match self {
+            Self::Int(value) => value.to_string().into(),
+            Self::Text(value) => value,
+            Self::Empty => EraString::new(),
+        }
+    }
 }

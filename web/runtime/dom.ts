@@ -37,6 +37,7 @@ export const quickMode = document.querySelector<HTMLSelectElement>("#setting-qui
 export const memoryOnly = document.querySelector<HTMLInputElement>("#setting-memory-only-writes");
 export const launchTimings = document.querySelector<HTMLInputElement>("#setting-launch-timings");
 export const debugMode = document.querySelector<HTMLInputElement>("#setting-debug-mode");
+export const jitEnabled = document.querySelector<HTMLInputElement>("#setting-jit-enabled");
 export const maxConsoleLines = document.querySelector<HTMLInputElement>("#setting-max-console-lines");
 export const maximizeConsoleHeight = document.querySelector<HTMLInputElement>("#setting-maximize-console-height");
 export const showConsoleSize = document.querySelector<HTMLInputElement>("#setting-show-console-size");

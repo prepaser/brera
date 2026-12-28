@@ -74,23 +74,24 @@ Each row shows function entries, time in the function itself and time including 
 
 ### Experimental Wasm JIT
 
-The regular build leaves the JIT out. To compare the two browser builds, run
+The player includes the JIT. Enable **Settings → Runtime → JIT compilation** to try it. It starts disabled and the player remembers the setting. The controller checks the current value before each run, including background tasks. The setting and compiled code stay out of saves and snapshots.
+
+Compare both modes in the same HTML file with these commands.
 
 ```sh
 npm run build:min
-BRERA_VM_JIT=1 go run ./cmd/brera-gen -src runtime -out build/brera-jit.html -minify
 node tools/compare-jit.mjs
 ```
 
-The comparison checks output, yields and replay digests under different instruction budgets, then reports the median time for a synthetic arithmetic loop.
+The comparison checks output, yields and replay digests for loops, calls, character arrays, string arguments and returns, and mixed execution. It also reports a synthetic loop median. Measure gameplay separately.
 
-The second command replaces the intermediate bundles in `build/runtime/`. Run a regular build before reusing those bundles with `BRERA_SKIP_BUILD=1`.
+After 128 visits the VM considers a function, a counted loop or a block of up to 16 instructions. Supported patterns include integer arithmetic, selected string operations, conditional expressions, literal case dispatch, small indexed arrays and reads from a fixed character during a loop. Loops can include `BREAK`, `CONTINUE` and simple inline calls. Unsupported operations run in the interpreter, which can enter another compiled block later.
 
-After 128 visits the VM tries to compile a counted arithmetic loop or an integer `#FUNCTION`. Functions can use static integer parameters and locals, forward branches, selected array and character reads, and empty-string tests. The compiler emits direct calls to eligible callees and inlines single-return functions. A VM caches up to 128 functions and 128 loops. Restoring a snapshot or reloading the program starts a fresh cache.
+Generated code uses fixed offsets into temporary slots in the VM's memory. The VM commits executed writes and charges the actual instruction count after a successful call. A trap discards temporary results and disables the site. Short time slices and debugging use the interpreter. Disabling the JIT, restoring a snapshot or reloading a program clears compiled code.
 
-Generated functions work on a private scratch page. The VM commits writes and charges executed instructions only after a successful return. It uses the interpreter for unsupported code, short time slices, debugging and profiling. Compiled loops run only whole iterations that fit the budget. A compilation or execution failure disables that site for the current VM.
+The VM samples interpreted and compiled function calls and retires sites with a clear slowdown, repeated input mismatches or consistently short loops. At debug level, `BRERA_JIT` shows the cache size and counts of calls, loop iterations, blocks, failures and retirements since the previous report.
 
-Filter the browser console for `BRERA_JIT` at debug level. Each report shows the cache size and counts of top-level compiled calls, direct calls, inlined calls, iterations and failures since the last report. Measure gameplay separately from the arithmetic benchmark.
+To inspect eligibility, enable the setting in a [profiling build](#vm-profiling). The interpreter runs the game and reports function timings under `BRERA_PROFILE`. The separate `BRERA_JIT_PROFILE` log lists newly assessed functions and bytecode locations with their eligibility or rejection reason.
 
 ### Native Applications
 

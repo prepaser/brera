@@ -73,6 +73,25 @@ impl EraString {
         }
     }
 
+    pub fn concat_owned(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Utf8(mut left), Self::Utf8(right)) => {
+                left.push_str(&right);
+                Self::Utf8(left)
+            }
+            (Self::Utf8(left), Self::Utf16(right)) => {
+                Self::from_utf16(left.encode_utf16().chain(right))
+            }
+            (Self::Utf16(left), Self::Utf8(right)) => {
+                Self::from_utf16(left.into_iter().chain(right.encode_utf16()))
+            }
+            (Self::Utf16(mut left), Self::Utf16(right)) => {
+                left.extend(right);
+                Self::from_utf16(left)
+            }
+        }
+    }
+
     pub fn repeat(&self, count: usize) -> Self {
         match self {
             Self::Utf8(value) => Self::Utf8(value.repeat(count)),
@@ -181,6 +200,22 @@ mod tests {
         let isolated = EraString::from_utf16([0xd83d]);
         assert_eq!(isolated.as_str(), None);
         assert_eq!(isolated.to_utf16(), [0xd83d]);
+    }
+
+    #[test]
+    fn owned_concatenation_matches_borrowed_for_all_representations() {
+        let inputs = [
+            EraString::Utf8(String::new()),
+            EraString::Utf8("A한😀".into()),
+            EraString::Utf16(vec![0xd83d]),
+            EraString::Utf16(vec![0xde00]),
+            EraString::Utf16(vec![0x0041]),
+        ];
+        for left in &inputs {
+            for right in &inputs {
+                assert_eq!(left.clone().concat_owned(right.clone()), left.concat(right));
+            }
+        }
     }
 
     #[test]

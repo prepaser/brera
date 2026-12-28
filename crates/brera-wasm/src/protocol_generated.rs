@@ -68,6 +68,8 @@ pub(crate) enum Request<'a> {
     },
     Run {
         budget: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        jit_enabled: Option<bool>,
     },
     Input {
         generation: u64,
@@ -164,6 +166,8 @@ pub(crate) enum Request<'a> {
     },
     TaskRun {
         budget: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        jit_enabled: Option<bool>,
     },
     TaskCancel,
     TaskHostResponse {

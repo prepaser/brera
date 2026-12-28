@@ -1302,7 +1302,7 @@ impl Vm {
                         machine.push(
                             width,
                             ExpressionSink::FormatWidth {
-                                text: value.as_era_string(),
+                                text: value.into_era_string(),
                                 left,
                                 numeric,
                             },
@@ -1332,10 +1332,11 @@ impl Vm {
                             &text,
                             self.program.project_config.east_asian_language,
                         ) as usize);
+                        let spaces = brera_core::EraString::from(" ".repeat(padding));
                         let value = if left {
-                            text.concat(&brera_core::EraString::from(" ".repeat(padding)))
+                            text.concat_owned(spaces)
                         } else {
-                            brera_core::EraString::from(" ".repeat(padding)).concat(&text)
+                            spaces.concat_owned(text)
                         };
                         machine
                             .push_value(Value::Text(value))
@@ -1691,7 +1692,7 @@ impl Vm {
                         fallback,
                         arguments,
                     } => {
-                        let Some(raw_name) = dynamic_name_string(&value) else {
+                        let Some(raw_name) = dynamic::dynamic_call_name(&value) else {
                             if let Some(fallback) = fallback {
                                 machine.push(fallback, ExpressionSink::Push);
                                 continue;

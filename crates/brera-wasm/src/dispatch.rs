@@ -552,12 +552,19 @@ pub(crate) fn dispatch(runtime: &mut super::Runtime, bytes: &[u8], save_files: b
             cache_identity,
             artifact,
         } => load_artifact(runtime, &cache_identity, artifact.as_ref(), true),
-        Request::Run { budget } => runtime.vm.as_mut().map_or_else(
+        Request::Run {
+            budget,
+            jit_enabled: _jit_enabled,
+        } => runtime.vm.as_mut().map_or_else(
             || Response::Error {
                 message: "runtime is not loaded".into(),
             },
-            |vm| Response::Event {
-                event: run(vm, budget),
+            |vm| {
+                #[cfg(target_arch = "wasm32")]
+                vm.set_jit_enabled(_jit_enabled.unwrap_or_default());
+                Response::Event {
+                    event: run(vm, budget),
+                }
             },
         ),
         Request::Artifact {
@@ -1006,8 +1013,15 @@ pub(crate) fn dispatch(runtime: &mut super::Runtime, bytes: &[u8], save_files: b
             function,
             arguments,
         } => start_task(runtime, function, arguments, true),
-        Request::TaskRun { budget } => {
-            let event = runtime.task.as_mut().map(|task| task.run(budget));
+        Request::TaskRun {
+            budget,
+            jit_enabled: _jit_enabled,
+        } => {
+            let event = runtime.task.as_mut().map(|task| {
+                #[cfg(target_arch = "wasm32")]
+                task.set_jit_enabled(_jit_enabled.unwrap_or_default());
+                task.run(budget)
+            });
             runtime.wire_task_event(event)
         }
         Request::TaskHostResponse { id, response } => match runtime.task.as_mut() {

@@ -94,7 +94,7 @@ impl Vm {
         let program = Arc::clone(&self.program);
         let mut remaining = budget.max(1);
         'run: while remaining > 0 {
-            #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+            #[cfg(target_arch = "wasm32")]
             {
                 self.jit.fuel = 0;
             }
@@ -165,9 +165,17 @@ impl Vm {
                     self.pc = test.target;
                     continue 'run;
                 }
-                #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
-                if matches!(instruction, Instruction::JumpIfLoopEnd(_))
+                #[cfg(target_arch = "wasm32")]
+                if self.jit.enabled
+                    && matches!(instruction, Instruction::JumpIfLoopEnd(_))
                     && self.run_jit_loop(instruction_pc, &mut remaining)
+                {
+                    continue 'run;
+                }
+                #[cfg(target_arch = "wasm32")]
+                if self.jit.enabled
+                    && jit::can_start_block(instruction)
+                    && self.run_jit_block(instruction_pc, &mut remaining)
                 {
                     continue 'run;
                 }
@@ -202,7 +210,7 @@ impl Vm {
                 break instruction.clone();
             };
             let instruction_span = instruction.span();
-            #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+            #[cfg(target_arch = "wasm32")]
             {
                 self.jit.fuel = remaining;
             }
@@ -1700,7 +1708,7 @@ impl Vm {
                     })
                 }
             };
-            #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+            #[cfg(target_arch = "wasm32")]
             {
                 remaining = self.jit.fuel;
             }

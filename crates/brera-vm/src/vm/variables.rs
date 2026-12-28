@@ -2014,6 +2014,10 @@ impl Vm {
             }
             self.materialize_dense_for_write(id, &indices, &value);
         }
+        self.variable_store_mut().set(id, indices, value);
+    }
+
+    pub(super) fn variable_store_mut(&mut self) -> VariableStoreMut<'_> {
         VariableStoreMut::new(
             &self.program.variable_layouts,
             &mut self.data.variables,
@@ -2024,7 +2028,6 @@ impl Vm {
             &mut self.data.sparse_variable_ids,
             &mut self.data.sparse_defaults,
         )
-        .set(id, indices, value);
     }
 
     fn invalidate_reference_storage_caches(&mut self, storage: u64) {

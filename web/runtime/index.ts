@@ -187,6 +187,7 @@ import {
   consoleSize,
   copyConsole,
   debugMode,
+  jitEnabled,
   launchTimings,
   debugOutput,
   debugPanel,
@@ -495,6 +496,7 @@ const settingsController = createSettingsController(
     quickMode,
     memoryOnly,
     debugMode,
+    jitEnabled,
     launchTimings,
     maxConsoleLines,
     maximizeConsoleHeight,
@@ -4024,6 +4026,7 @@ async function launch(
     if (previousRuntime) {
       setStatus("Validating project");
       prepared = createPreparedLaunchRuntime({
+        jitEnabled: () => jitEnabled?.checked ?? false,
         onCompileProgress: (progress) => {
           if (epoch === launchEpoch) showCompileProgress(progress);
         },
@@ -4182,6 +4185,7 @@ async function launch(
     let launchReportRevision: number | null = null;
     let launchBoundary: VmEvent["type"] | null = null;
     const launchSession = createLaunchSession({
+      jitEnabled: () => jitEnabled?.checked ?? false,
       epoch,
       isLaunchCurrent: (candidate) => candidate === launchEpoch,
       isRuntimeCurrent: isCurrentRuntime,

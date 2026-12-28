@@ -95,6 +95,8 @@ The host and mandatory Worker communicate using protocol version 1. Failure to c
 
 Packets transfer the final buffer from a fresh, never-reused MessagePack encoder. This follows the [encodeSharedRef ownership contract](https://github.com/msgpack/msgpack-javascript/blob/main/_autodocs/api-reference/Encoder.md). Large projects stream fingerprint input in bounded chunks through [incremental SHA-256](https://github.com/paulmillr/noble-hashes/blob/main/README.md), without assembling a project-sized packet. Small inputs use WebCrypto; both paths produce the same digest for the same fingerprint input.
 
+The optional `jitEnabled` field on `run` and `taskRun` selects JIT execution for that slice. Omitting it selects the interpreter. The controller reads `RuntimeOptions.jitEnabled` before dispatch so the setting follows a session through a restore or a worker replacement. See [JIT profiling and comparison](development.md#experimental-wasm-jit).
+
 ### Async Worker Pool
 
 Brera extension tasks run in a separate adaptive pool. Pool size is selected from available parallelism and workload; it is not a user setting. Tasks communicate through serialized snapshots and explicitly declared shared memory, never through the live VM object.

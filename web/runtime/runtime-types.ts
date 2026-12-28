@@ -17,6 +17,7 @@ import type { WorkerCompileProgress } from "./transport.js";
 export interface RuntimeOptions {
   workerSource?: string;
   stepBudget?: number;
+  jitEnabled?: () => boolean;
   hostMutationTimeoutMs?: number;
   workerReadyTimeoutMs?: number;
   workerRequestTimeoutMs?: number;

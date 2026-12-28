@@ -233,10 +233,10 @@ pub fn evaluate(id: u32, args: &[Value]) -> Result<Option<Value>, BuiltinError> 
         }
         builtin_id::ESCAPE => {
             arity(1, 1)?;
-            Value::Text(transform_era_string(
-                &args[0].as_era_string(),
-                regex_escape_dotnet,
-            ))
+            Value::Text(match &args[0] {
+                Value::Text(value) => transform_era_string(value, regex_escape_dotnet),
+                value => transform_era_string(&value.as_era_string(), regex_escape_dotnet),
+            })
         }
         builtin_id::HTML_ESCAPE => {
             arity(1, 1)?;

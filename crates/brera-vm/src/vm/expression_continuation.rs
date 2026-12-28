@@ -54,7 +54,7 @@ impl Vm {
         values
             .into_iter()
             .fold(brera_core::EraString::new(), |text, value| {
-                text.concat(&value.as_era_string())
+                text.concat_owned(value.into_era_string())
             })
     }
 

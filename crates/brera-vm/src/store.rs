@@ -636,28 +636,38 @@ impl<'a> VariableStoreMut<'a> {
         }
     }
 
+    pub(crate) fn set_dense(&mut self, id: VariableId, index: usize, value: Value) {
+        if let Some(slot) = self
+            .dense
+            .get_mut(id as usize)
+            .and_then(Option::as_mut)
+            .and_then(|values| values.get_mut(index))
+        {
+            *slot = value;
+            if let Some(Some(dirty)) = self.dense_dirty.get_mut(id as usize)
+                && let Some(flag) = dirty.get_mut(index)
+                && !*flag
+            {
+                *flag = true;
+                if let Some(indices) = self
+                    .dense_dirty_indices
+                    .get_mut(id as usize)
+                    .and_then(Option::as_mut)
+                {
+                    indices.push(index);
+                }
+            }
+        }
+    }
+
     pub(crate) fn set(&mut self, id: VariableId, indices: Vec<i64>, value: Value) {
-        if let Some(Some(values)) = self.dense.get_mut(id as usize) {
+        if self.dense.get(id as usize).is_some_and(Option::is_some) {
             if let Some(index) = self
                 .layouts
                 .get(id as usize)
                 .and_then(|layout| flatten_index(&layout.dimensions, &indices))
-                && let Some(slot) = values.get_mut(index)
             {
-                *slot = value;
-                if let Some(Some(dirty)) = self.dense_dirty.get_mut(id as usize)
-                    && let Some(flag) = dirty.get_mut(index)
-                    && !*flag
-                {
-                    *flag = true;
-                    if let Some(indices) = self
-                        .dense_dirty_indices
-                        .get_mut(id as usize)
-                        .and_then(Option::as_mut)
-                    {
-                        indices.push(index);
-                    }
-                }
+                self.set_dense(id, index, value);
             }
             return;
         }

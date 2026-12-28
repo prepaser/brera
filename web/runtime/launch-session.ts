@@ -9,6 +9,7 @@ import type { RuntimeHostAdapter } from "./runtime-host-adapter.js";
 import type { HostCapabilities, RuntimeLoadReport } from "./runtime-types.js";
 
 export interface LaunchSessionOptions extends RuntimeHostHooks {
+  readonly jitEnabled?: () => boolean;
   readonly epoch: number;
   readonly isLaunchCurrent: (epoch: number) => boolean;
   readonly isRuntimeCurrent: (runtime: RuntimeController, epoch: number) => boolean;
@@ -28,6 +29,7 @@ export interface LaunchSession {
 }
 
 export interface PreparedLaunchRuntimeOptions {
+  readonly jitEnabled?: () => boolean;
   readonly onCompileProgress?: (progress: WorkerCompileProgress) => void;
   readonly onDiagnostic?: (diagnostic: CompileDiagnostic) => void;
 }
@@ -74,6 +76,7 @@ export function createPreparedLaunchRuntime(
   runtime = new RuntimeSession(
     {
       host,
+      ...(options.jitEnabled ? { jitEnabled: options.jitEnabled } : {}),
       onEvent: (event) => {
         if (attached?.active()) {
           attached.options.onEvent(event, runtime, attached.options.epoch);
@@ -189,6 +192,7 @@ export function createLaunchSession(
       };
       runtime = new RuntimeSession(
         {
+          ...(options.jitEnabled ? { jitEnabled: options.jitEnabled } : {}),
           onEvent: (event) => {
             if (!active()) return;
             options.onEvent(event, runtime, options.epoch);

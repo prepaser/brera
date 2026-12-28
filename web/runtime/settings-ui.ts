@@ -5,6 +5,7 @@ interface SettingsElements {
   readonly memoryOnly: HTMLInputElement | null;
   readonly launchTimings?: HTMLInputElement | null;
   readonly debugMode: HTMLInputElement | null;
+  readonly jitEnabled?: HTMLInputElement | null;
   readonly maxConsoleLines: HTMLInputElement | null;
   readonly maximizeConsoleHeight: HTMLInputElement | null;
   readonly showConsoleSize: HTMLInputElement | null;
@@ -35,6 +36,7 @@ interface StoredSettings {
   memoryOnly?: boolean;
   launchTimings?: boolean;
   debugMode?: boolean;
+  jitEnabled?: boolean;
   maxConsoleLines?: number;
   rollingReplay?: boolean;
   hotReload?: boolean;
@@ -60,6 +62,7 @@ const SETTINGS_FIELDS = [
   "memoryOnly",
   "launchTimings",
   "debugMode",
+  "jitEnabled",
   "maxConsoleLines",
   "rollingReplay",
   "hotReload",
@@ -202,6 +205,9 @@ export function createSettingsController(
     if (elements.debugMode && typeof stored.debugMode === "boolean") {
       elements.debugMode.checked = stored.debugMode;
     }
+    if (elements.jitEnabled && typeof stored.jitEnabled === "boolean") {
+      elements.jitEnabled.checked = stored.jitEnabled;
+    }
     if (elements.keyboardMacros && typeof stored.keyboardMacros === "boolean") {
       elements.keyboardMacros.checked = stored.keyboardMacros;
     }
@@ -329,6 +335,7 @@ export function createSettingsController(
       memoryOnly: elements.memoryOnly?.checked ?? false,
       launchTimings: elements.launchTimings?.checked ?? false,
       debugMode: elements.debugMode?.checked ?? false,
+      jitEnabled: elements.jitEnabled?.checked ?? false,
       maxConsoleLines: callbacks.consoleLimit(),
       rollingReplay: elements.rollingReplay?.checked ?? false,
       hotReload: elements.hotReloadSetting?.checked ?? false,

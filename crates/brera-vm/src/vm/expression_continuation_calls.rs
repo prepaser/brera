@@ -46,7 +46,7 @@ pub(super) fn finish_dynamic_call(
             span,
         ));
     };
-    let Some(raw_name) = dynamic_name_string(name) else {
+    let Some(raw_name) = dynamic::dynamic_call_name(name) else {
         if let Some(target) = context.missing_target {
             vm.pc = target;
             return None;

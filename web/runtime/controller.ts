@@ -262,6 +262,7 @@ export class RuntimeSession implements RuntimeController {
   readonly #taskPool: AdaptiveTaskPool;
   readonly #sharedMemory = new SharedMemoryStore();
   #stepBudget: number;
+  readonly #jitEnabled: RuntimeOptions["jitEnabled"];
   readonly #adaptiveStepBudget: boolean;
   readonly #onEvent: ((event: VmEvent) => void) | undefined;
   readonly #onDiagnostic: ((diagnostic: CompileDiagnostic) => void) | undefined;
@@ -361,6 +362,7 @@ export class RuntimeSession implements RuntimeController {
     });
     this.#taskPool = new AdaptiveTaskPool(options, this.#sharedMemory);
     this.#stepBudget = options.stepBudget ?? DEFAULT_STEP_BUDGET;
+    this.#jitEnabled = options.jitEnabled;
     this.#adaptiveStepBudget = options.stepBudget === undefined;
     this.#onEvent = options.onEvent;
     this.#onDiagnostic = options.onDiagnostic;
@@ -953,6 +955,7 @@ export class RuntimeSession implements RuntimeController {
         response = await this.request({
           type: "run",
           budget: this.#stepBudget,
+          ...(this.#jitEnabled?.() ? { jitEnabled: true } : {}),
         });
       } catch (error) {
         if (epoch !== this.#lifecycleEpoch) return;

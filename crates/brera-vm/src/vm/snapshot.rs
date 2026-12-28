@@ -500,7 +500,7 @@ impl Vm {
             .unwrap_or(snapshot.font_name != program.project_config.font_name);
         Ok(Self {
             snapshot_program_id: snapshot.program_id,
-            #[cfg(all(feature = "vm-jit", target_arch = "wasm32"))]
+            #[cfg(target_arch = "wasm32")]
             jit: Default::default(),
             #[cfg(feature = "vm-profile")]
             profile: Default::default(),

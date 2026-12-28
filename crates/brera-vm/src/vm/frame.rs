@@ -169,6 +169,10 @@ impl Vm {
                 self.pc = frame.return_pc;
                 self.set_current_function(frame.function);
                 self.restore_frame_state(frame.frame_state);
+                #[cfg(target_arch = "wasm32")]
+                if self.jit.functions.returned(self.call_stack.len()) {
+                    self.jit.retired += 1;
+                }
                 if self.current_function.is_none()
                     && self.call_stack.is_empty()
                     && self

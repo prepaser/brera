@@ -183,6 +183,11 @@ impl Vm {
 }
 
 impl AsyncTask {
+    #[cfg(target_arch = "wasm32")]
+    pub fn set_jit_enabled(&mut self, enabled: bool) {
+        self.vm.set_jit_enabled(enabled);
+    }
+
     pub fn run(&mut self, budget: u32) -> AsyncTaskEvent {
         if let Some(event) = &self.terminal {
             return event.clone();

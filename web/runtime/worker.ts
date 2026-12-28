@@ -234,7 +234,7 @@ async function boot(): Promise<void> {
       const execute = (packet: Uint8Array) => message.saveFiles ? runtime.dispatch_files(packet) : runtime.dispatch(packet);
       let encodedResponse = graphicsBudget && request?.type === "run"
         ? execute(encodePacket({ protocol: PROTOCOL_VERSION,
-          request: { type: "run", budget: request.budget - graphicsBudget } } satisfies RuntimePacket))
+          request: { ...request, budget: request.budget - graphicsBudget } } satisfies RuntimePacket))
         : execute(new Uint8Array(packet));
       const timing = measured ? runtime.take_artifact_timing() : undefined;
       let response = assertResponse(decodePacket<unknown>(encodedResponse));
@@ -248,7 +248,7 @@ async function boot(): Promise<void> {
             const budget = Math.min(64, remainingGraphicsBudget);
             remainingGraphicsBudget -= budget;
             encodedResponse = execute(encodePacket({ protocol: PROTOCOL_VERSION,
-              request: { type: "run", budget } } satisfies RuntimePacket));
+              request: { ...request, budget } } satisfies RuntimePacket));
             response = assertResponse(decodePacket<unknown>(encodedResponse));
             continue;
           }

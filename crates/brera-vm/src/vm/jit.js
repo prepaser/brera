@@ -1,20 +1,8 @@
-let scratch;
-
-export function compile(bytes) {
+export function compile(bytes, memory) {
   const module = new WebAssembly.Module(bytes);
-  scratch ??= new WebAssembly.Memory({ initial: 1, maximum: 1 });
-  return new WebAssembly.Instance(module, { jit: { scratch } }).exports.run;
+  return new WebAssembly.Instance(module, { jit: { memory } }).exports.run;
 }
 
-export function invoke(run, values) {
-  const words = new BigInt64Array(scratch.buffer, 0, values.length);
-  words.set(values);
-  run();
-  values.set(words);
-}
-
-export function iterate(run, limit, values) {
-  const result = run(limit, ...values);
-  values.set(result.slice(1));
-  return limit - result[0];
+export function invoke(run, ptr) {
+  run(ptr);
 }

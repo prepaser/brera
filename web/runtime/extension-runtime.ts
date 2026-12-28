@@ -16,7 +16,7 @@ import { sourceTarget } from "./source-persistence.js";
 
 export function extensionProvider(provider: FileProvider, selection: LoadedExtensionSelection | null): FileProvider {
   const extensions = selection?.extensions ?? [];
-  const lower = extensions.filter((selected) => selected.manifest.priority < 0).toReversed();
+  const lower = extensions.filter((selected) => selected.manifest.priority < 0).reverse();
   const upper = extensions.filter((selected) => selected.manifest.priority >= 0);
   return [
     ...lower.map((selected) => ({ selected, baseFirst: true })),

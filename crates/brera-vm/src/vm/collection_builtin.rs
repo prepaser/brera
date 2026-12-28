@@ -1,4 +1,4 @@
-use std::{collections::HashSet, mem::size_of};
+use std::{borrow::Cow, cell::OnceCell, collections::HashSet, mem::size_of};
 
 use super::persistence::{
     MAX_SNAPSHOT_MAP_BYTES, MAX_SNAPSHOT_MAP_ENTRIES, MAX_SNAPSHOT_STRING_MAPS,
@@ -1812,28 +1812,25 @@ impl Vm {
         span: Span,
     ) -> Result<i64, VmEvent> {
         let (start, end, complete) = bounds;
-        let compatible = matches!(
-            (request.value_type, &comparison),
-            (ValueType::Integer, Value::Int(_))
-                | (ValueType::String, Value::Text(_) | Value::Empty)
-        );
-        if !compatible {
-            return Err(self.fault(
-                "E_ARRAY_FIND_TYPE",
-                "array search value type does not match the variable",
-                span,
-            ));
-        }
+        let comparison = match (request.value_type, comparison) {
+            (ValueType::Integer, Value::Int(value)) => ArrayFindComparison::Integer(value),
+            (ValueType::String, Value::Text(value)) => ArrayFindComparison::String(value),
+            (ValueType::String, Value::Empty) => ArrayFindComparison::String(EraString::new()),
+            _ => {
+                return Err(self.fault(
+                    "E_ARRAY_FIND_TYPE",
+                    "array search value type does not match the variable",
+                    span,
+                ));
+            }
+        };
         let cache_key = ArrayFindCacheKey {
             prefix: prefix.clone(),
             start,
             end,
             last: request.last,
             complete,
-            comparison: match &comparison {
-                Value::Int(value) => ArrayFindComparison::Integer(*value),
-                value => ArrayFindComparison::String(value.as_era_string()),
-            },
+            comparison,
         };
         if let Some(result) = self
             .array_find_cache
@@ -1843,24 +1840,27 @@ impl Vm {
             return Ok(*result);
         }
         let mut literal = None;
-        let pattern = match request.value_type {
-            ValueType::String => {
-                let source = comparison.as_era_string();
-                if !has_surrogate(&source)
-                    && let Some(value) = literal_regex(&source.to_string_lossy())
+        let utf16_literal = OnceCell::new();
+        let pattern = match &cache_key.comparison {
+            ArrayFindComparison::String(source) => {
+                if !has_surrogate(source)
+                    && let Some(value) = literal_regex(match source {
+                        EraString::Utf8(value) => Cow::Borrowed(value.as_str()),
+                        EraString::Utf16(_) => Cow::Owned(source.to_string_lossy()),
+                    })
                 {
                     literal = Some(value);
                     None
                 } else {
                     Some(self.cached_regex_era(
                         "array search",
-                        &source,
+                        source,
                         "E_ARRAY_FIND_REGEX",
                         span,
                     )?)
                 }
             }
-            ValueType::Integer => None,
+            ArrayFindComparison::Integer(_) => None,
         };
         if request.character && start < end {
             let mut indices = prefix.clone();
@@ -1868,11 +1868,26 @@ impl Vm {
             self.normalize_variable_indices(request.variable, &indices, span)?;
         }
         let matches = |candidate: &Value| -> Result<bool, VmEvent> {
-            match (&comparison, &literal, &pattern) {
-                (Value::Int(expected), _, _) => Ok(candidate.as_int() == *expected),
-                (_, Some(expected), _) => Ok(string_value_matches(candidate, expected, complete)),
+            match (&cache_key.comparison, &literal, &pattern) {
+                (ArrayFindComparison::Integer(expected), _, _) => {
+                    Ok(candidate.as_int() == *expected)
+                }
+                (_, Some(expected), _) => Ok(string_value_matches(
+                    candidate,
+                    expected,
+                    complete,
+                    &utf16_literal,
+                )),
                 (_, None, Some(pattern)) => {
-                    let candidate = brera_core::encode_regex_text(&candidate.as_era_string());
+                    let converted;
+                    let candidate = match candidate {
+                        Value::Text(value) => value,
+                        value => {
+                            converted = value.as_era_string();
+                            &converted
+                        }
+                    };
+                    let candidate = brera_core::encode_regex_text(candidate);
                     pattern
                         .find(&candidate)
                         .map(|found| {
@@ -1891,7 +1906,7 @@ impl Vm {
             for index in (start..end).rev() {
                 *indices.last_mut().expect("array search index") = index;
                 if matches(self.get(request.variable, &indices))? {
-                    self.cache_array_find_result(request.variable, cache_key.clone(), index);
+                    self.cache_array_find_result(request.variable, cache_key, index);
                     return Ok(index);
                 }
             }
@@ -1899,7 +1914,7 @@ impl Vm {
             for index in start..end {
                 *indices.last_mut().expect("array search index") = index;
                 if matches(self.get(request.variable, &indices))? {
-                    self.cache_array_find_result(request.variable, cache_key.clone(), index);
+                    self.cache_array_find_result(request.variable, cache_key, index);
                     return Ok(index);
                 }
             }
@@ -2445,7 +2460,16 @@ impl Vm {
     }
 }
 
-fn literal_regex(pattern: &str) -> Option<String> {
+fn literal_regex(pattern: Cow<'_, str>) -> Option<Cow<'_, str>> {
+    let meta = |value: char| {
+        matches!(
+            value,
+            '$' | '(' | ')' | '*' | '+' | '.' | '?' | '[' | '\\' | '^' | '{' | '|'
+        )
+    };
+    if !pattern.chars().any(meta) {
+        return Some(pattern);
+    }
     let mut output = String::with_capacity(pattern.len());
     let mut chars = pattern.chars();
     while let Some(value) = chars.next() {
@@ -2460,19 +2484,21 @@ fn literal_regex(pattern: &str) -> Option<String> {
                 | '|' => escaped,
                 _ => return None,
             });
-        } else if matches!(
-            value,
-            '$' | '(' | ')' | '*' | '+' | '.' | '?' | '[' | '\\' | '^' | '{' | '|'
-        ) {
+        } else if meta(value) {
             return None;
         } else {
             output.push(value);
         }
     }
-    Some(output)
+    Some(Cow::Owned(output))
 }
 
-fn string_value_matches(candidate: &Value, expected: &str, complete: bool) -> bool {
+fn string_value_matches(
+    candidate: &Value,
+    expected: &str,
+    complete: bool,
+    utf16_expected: &OnceCell<Vec<u16>>,
+) -> bool {
     match candidate {
         Value::Text(brera_core::EraString::Utf8(candidate)) => {
             if complete {
@@ -2482,15 +2508,15 @@ fn string_value_matches(candidate: &Value, expected: &str, complete: bool) -> bo
             }
         }
         Value::Text(brera_core::EraString::Utf16(candidate)) => {
-            let expected = expected.encode_utf16().collect::<Vec<_>>();
+            let expected = utf16_expected.get_or_init(|| expected.encode_utf16().collect());
             if complete {
-                candidate == &expected
+                candidate == expected
             } else if expected.is_empty() {
                 true
             } else {
                 candidate
                     .windows(expected.len())
-                    .any(|window| window == expected)
+                    .any(|window| window == expected.as_slice())
             }
         }
         Value::Empty => expected.is_empty(),
@@ -2506,10 +2532,10 @@ fn string_value_matches(candidate: &Value, expected: &str, complete: bool) -> bo
 }
 
 fn has_surrogate(value: &brera_core::EraString) -> bool {
-    value
-        .to_utf16()
-        .iter()
-        .any(|unit| (0xd800..=0xdfff).contains(unit))
+    match value {
+        EraString::Utf8(value) => value.chars().any(|value| (value as u32) > 0xffff),
+        EraString::Utf16(value) => value.iter().any(|unit| (0xd800..=0xdfff).contains(unit)),
+    }
 }
 
 #[cfg(test)]
@@ -2517,6 +2543,26 @@ mod tests {
     use brera_core::{CompatibilityProfile, ProgramBundle, ProgramSource, compile_bundle};
 
     use super::*;
+
+    #[test]
+    fn literal_search_preserves_utf16_and_escaped_patterns() {
+        let plain = literal_regex(Cow::Borrowed("plain")).unwrap();
+        assert!(matches!(plain, Cow::Borrowed("plain")));
+        let escaped = literal_regex(Cow::Borrowed(r"a\.b")).unwrap();
+        assert_eq!(escaped, "a.b");
+        assert!(literal_regex(Cow::Borrowed("a.b")).is_none());
+        assert!(has_surrogate(&EraString::from("🙂")));
+        assert!(!has_surrogate(&EraString::from("문자")));
+        let value = Value::Text(EraString::Utf16(vec![
+            0xd800,
+            u16::from(b'a'),
+            u16::from(b'.'),
+            u16::from(b'b'),
+        ]));
+        let expected = OnceCell::new();
+        assert!(string_value_matches(&value, &escaped, false, &expected));
+        assert!(!string_value_matches(&value, &escaped, true, &expected));
+    }
 
     fn run(source: &str) -> String {
         let mut vm = Vm::new(
