@@ -9,7 +9,17 @@ impl Vm {
     pub(super) fn simple_indices(&self, codes: &[ExprCode]) -> Option<SmallVec<[i64; 4]>> {
         let mut indices = SmallVec::new();
         for code in codes {
-            indices.push(self.single_integer(code)?);
+            let index = match code.as_slice() {
+                [ExprOp::Int(n), op, ExprOp::Binary(BinaryOp::Add)]
+                | [op, ExprOp::Int(n), ExprOp::Binary(BinaryOp::Add)] => {
+                    self.integer_operand(op)?.wrapping_add(*n)
+                }
+                [op] => self.integer_operand(op)?,
+                _ => self
+                    .read_integer_expression_inner(code, Span::default(), false)?
+                    .ok()?,
+            };
+            indices.push(index);
         }
         Some(indices)
     }
@@ -53,12 +63,25 @@ impl Vm {
         self.integer_operand(op)
     }
 
+    pub(super) fn plain_argument(&self, code: &ExprCode, span: Span) -> Option<Value> {
+        self.single_value(code).or_else(|| {
+            self.read_integer_expression_inner(code, span, false)?
+                .ok()
+                .map(Value::Int)
+        })
+    }
+
     pub(super) fn eval_simple_integer_expression(
         &mut self,
         code: &ExprCode,
         span: Span,
     ) -> Option<Result<i64, VmEvent>> {
         let (call, negate) = match code.as_slice() {
+            [ExprOp::ArrayFind(input)] if matches!(input.value.as_slice(), [ExprOp::Builtin(b)] if b.builtin == builtin_id::ESCAPE) =>
+            {
+                let request = self.array_find_request((**input).clone(), span).ok()?;
+                return self.simple_escaped_array_find(&request, span);
+            }
             [ExprOp::Builtin(call)] => (call, false),
             [ExprOp::Builtin(call), ExprOp::Unary(UnaryOp::Not)] => (call, true),
             _ => return self.read_integer_expression(code, span),
@@ -95,13 +118,22 @@ impl Vm {
 
     // Only read plain operands. An unsupported operation can restart on the expression machine.
     fn read_integer_expression(&self, code: &ExprCode, span: Span) -> Option<Result<i64, VmEvent>> {
+        self.read_integer_expression_inner(code, span, true)
+    }
+
+    fn read_integer_expression_inner(
+        &self,
+        code: &ExprCode,
+        span: Span,
+        allow_text: bool,
+    ) -> Option<Result<i64, VmEvent>> {
         match code.as_slice() {
             [op] => return self.integer_operand(op).map(Ok),
             [
                 left,
                 ExprOp::String(id),
                 ExprOp::Binary(op @ (BinaryOp::Equal | BinaryOp::NotEqual)),
-            ] if !self.program.translations.has_name_tables() => {
+            ] if allow_text && !self.program.translations.has_name_tables() => {
                 let Value::Text(value) = self.plain_operand(left)? else {
                     return None;
                 };
@@ -146,7 +178,7 @@ impl Vm {
                     if left == matches!(op, ExprOp::LogicalOr(_)) {
                         i64::from(left)
                     } else {
-                        match self.read_integer_expression(right, span)? {
+                        match self.read_integer_expression_inner(right, span, allow_text)? {
                             Ok(value) => i64::from(value != 0),
                             Err(event) => return Some(Err(event)),
                         }
@@ -159,7 +191,8 @@ impl Vm {
                     if right == 0 {
                         return Some(self.binary_integer(expression.operation, 0, right, span));
                     }
-                    let left = self.read_integer_expression(&expression.left, span)?;
+                    let left =
+                        self.read_integer_expression_inner(&expression.left, span, allow_text)?;
                     match left
                         .and_then(|v| self.binary_integer(expression.operation, v, right, span))
                     {
@@ -4127,26 +4160,7 @@ impl Vm {
                     )?
                 }
                 ExprOp::ArrayFind(expression) => {
-                    let ArrayFindExpr {
-                        target,
-                        value,
-                        start,
-                        end,
-                        complete,
-                        last,
-                    } = *expression;
-                    self.start_array_find(
-                        machine,
-                        ArrayFindInput {
-                            target,
-                            value,
-                            start,
-                            end,
-                            complete,
-                            last,
-                        },
-                        span,
-                    )?
+                    self.start_array_find(machine, *expression, span)?
                 }
                 ExprOp::StringJoin(expression) => {
                     let StringJoinExpr {

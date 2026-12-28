@@ -1629,8 +1629,11 @@ ENDSELECT
 #[test]
 fn preserves_static_private_string_arrays_across_function_calls() {
     let mut vm = vm(r#"@SYSTEM_TITLE
-LOCAL = REGISTRY("MAKE", "character data")
-PRINTVL REGISTRY("GET", "character data")
+LOCAL = REGISTRY("MAKE", "a-b")
+PRINTVL REGISTRY("GET", "a.b")
+LOCAL = REGISTRY("MAKE", "a.b")
+PRINTVL REGISTRY("GET", "a.b")
+PRINTVL REGISTRY("GET", "a.b")
 RETURN
 @REGISTRY(COMMAND, NAME)
 #FUNCTION
@@ -1649,7 +1652,7 @@ ENDSELECT
     assert_eq!(
         vm.run(1_000),
         VmEvent::OutputBatch {
-            ops: text_lines(&["1"]),
+            ops: text_lines(&["-1", "2", "2"]),
         }
     );
 }
@@ -1858,6 +1861,45 @@ fn invalidates_array_search_results_after_writes() {
             ops: text_lines(&["1", "0"]),
         }
     );
+}
+
+#[test]
+fn single_cell_writes_retain_only_valid_search_results() {
+    let mut vm = vm(
+        "#DIMS NAMES, 5\n@SYSTEM_TITLE\nNAMES:0 = \"a\"\nNAMES:1 = \"needle\"\nNAMES:2 = \"a\"\nNAMES:3 = \"needle\"\nNAMES:4 = \"z\"\nPRINTVL FINDELEMENT(NAMES, ESCAPE(\"needle\"), 0, , 1)\nPRINTVL FINDLASTELEMENT(NAMES, ESCAPE(\"needle\"), 0, , 1)\nPRINTVL FINDELEMENT(NAMES, ESCAPE(\"absent\"), 0, , 1)\nPRINTVL FINDELEMENT(NAMES, ESCAPE(\"needle\"), 2, 3, 1)\nPRINTVL FINDELEMENT(NAMES, \"^needle$\", 0, , 1)\nINPUT\nRETURN\n",
+    );
+    assert_eq!(
+        vm.run(1_000),
+        VmEvent::OutputBatch {
+            ops: text_lines(&["1", "3", "-1", "-1", "1"]),
+        }
+    );
+    let variable = vm.variable_ids["NAMES"];
+    let count = |vm: &Vm| {
+        let cache = vm.array_find_cache.get(&variable);
+        let entries = cache.map_or(0, |cache| cache.entries.len());
+        assert_eq!(vm.array_find_cache_entries, entries);
+        let bytes: usize = cache
+            .into_iter()
+            .flat_map(|cache| cache.entries.keys())
+            .map(|key| {
+                super::super::collection_builtin::array_find_cache_key_bytes(key)
+                    + std::mem::size_of::<i64>()
+            })
+            .sum();
+        assert_eq!(vm.array_find_cache_bytes, bytes);
+        assert_eq!(cache.map_or(0, |cache| cache.bytes), bytes);
+        entries
+    };
+    assert_eq!(count(&vm), 5);
+    vm.set_internal(variable, vec![2], Value::string("a"));
+    assert_eq!(count(&vm), 5);
+    vm.set_internal(variable, vec![4], Value::string("z2"));
+    assert_eq!(count(&vm), 5);
+    vm.set_internal(variable, vec![0], Value::string("needle"));
+    assert_eq!(count(&vm), 3);
+    vm.set_internal(variable, vec![3], Value::string("z"));
+    assert_eq!(count(&vm), 2);
 }
 
 #[test]

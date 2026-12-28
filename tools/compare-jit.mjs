@@ -134,8 +134,65 @@ FOR I, 0, 2000
 NEXT
 PRINTVL I
 PRINTVL TOTAL
+WHO = 2
+FOR LOCAL:2, 0, 960
+    TOTAL += LOCAL:WHO
+NEXT
+PRINTVL TOTAL
 INPUT
 RETURN
+`;
+
+const rows = `#DIM CHARADATA POINTS, 2400
+#DIMS LABELS, 2400
+#DIM TOTAL
+@SYSTEM_TITLE
+ADDVOIDCHARA
+LABELS:1789 = found
+POINTS:0:1789 = 7
+FOR LOCAL:2, 100, 2100
+    IF MATCH_ROW(LOCAL, LOCAL:2, "found")
+        TOTAL += LOCAL:2
+        BREAK
+    ENDIF
+NEXT
+PRINTVL TOTAL
+PRINTVL LOCAL:2
+PRINTVL LOCAL@MATCH_ROW
+PRINTSL ARGS@HAS_LABEL
+INPUT
+RETURN
+@MATCH_ROW(OWNER,NUMBER,ARGS)
+#FUNCTION
+#DIM OWNER
+#DIM NUMBER
+LOCAL = NUMBER
+LOCAL = LOCAL + 500
+SIF LABELS:LOCAL == ""
+    RETURNF 0
+SIF POINTS:OWNER:LOCAL == 7
+    RETURNF HAS_LABEL(ARGS)
+RETURNF 0
+@HAS_LABEL(ARGS)
+#FUNCTION
+RETURNF ARGS == "found"
+`;
+
+const extended = `#DIM TOTAL
+#DIM I
+@SYSTEM_TITLE
+FOR I, 0, 500
+    TOTAL += MANY_STEPS(I)
+NEXT
+PRINTVL TOTAL
+PRINTVL LOCAL@MANY_STEPS
+INPUT
+RETURN
+@MANY_STEPS(ARG)
+#FUNCTION
+LOCAL = ARG
+${"LOCAL += 1\n".repeat(70)}
+RETURNF LOCAL
 `;
 
 const strings = `#DIM I
@@ -164,12 +221,84 @@ SIF ARGS == "한글"
 RETURNF STRLENS(ARGS)
 `;
 
+const lazyWrites = `#DIM CELLS, 65536
+#DIM I
+#DIM TOTAL
+@SYSTEM_TITLE
+FOR I, 0, 300
+    SIF I == 128
+        CELLS:0 = 1
+    SIF I == 130
+        CELLS:0 = 2
+NEXT
+FOR I, 0, 300
+    SIF I >= 128
+        TOTAL += WIDTH_OF("abc")
+NEXT
+FOR I, 0, 300
+    TOTAL += GROUPMATCH(I % 4, UNIT(), UNIT(), 0)
+NEXT
+PRINTVL TOTAL
+PRINTVL CELLS:0
+INPUT
+RETURN
+@WIDTH_OF(TEXT_ARG:0)
+#FUNCTION
+#DIMS TEXT_ARG, 65536
+RETURNF STRLENSU(TEXT_ARG:0)
+@UNIT()
+#FUNCTION
+RETURNF 1
+`;
+
+const partialLoop = `#DIM I
+#DIMS KEYS, 600
+#DIM VALUES, 600
+@SYSTEM_TITLE
+KEYS:300 = ignored
+KEYS:450 = found
+VALUES:450 = 3
+FOR I, 0, 600
+    SIF KEYS:I == ""
+        CONTINUE
+    SIF VALUES:I == 0
+        CONTINUE
+    PRINTVL I
+NEXT
+PRINTVL I
+INPUT
+RETURN
+`;
+
+const stringCalls = `#DIM I
+#DIMS WORD
+@SYSTEM_TITLE
+FOR I, 0, 600
+    WORD '= WRAP_TEXT("key", I)
+NEXT
+PRINTSL WORD
+PRINTSL ARGS@INNER_TEXT
+PRINTVL ARG@INNER_TEXT
+INPUT
+RETURN
+@WRAP_TEXT(ARGS,ARG)
+#FUNCTIONS
+RETURNF INNER_TEXT(ARGS, ARG)
+@INNER_TEXT(ARGS,ARG,ARG:1=7)
+#FUNCTIONS
+SIF ARG < 200
+    RETURNF ARGS
+RETURNF TOSTR(ARG + ARG:1)
+`;
+
 const selection = `#DIM I
 #DIM TOTAL
 @SYSTEM_TITLE
 FOR I, 0, 850
     TOTAL += SELECT_NUM(I % 3)
     TOTAL += SELECT_TEXT("A")
+    TOTAL += SELECT_TEXT("missing")
+    TOTAL += SELECT_TEXT("Z")
 NEXT
 PRINTVL TOTAL
 INPUT
@@ -189,11 +318,66 @@ ENDSELECT
 SELECTCASE ARGS
     CASE "A"
         RETURNF 2
-    CASE "B"
+    CASE "B", "Z"
         RETURNF 3
+${Array.from({ length: 12 }, (_, i) => `    CASE "K${i}"
+        RETURNF ${i}`).join("\n")}
     CASEELSE
         RETURNF 4
 ENDSELECT
+`;
+
+const regions = `#DIM I
+#DIM ACC
+#DIM N
+#DIMS LOG_TEXT
+@SYSTEM_TITLE
+FOR I, 0, 600
+    N = I + 3
+    IF I % 2
+        ACC += N
+        N = 7
+    ELSE
+        ACC -= N
+        N = 4
+    ENDIF
+    ACC += (N + I) * (N + I)
+    SIF I % 71 == 0
+        PRINTVL ACC
+    ACC += PARTIAL(I, N)
+NEXT
+PRINTVL ACC
+PRINTSL LOG_TEXT
+INPUT
+RETURN
+@PARTIAL(ARG, ARG:1)
+#FUNCTION
+LOG_TEXT = {ARG}
+RETURNF SCALE(ARG * 2 + ARG:1) + (ARG + ARG:1) * (ARG + ARG:1)
+@SCALE(ARG)
+#FUNCTION
+ARG += 4
+RETURNF ARG / 2
+`;
+
+const dense = `#DIM I
+#DIM N
+#DIM TOTAL
+#DIM VALUES, 2048
+@SYSTEM_TITLE
+VALUES:3 = 1
+VALUES:1500 = 7
+FOR N, 0, 250
+    FOR I, 2047, -1, -1
+        TOTAL += VALUES:I
+        SIF VALUES:I && N % 2
+            BREAK
+    NEXT
+NEXT
+PRINTVL TOTAL
+PRINTVL I
+INPUT
+RETURN
 `;
 
 const long = { text: source(300_000), stepBudget: 50_000, timed: true, counters: ["iterations"] };
@@ -202,8 +386,15 @@ const cases = [
   { text: source(1800), stepBudget: 100_000, counters: ["iterations"] },
   { text: mixed, stepBudget: 61, counters: ["inlined", "iterations", "blocks"] },
   { text: branches, stepBudget: 53, counters: ["iterations"] },
+  { text: rows, stepBudget: 20_000, counters: ["iterations", "direct", "inlined"] },
+  { text: extended, stepBudget: 571, counters: ["iterations", "direct"] },
   { text: strings, stepBudget: 79, counters: ["calls"] },
   { text: selection, stepBudget: 73, counters: ["calls"] },
+  { text: lazyWrites, stepBudget: 100_000, counters: ["iterations", "inlined"] },
+  { text: partialLoop, stepBudget: 59, counters: ["iterations"] },
+  { text: stringCalls, stepBudget: 127, counters: ["calls", "direct"] },
+  { text: regions, stepBudget: 71, counters: ["blocks", "expressions", "inlined"] },
+  { text: dense, stepBudget: 30_000, counters: ["iterations"] },
   long, long, long,
 ];
 

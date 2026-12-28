@@ -1,7 +1,84 @@
 use super::*;
+use std::borrow::Cow;
 
 pub(in crate::vm) const SPARSE_FIRST_LENGTH: usize = 65_536;
 pub(in crate::vm) const SPARSE_FIRST_NONDEFAULT_LIMIT: usize = 256;
+
+fn array_find_candidate_text(value: &Value) -> Option<Cow<'_, str>> {
+    match value {
+        Value::Text(EraString::Utf8(value))
+            if value.len() <= super::collection_builtin::MAX_ARRAY_FIND_CACHE_KEY_BYTES =>
+        {
+            Some(Cow::Borrowed(value))
+        }
+        Value::Text(EraString::Utf16(value))
+            if value.len() <= super::collection_builtin::MAX_ARRAY_FIND_CACHE_KEY_BYTES / 4 =>
+        {
+            String::from_utf16(value).ok().map(Cow::Owned)
+        }
+        Value::Text(_) => None,
+        Value::Int(value) => Some(Cow::Owned(value.to_string())),
+        Value::Empty => Some(Cow::Borrowed("")),
+    }
+}
+
+impl RuntimeMetadata {
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn promotes_sparse_writes(&self, variable: VariableId) -> bool {
+        self.frame_dense_lengths[variable as usize].is_some_and(|n| n >= SPARSE_FIRST_LENGTH)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Slot {
+    pub(super) id: VariableId,
+    pub(super) index: Option<i64>,
+}
+
+impl Slot {
+    pub(super) fn fixed(
+        program: &Program,
+        id: VariableId,
+        indices: &[ExprCode],
+        write: bool,
+    ) -> Option<Self> {
+        Self::typed(program, id, indices, write, ValueType::Integer)
+    }
+
+    pub(super) fn typed(
+        program: &Program,
+        id: VariableId,
+        indices: &[ExprCode],
+        write: bool,
+        kind: ValueType,
+    ) -> Option<Self> {
+        let layout = program.variable_layouts.get(id as usize)?;
+        if layout.character
+            || layout.reference
+            || layout.forbidden
+            || (write && layout.constant)
+            || layout.computed != brera_core::ComputedVariable::None
+            || layout.value_type != kind
+        {
+            return None;
+        }
+        let index = match (layout.dimensions.as_slice(), indices) {
+            ([], []) => None,
+            ([len], []) if *len > 0 => Some(0),
+            ([len], [code]) => {
+                let [ExprOp::Int(i)] = code.as_slice() else {
+                    return None;
+                };
+                if !(0..i64::from(*len)).contains(i) {
+                    return None;
+                }
+                Some(*i)
+            }
+            _ => return None,
+        };
+        Some(Self { id, index })
+    }
+}
 
 impl SparsePositions {
     fn new(entries: &[(Vec<i64>, Value)]) -> Self {
@@ -186,6 +263,42 @@ fn fill_dense_default_range(
 }
 
 impl Vm {
+    pub(super) fn fixed_integer(&self, cell: Slot) -> Option<i64> {
+        if self.is_reference_storage_bound(cell.id) {
+            return None;
+        }
+        let index = cell.index.unwrap_or(0) as usize;
+        let direct = if let Some(values) = self.data.dense_variables[cell.id as usize].as_ref() {
+            values.get(index)
+        } else if cell.index.is_none() {
+            self.data.variables.get(cell.id as usize)
+        } else {
+            None
+        };
+        if let Some(Value::Int(value)) = direct {
+            return Some(*value);
+        }
+        self.plain_integer_at(cell.id, cell.index.as_slice())
+    }
+
+    pub(super) fn write_integer_slot(&mut self, slot: Slot, value: i64) {
+        self.write_slot(slot, Value::Int(value));
+    }
+
+    pub(super) fn write_slot(&mut self, slot: Slot, value: Value) {
+        if let Some(index) = slot.index
+            && self.data.dense_variables[slot.id as usize].is_some()
+        {
+            self.invalidate_array_find_cell(slot.id, &[index], &value);
+            self.variable_store_mut()
+                .set_dense(slot.id, index as usize, value);
+        } else if slot.index.is_none() && self.data.dense_variables[slot.id as usize].is_none() {
+            self.data.variables[slot.id as usize] = value;
+        } else {
+            self.set_internal_resolved(slot.id, slot.index.as_slice().to_vec(), value);
+        }
+    }
+
     pub(in crate::vm) fn capture_target(
         &self,
         mut target: VariableTarget,
@@ -206,6 +319,13 @@ impl Vm {
         Ok(target)
     }
     pub(in crate::vm) fn clear_array_find_cache(&mut self) {
+        #[cfg(feature = "vm-profile")]
+        self.profile
+            .search_global_clear(self.array_find_cache_entries, self.array_find_cache_bytes);
+        self.reset_array_find_cache();
+    }
+
+    pub(super) fn reset_array_find_cache(&mut self) {
         self.array_find_cache.clear();
         self.array_find_cache_entries = 0;
         self.array_find_cache_bytes = 0;
@@ -1990,7 +2110,7 @@ impl Vm {
             self.set_reference_storage(storage, indices, value);
             return;
         }
-        self.invalidate_array_find_cache(id);
+        self.invalidate_array_find_cell(id, &indices, &value);
         if self
             .data
             .frame_dense_lengths
@@ -2327,14 +2447,104 @@ impl Vm {
             return;
         }
         if let Some(cache) = self.array_find_cache.remove(&variable) {
-            let entries = cache.len();
-            let bytes = cache
-                .keys()
-                .map(super::collection_builtin::array_find_cache_key_bytes)
-                .map(|bytes| bytes.saturating_add(std::mem::size_of::<i64>()))
-                .fold(0, usize::saturating_add);
+            let entries = cache.entries.len();
+            #[cfg(feature = "vm-profile")]
+            self.profile
+                .search_invalidation(variable, self.current_function, entries);
             self.array_find_cache_entries = self.array_find_cache_entries.saturating_sub(entries);
-            self.array_find_cache_bytes = self.array_find_cache_bytes.saturating_sub(bytes);
+            self.array_find_cache_bytes = self.array_find_cache_bytes.saturating_sub(cache.bytes);
+        }
+    }
+
+    fn invalidate_array_find_cell(&mut self, variable: VariableId, indices: &[i64], value: &Value) {
+        if self.array_find_cache.is_empty() || !self.array_find_cache.contains_key(&variable) {
+            return;
+        }
+        let Some(layout) = self.program.variable_layouts.get(variable as usize) else {
+            self.invalidate_array_find_cache(variable);
+            return;
+        };
+        if layout.character || layout.dimensions.len() != 1 || indices.len() > 1 {
+            self.invalidate_array_find_cache(variable);
+            return;
+        }
+        let index = indices.first().copied().unwrap_or(0);
+        if index < 0 || index >= i64::from(layout.dimensions[0]) {
+            return;
+        }
+        if self.get_resolved(variable, indices) == value {
+            return;
+        }
+        if self
+            .array_find_cache
+            .get(&variable)
+            .is_some_and(|cache| cache.exact_scope.is_none() && cache.entries.len() > 64)
+        {
+            self.invalidate_array_find_cache(variable);
+            return;
+        }
+        let mut cache = self
+            .array_find_cache
+            .remove(&variable)
+            .expect("cached variable");
+        let previous = self.get_resolved(variable, indices);
+        let mut removed = 0;
+        let mut bytes = 0usize;
+        if let Some(scope) = cache.exact_scope {
+            if index >= scope.start && index < scope.end {
+                let previous_text = array_find_candidate_text(previous);
+                let value_text = array_find_candidate_text(value);
+                if previous_text != value_text {
+                    if let Some(text) = previous_text {
+                        let key = scope.key(&text);
+                        if cache.entries.get(&key) == Some(&index)
+                            && let Some((key, _)) = cache.entries.remove_entry(&key)
+                        {
+                            removed = 1;
+                            bytes = super::collection_builtin::array_find_cache_key_bytes(&key)
+                                .saturating_add(std::mem::size_of::<i64>());
+                        }
+                    }
+                    // A new match resolves a cached miss and may precede the current winner.
+                    if let Some(text) = value_text
+                        && let Some(found) = cache.entries.get_mut(&scope.key(&text))
+                        && (*found < 0
+                            || if scope.last {
+                                index > *found
+                            } else {
+                                index < *found
+                            })
+                    {
+                        *found = index;
+                    }
+                }
+            }
+        } else {
+            cache.entries.retain(|key, result| {
+                if super::collection_builtin::array_find_cell_unchanged(
+                    key, *result, index, previous, value,
+                ) {
+                    true
+                } else {
+                    removed += 1;
+                    bytes = bytes.saturating_add(
+                        super::collection_builtin::array_find_cache_key_bytes(key)
+                            .saturating_add(std::mem::size_of::<i64>()),
+                    );
+                    false
+                }
+            });
+        }
+        cache.bytes = cache.bytes.saturating_sub(bytes);
+        if !cache.entries.is_empty() {
+            self.array_find_cache.insert(variable, cache);
+        }
+        self.array_find_cache_entries = self.array_find_cache_entries.saturating_sub(removed);
+        self.array_find_cache_bytes = self.array_find_cache_bytes.saturating_sub(bytes);
+        #[cfg(feature = "vm-profile")]
+        if removed != 0 {
+            self.profile
+                .search_invalidation(variable, self.current_function, removed);
         }
     }
 

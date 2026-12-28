@@ -91,6 +91,7 @@ mod profile;
 mod regex;
 mod reload_mapping;
 mod repl;
+mod row_transfer;
 mod scheduler;
 mod shop;
 mod state;
@@ -252,15 +253,6 @@ struct ArrayFindRequest {
     dimensions: Vec<u32>,
     character: bool,
     length: i64,
-    value: ExprCode,
-    start: Option<ExprCode>,
-    end: Option<ExprCode>,
-    complete: Option<ExprCode>,
-    last: bool,
-}
-
-struct ArrayFindInput {
-    target: VariableTarget,
     value: ExprCode,
     start: Option<ExprCode>,
     end: Option<ExprCode>,
@@ -1645,11 +1637,14 @@ struct RuntimeMetadata {
     function_frame_variables: Arc<Vec<Vec<VariableId>>>,
     frame_global_initializers: Arc<Vec<VariableId>>,
     function_frame_initializers: Arc<Vec<Vec<VariableId>>>,
+    frame_suspending_initializers: Vec<bool>,
+    parameter_slots: Vec<Option<Box<[variables::Slot]>>>,
     instruction_builtins: Arc<[Option<NonZeroU16>]>,
     frame_dense_lengths: Arc<Vec<Option<usize>>>,
     temporary_variables: HashSet<VariableId>,
     for_step_variables: HashSet<VariableId>,
     for_header_steps: HashMap<u32, VariableId>,
+    row_transfers: HashMap<u32, row_transfer::Plan>,
     variable_ids: VariableIds,
     runtime_string_base: Arc<RuntimeStringBaseMetadata>,
 }
@@ -1677,6 +1672,7 @@ fn has_for_step_name(program: &Program, id: VariableId) -> bool {
 fn for_header_steps(
     program: &Program,
     for_steps: &HashSet<VariableId>,
+    row_transfers: &mut HashMap<u32, row_transfer::Plan>,
 ) -> HashMap<u32, VariableId> {
     let mut headers = HashMap::new();
     if for_steps.is_empty() {
@@ -1713,6 +1709,9 @@ fn for_header_steps(
             && let Ok(header) = u32::try_from(header)
         {
             headers.insert(header, step);
+            if let Some(plan) = row_transfer::plan(program, pc as u32) {
+                row_transfers.insert(pc as u32, plan);
+            }
         }
     }
     headers
@@ -1776,7 +1775,8 @@ impl RuntimeMetadata {
             .copied()
             .filter(|id| has_for_step_name(program, *id))
             .collect::<HashSet<_>>();
-        let for_header_steps = for_header_steps(program, &for_step_variables);
+        let mut row_transfers = HashMap::new();
+        let for_header_steps = for_header_steps(program, &for_step_variables, &mut row_transfers);
 
         let ignore_case = program.project_config.runtime_flag("IgnoreCase");
         let global_target = variable_ids
@@ -1809,6 +1809,47 @@ impl RuntimeMetadata {
             frame_global_initializers,
             function_frame_initializers,
         ) = function_variable_caches(program, &variable_ids);
+        let parameter_slots = program
+            .functions
+            .iter()
+            .map(|function| {
+                function
+                    .parameters
+                    .iter()
+                    .map(|parameter| {
+                        let target = &parameter.target;
+                        let layout = program.variable_layouts.get(target.variable as usize)?;
+                        if layout.dynamic {
+                            return None;
+                        }
+                        variables::Slot::typed(
+                            program,
+                            target.variable,
+                            &target.indices,
+                            true,
+                            layout.value_type,
+                        )
+                    })
+                    .collect::<Option<Box<[_]>>>()
+            })
+            .collect();
+        let frame_suspending_initializers = function_frame_initializers
+            .iter()
+            .chain(std::iter::once(&frame_global_initializers))
+            .map(|variables| {
+                variables.iter().any(|&variable| {
+                    program
+                        .variable_layouts
+                        .get(variable as usize)
+                        .is_some_and(|layout| {
+                            layout
+                                .initial_values
+                                .iter()
+                                .any(frame::initializer_suspends)
+                        })
+                })
+            })
+            .collect();
         let (character_templates_by_no, character_templates_by_csv_no) =
             character_template_indices(program);
         let runtime_string_base = Arc::new(RuntimeStringBaseMetadata {
@@ -1843,11 +1884,14 @@ impl RuntimeMetadata {
             function_frame_variables: Arc::new(function_frame_variables),
             frame_global_initializers: Arc::new(frame_global_initializers),
             function_frame_initializers: Arc::new(function_frame_initializers),
+            frame_suspending_initializers,
+            parameter_slots,
             instruction_builtins: Arc::from(instruction_builtin_sites(program).into_boxed_slice()),
             frame_dense_lengths: Arc::new(planned_dense_lengths(program)),
             temporary_variables,
             for_step_variables,
             for_header_steps,
+            row_transfers,
             variable_ids,
             runtime_string_base,
         }
@@ -1922,7 +1966,7 @@ struct VmDataState {
     frame_dense_lengths: Arc<Vec<Option<usize>>>,
     indexed_variables: SparseVariables,
     sparse_defaults: SparseDefaults,
-    sparse_variable_ids: HashSet<VariableId>,
+    sparse_variable_ids: foldhash::HashSet<VariableId>,
     reference_bindings: HashMap<VariableId, VariableId>,
     reference_storages: HashMap<u64, LiveReferenceStorage>,
     reference_storage_bindings: HashMap<VariableId, u64>,
@@ -2049,7 +2093,7 @@ pub struct Vm {
     dynamic_expressions: HashMap<(Option<u32>, String), ExprCode>,
     dynamic_forms: HashMap<(Option<u32>, String), ExprCode>,
     regex_cache: HashMap<String, CompiledRegex>,
-    array_find_cache: HashMap<VariableId, HashMap<ArrayFindCacheKey, i64>>,
+    array_find_cache: foldhash::HashMap<VariableId, CachedSearches>,
     array_find_cache_entries: usize,
     array_find_cache_bytes: usize,
     approximations: Vec<ApproximationEvent>,
@@ -2067,6 +2111,20 @@ struct ArrayFindCacheKey {
     last: bool,
     complete: bool,
     comparison: ArrayFindComparison,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct ExactSearchScope {
+    start: i64,
+    end: i64,
+    last: bool,
+}
+
+#[derive(Clone, Debug, Default)]
+struct CachedSearches {
+    entries: HashMap<ArrayFindCacheKey, i64>,
+    exact_scope: Option<ExactSearchScope>,
+    bytes: usize,
 }
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
@@ -2250,7 +2308,7 @@ impl Vm {
                 frame_dense_lengths: metadata.frame_dense_lengths.clone(),
                 indexed_variables: SparseVariables::new(),
                 sparse_defaults: SparseDefaults::new(),
-                sparse_variable_ids: HashSet::new(),
+                sparse_variable_ids: Default::default(),
                 reference_bindings: HashMap::new(),
                 reference_storages: HashMap::new(),
                 reference_storage_bindings: HashMap::new(),
@@ -2351,7 +2409,7 @@ impl Vm {
             dynamic_expressions: HashMap::new(),
             dynamic_forms: HashMap::new(),
             regex_cache: HashMap::new(),
-            array_find_cache: HashMap::new(),
+            array_find_cache: Default::default(),
             array_find_cache_entries: 0,
             array_find_cache_bytes: 0,
             approximations,
@@ -2450,14 +2508,14 @@ impl Vm {
         #[cfg(target_arch = "wasm32")]
         {
             self.jit.fuel = 0;
-            self.jit.functions.probe = None;
+            self.jit.sites.probe = None;
         }
         #[cfg(target_arch = "wasm32")]
         if matches!(
             event,
             VmEvent::NeedInput { .. } | VmEvent::Halt { .. } | VmEvent::Fault { .. }
         ) {
-            self.jit.report();
+            self.jit.report(&self.program);
         }
         event
     }
@@ -3270,19 +3328,28 @@ impl Vm {
         right: i64,
         span: Span,
     ) -> Result<i64, VmEvent> {
+        Self::integer_operation(op, left, right)
+            .map_err(|(code, message)| self.fault(code, message, span))
+    }
+
+    fn integer_operation(
+        op: BinaryOp,
+        left: i64,
+        right: i64,
+    ) -> Result<i64, (&'static str, &'static str)> {
         let truth = |value: bool| i64::from(value);
         match op {
             BinaryOp::Add => Ok(left.wrapping_add(right)),
             BinaryOp::Sub => Ok(left.wrapping_sub(right)),
             BinaryOp::Mul => Ok(left.wrapping_mul(right)),
-            BinaryOp::Div if right == 0 => Err(self.fault("E_DIV_ZERO", "division by zero", span)),
+            BinaryOp::Div if right == 0 => Err(("E_DIV_ZERO", "division by zero")),
             BinaryOp::Div if left == i64::MIN && right == -1 => {
-                Err(self.fault("E_DIV_OVERFLOW", "signed integer division overflow", span))
+                Err(("E_DIV_OVERFLOW", "signed integer division overflow"))
             }
             BinaryOp::Div => Ok(left.wrapping_div(right)),
-            BinaryOp::Rem if right == 0 => Err(self.fault("E_DIV_ZERO", "remainder by zero", span)),
+            BinaryOp::Rem if right == 0 => Err(("E_DIV_ZERO", "remainder by zero")),
             BinaryOp::Rem if left == i64::MIN && right == -1 => {
-                Err(self.fault("E_DIV_OVERFLOW", "signed integer remainder overflow", span))
+                Err(("E_DIV_OVERFLOW", "signed integer remainder overflow"))
             }
             BinaryOp::Rem => Ok(left.wrapping_rem(right)),
             BinaryOp::Equal => Ok(truth(left == right)),
@@ -3390,7 +3457,7 @@ impl Vm {
             if let Some(code) = arguments.get(index).and_then(Option::as_ref) {
                 // A queued expression may change any later argument.
                 if jobs.is_empty()
-                    && let Some(value) = self.single_value(code)
+                    && let Some(value) = self.plain_argument(code, span)
                 {
                     values[index] = Some(PreparedCallArgument::Value(value));
                     continue;
@@ -3510,6 +3577,45 @@ impl Vm {
             },
             span,
         )
+    }
+
+    fn bind_arguments(
+        &mut self,
+        function: u32,
+        parameters: &[brera_core::FunctionParameter],
+        values: PreparedCallArguments,
+        span: Span,
+    ) -> Result<(), VmEvent> {
+        let plain = self.data.reference_bindings.is_empty()
+            && self.data.reference_storage_bindings.is_empty();
+        for (i, (parameter, value)) in parameters.iter().zip(values).enumerate() {
+            match value {
+                Some(PreparedCallArgument::Value(value)) => {
+                    if plain && let Some(slots) = &self.metadata.parameter_slots[function as usize]
+                    {
+                        let slot = slots[i];
+                        if slot.index.is_some()
+                            && parameter.target.indices.is_empty()
+                            && self.data.dense_variables[slot.id as usize].is_none()
+                        {
+                            self.set_internal_resolved(slot.id, Vec::new(), value);
+                        } else {
+                            self.write_slot(slot, value);
+                        }
+                    } else {
+                        let (variable, indices) = self.eval_target(&parameter.target, span)?;
+                        self.set_internal(variable, indices, value);
+                    }
+                }
+                Some(PreparedCallArgument::Reference(target)) => {
+                    self.data
+                        .reference_bindings
+                        .insert(parameter.target.variable, target);
+                }
+                None => {}
+            }
+        }
+        Ok(())
     }
 
     fn call_defaults(
@@ -3679,7 +3785,9 @@ impl Vm {
             (!tail).then_some(self.current_function).flatten(),
             tail,
         );
-        if let Err(event) = self.prepare_reference_storages(function, &values, &mut frame_state) {
+        if !reference_sources.is_empty()
+            && let Err(event) = self.prepare_reference_storages(function, &values, &mut frame_state)
+        {
             self.restore_frame_state(frame_state);
             self.restore_temporary_state(temporary_state);
             return Err(event);
@@ -3693,7 +3801,9 @@ impl Vm {
         } else {
             Vec::new()
         };
-        self.expose_frame_reference_sources(&mut frame_state, &reference_sources);
+        if !reference_sources.is_empty() {
+            self.expose_frame_reference_sources(&mut frame_state, &reference_sources);
+        }
         if tail {
             self.clear_frame_reference_bindings(self.current_function);
         }
@@ -3757,38 +3867,17 @@ impl Vm {
             .ok_or_else(|| self.fault("E_CALL", "invalid function id", span))?;
         let entry = target.entry;
         let parameters = &target.parameters;
-        let storage_bindings =
-            self.reference_storage_bindings_for_call(function, &values, &frame_state);
-        let defaults = self.call_defaults(parameters, &values, non_suspending_defaults);
-        if parameters.is_empty() {
-            self.bind_positional_arguments(function, values);
+        let storage_bindings = if reference_sources.is_empty() {
+            Vec::new()
         } else {
-            for (parameter, value) in parameters.iter().zip(values) {
-                let Some(value) = value else {
-                    continue;
-                };
-                match value {
-                    PreparedCallArgument::Value(value) => {
-                        match self.eval_target(&parameter.target, span) {
-                            Ok((variable, indices)) => self.set_internal(variable, indices, value),
-                            Err(event) => {
-                                self.capture_frame_reference_sources(
-                                    &mut frame_state,
-                                    &reference_sources,
-                                );
-                                self.restore_frame_state(frame_state);
-                                self.restore_temporary_state(temporary_state);
-                                return Err(event);
-                            }
-                        }
-                    }
-                    PreparedCallArgument::Reference(target) => {
-                        self.data
-                            .reference_bindings
-                            .insert(parameter.target.variable, target);
-                    }
-                }
-            }
+            self.reference_storage_bindings_for_call(function, &values, &frame_state)
+        };
+        let defaults = self.call_defaults(parameters, &values, non_suspending_defaults);
+        if let Err(event) = self.bind_arguments(function, parameters, values, span) {
+            self.capture_frame_reference_sources(&mut frame_state, &reference_sources);
+            self.restore_frame_state(frame_state);
+            self.restore_temporary_state(temporary_state);
+            return Err(event);
         }
         if !tail {
             self.call_stack.push(CallFrame {
@@ -3878,12 +3967,15 @@ impl Vm {
         let mut frame_state = self.save_frame_state(self.current_function)?;
         let temporary_state =
             self.capture_reentered_temporaries(function, self.current_function, false);
-        if let Err(event) = self.prepare_reference_storages(function, &values, &mut frame_state) {
-            self.restore_frame_state(frame_state);
-            self.restore_temporary_state(temporary_state);
-            return Err(event);
+        if !reference_sources.is_empty() {
+            if let Err(event) = self.prepare_reference_storages(function, &values, &mut frame_state)
+            {
+                self.restore_frame_state(frame_state);
+                self.restore_temporary_state(temporary_state);
+                return Err(event);
+            }
+            self.expose_frame_reference_sources(&mut frame_state, &reference_sources);
         }
-        self.expose_frame_reference_sources(&mut frame_state, &reference_sources);
         let stop_depth = self.call_stack.len();
         if self.frame_has_suspending_initializer(function) {
             let initialization = FrameInitializationCall::Expression {
@@ -3950,39 +4042,17 @@ impl Vm {
             .function(function)
             .ok_or_else(|| self.fault("E_EXPR_CALL", "invalid function id", span))?;
         let parameters = &target.parameters;
-        let storage_bindings =
-            self.reference_storage_bindings_for_call(function, &values, &frame_state);
-        let defaults = self.call_defaults(parameters, &values, non_suspending_defaults);
-        if parameters.is_empty() {
-            self.bind_positional_arguments(function, values);
+        let storage_bindings = if reference_sources.is_empty() {
+            Vec::new()
         } else {
-            for (parameter, value) in parameters.iter().zip(values) {
-                let Some(value) = value else {
-                    continue;
-                };
-                match value {
-                    PreparedCallArgument::Value(value) => {
-                        let (variable, indices) = match self.eval_target(&parameter.target, span) {
-                            Ok(target) => target,
-                            Err(event) => {
-                                self.capture_frame_reference_sources(
-                                    &mut frame_state,
-                                    &reference_sources,
-                                );
-                                self.restore_frame_state(frame_state);
-                                self.restore_temporary_state(temporary_state);
-                                return Err(event);
-                            }
-                        };
-                        self.set_internal(variable, indices, value);
-                    }
-                    PreparedCallArgument::Reference(target) => {
-                        self.data
-                            .reference_bindings
-                            .insert(parameter.target.variable, target);
-                    }
-                }
-            }
+            self.reference_storage_bindings_for_call(function, &values, &frame_state)
+        };
+        let defaults = self.call_defaults(parameters, &values, non_suspending_defaults);
+        if let Err(event) = self.bind_arguments(function, parameters, values, span) {
+            self.capture_frame_reference_sources(&mut frame_state, &reference_sources);
+            self.restore_frame_state(frame_state);
+            self.restore_temporary_state(temporary_state);
+            return Err(event);
         }
         self.call_stack.push(CallFrame {
             return_pc: self.pc,
@@ -4156,45 +4226,6 @@ impl Vm {
         }
         self.set_return_results(values);
         Ok(())
-    }
-
-    fn bind_positional_arguments(&mut self, function: u32, values: PreparedCallArguments) {
-        if values.is_empty() {
-            return;
-        }
-        let Some(target) = self.program.function(function) else {
-            return;
-        };
-        let argument = |kind| {
-            target
-                .local_names
-                .iter()
-                .zip(target.local_variables.iter().copied())
-                .rev()
-                .find_map(|(name, variable)| {
-                    (self.program.project_config.variable_name_key(name) == kind)
-                        .then_some(variable)
-                })
-                .map(|variable| {
-                    self.global_argument_override(variable, kind)
-                        .unwrap_or(variable)
-                })
-        };
-        let arg = argument("ARG");
-        let args = argument("ARGS");
-        for (index, value) in values.into_iter().enumerate() {
-            let Some(PreparedCallArgument::Value(value)) = value else {
-                continue;
-            };
-            let variable = if matches!(value, Value::Text(_)) {
-                args
-            } else {
-                arg
-            };
-            if let Some(variable) = variable {
-                self.set_internal(variable, vec![index as i64], value);
-            }
-        }
     }
 
     fn set_return_results(&mut self, values: Vec<Value>) {

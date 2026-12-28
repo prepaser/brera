@@ -1,6 +1,58 @@
 use super::*;
 
 impl Vm {
+    pub(super) fn string_case(
+        &self,
+        dispatch: &brera_model::SelectDispatchInstruction,
+        selected: &str,
+    ) -> Option<u32> {
+        dispatch
+            .strings
+            .binary_search_by(|case| {
+                self.dynamic_strings
+                    .get(case.value)
+                    .unwrap_or_default()
+                    .cmp(selected)
+            })
+            .ok()
+            .map(|i| dispatch.strings[i].target)
+    }
+
+    fn integer_return(
+        &mut self,
+        code: &ExprCode,
+        span: Span,
+        _function_value: bool,
+    ) -> Option<Result<i64, VmEvent>> {
+        #[cfg(target_arch = "wasm32")]
+        if _function_value
+            && self.jit.enabled
+            && (code.len() >= 8 || code.iter().any(|op| matches!(op, ExprOp::Function(_))))
+            && let Some(value) = self.compiled_return()
+        {
+            return Some(Ok(value));
+        }
+        self.eval_simple_integer_expression(code, span)
+    }
+
+    fn simple_text_return(
+        &mut self,
+        code: &ExprCode,
+        span: Span,
+    ) -> Option<Result<Value, VmEvent>> {
+        if let [ExprOp::Builtin(call)] = code.as_slice()
+            && call.builtin == builtin_id::TOSTR
+            && let [arg] = call.arguments.as_slice()
+        {
+            let number = self.single_integer(arg)?;
+            return Some(self.eval_builtin(call.builtin, &[Value::Int(number)], span));
+        }
+        let value @ Value::Text(_) = self.single_value(code)? else {
+            return None;
+        };
+        Some(Ok(value))
+    }
+
     fn can_start_save_game(&self) -> bool {
         if !self.system_phase.can_save() || self.save_game.is_some() {
             return false;
@@ -106,6 +158,15 @@ impl Vm {
                 remaining -= 1;
                 continue;
             }
+            #[cfg(target_arch = "wasm32")]
+            if self.jit.sites.probe.is_some()
+                && self
+                    .jit
+                    .sites
+                    .reached(self.pc, self.call_stack.len(), remaining)
+            {
+                self.jit.retired += 1;
+            }
             let instruction = loop {
                 let instruction_pc = self.pc;
                 let Some(instruction) = program.code.get(instruction_pc as usize) else {
@@ -165,17 +226,15 @@ impl Vm {
                     self.pc = test.target;
                     continue 'run;
                 }
-                #[cfg(target_arch = "wasm32")]
-                if self.jit.enabled
-                    && matches!(instruction, Instruction::JumpIfLoopEnd(_))
-                    && self.run_jit_loop(instruction_pc, &mut remaining)
+                if matches!(instruction, Instruction::JumpIfLoopEnd(_))
+                    && let Some(plan) = self.metadata.row_transfers.get(&instruction_pc).copied()
+                    && self.run_row_transfer(&plan, instruction_pc, &mut remaining)
                 {
                     continue 'run;
                 }
                 #[cfg(target_arch = "wasm32")]
                 if self.jit.enabled
-                    && jit::can_start_block(instruction)
-                    && self.run_jit_block(instruction_pc, &mut remaining)
+                    && self.run_jit_region(instruction, instruction_pc, &mut remaining)
                 {
                     continue 'run;
                 }
@@ -1142,7 +1201,7 @@ impl Vm {
                     span,
                 } => {
                     if let [code] = values.as_ref()
-                        && let Some(result) = self.eval_simple_integer_expression(code, span)
+                        && let Some(result) = self.integer_return(code, span, function_value)
                     {
                         match result {
                             Ok(value) if function_value => {
@@ -1155,6 +1214,17 @@ impl Vm {
                                 return_depth,
                                 span,
                             ),
+                            Err(event) => Some(event),
+                        }
+                    } else if function_value
+                        && let [code] = values.as_ref()
+                        && let Some(result) = self.simple_text_return(code, span)
+                    {
+                        match result {
+                            Ok(value) => {
+                                self.function_result = value;
+                                self.return_from_frame(self.result, return_depth, span)
+                            }
                             Err(event) => Some(event),
                         }
                     } else if let Some(first) = values.first().cloned() {
@@ -1739,18 +1809,9 @@ impl Vm {
                         .binary_search_by_key(selected, |case| case.value)
                         .ok()
                         .map(|index| value.integers[index].target),
-                    Value::Text(selected) => selected.as_str().and_then(|selected| {
-                        value
-                            .strings
-                            .binary_search_by(|case| {
-                                self.dynamic_strings
-                                    .get(case.value)
-                                    .unwrap_or_default()
-                                    .cmp(selected)
-                            })
-                            .ok()
-                            .map(|index| value.strings[index].target)
-                    }),
+                    Value::Text(selected) => {
+                        selected.as_str().and_then(|s| self.string_case(value, s))
+                    }
                     Value::Empty => None,
                 };
                 self.pc = target.unwrap_or(value.fallback);

@@ -1,7 +1,7 @@
 use super::*;
 use std::borrow::Cow;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Text {
     Param(usize),
     Literal(u32),
@@ -12,10 +12,22 @@ type Args<'a> = &'a [Option<PreparedCallArgument>];
 
 impl Text {
     pub(super) fn get<'a>(self, vm: &'a Vm, args: Args<'a>) -> Option<Cow<'a, EraString>> {
+        match self {
+            Self::Literal(id) => Some(Cow::Owned(EraString::from(vm.dynamic_strings.get(id)?))),
+            _ => Some(Cow::Borrowed(self.stored(vm, args)?)),
+        }
+    }
+
+    pub(super) fn utf8<'a>(self, vm: &'a Vm, args: Args<'a>) -> Option<&'a str> {
+        match self {
+            Self::Literal(id) => vm.dynamic_strings.get(id),
+            _ => self.stored(vm, args)?.as_str(),
+        }
+    }
+
+    fn stored<'a>(self, vm: &'a Vm, args: Args<'a>) -> Option<&'a EraString> {
         let value = match self {
-            Self::Literal(id) => {
-                return Some(Cow::Owned(EraString::from(vm.dynamic_strings.get(id)?)));
-            }
+            Self::Literal(_) => return None,
             Self::Param(i) => match args.get(i)?.as_ref()? {
                 PreparedCallArgument::Value(v) => v,
                 _ => return None,
@@ -23,18 +35,31 @@ impl Text {
             Self::Cell(slot) => vm.plain_value_at(slot.id, slot.index.as_slice())?,
         };
         match value {
-            Value::Text(text) => Some(Cow::Borrowed(text)),
+            Value::Text(text) => Some(text),
             _ => None,
         }
     }
 }
 
+pub(super) enum TextResult {
+    Parts(Vec<Text>),
+    Integer,
+}
+
 impl CallPlan {
-    pub(super) fn result(&self, vm: &Vm, args: Args<'_>, word: i64) -> Option<Value> {
+    pub(super) fn result(&self, vm: &Vm, args: Args<'_>, words: &[i64]) -> Option<Value> {
+        let word = words[RESULT];
         if self.text_results.is_empty() {
             return Some(Value::Int(word));
         }
-        let mut parts = self.text_results.get(word as usize)?.iter();
+        let TextResult::Parts(parts) = self.text_results.get(word as usize)? else {
+            return crate::pure_builtin::evaluate(
+                builtin_id::TOSTR,
+                &[Value::Int(words[FORMATTED])],
+            )
+            .ok()?;
+        };
+        let mut parts = parts.iter();
         let Some(first) = parts.next() else {
             return Some(Value::Text(EraString::new()));
         };
@@ -58,36 +83,63 @@ impl Builder<'_> {
         &mut self,
         fun: &brera_core::Function,
         target: &VariableTarget,
-        index: usize,
+        entry: usize,
+        text: Text,
     ) -> Option<()> {
         let slot = self.text_slot(target.variable, &target.indices, true)?;
         if !fun.local_variables.contains(&slot.id)
-            || self.plan.text_params.iter().any(|&(s, _)| s == slot)
+            || self.plan.text_params.iter().any(|&(_, s, _)| s == slot)
+            || self.text_reads.contains(&slot)
+            || self
+                .plan
+                .inputs
+                .iter()
+                .any(|input| matches!(input, Input::Indexed{id,..} if *id==slot.id))
+            || self
+                .plan
+                .counted
+                .as_ref()
+                .is_some_and(|l| l.conflicts(slot))
         {
             return None;
         }
-        self.plan.text_params.push((slot, index));
+        self.plan.text_params.push((entry, slot, text));
         Some(())
     }
 
-    pub(super) fn text(&self, op: &ExprOp) -> Option<Text> {
+    pub(super) fn text(&mut self, op: &ExprOp) -> Option<Text> {
         let slot = match op {
             ExprOp::String(id) => return Some(Text::Literal(*id)),
             ExprOp::Load(id) => self.text_slot(*id, &[], false)?,
             ExprOp::LoadIndexed(x) => self.text_slot(x.variable, &x.indices, false)?,
             _ => return None,
         };
-        Some(
-            self.plan
-                .text_params
-                .iter()
-                .find_map(|&(s, i)| (s == slot).then_some(Text::Param(i)))
-                .unwrap_or(Text::Cell(slot)),
-        )
+        if let Some(&(_, _, text)) = self.plan.text_params.iter().find(|(_, s, _)| *s == slot) {
+            let current = self.program.function(*self.path.last()?)?;
+            return current.local_variables.contains(&slot.id).then_some(text);
+        }
+        self.text_reads.push(slot);
+        Some(Text::Cell(slot))
     }
 
     pub(super) fn return_text(&mut self, code: &[ExprOp], f: &mut Function) -> Option<()> {
         self.ops_left = self.ops_left.checked_sub(code.len())?;
+        if let [ExprOp::Function(call)] = code {
+            return self.call(call, ValueType::String, f);
+        }
+        if let [ExprOp::Builtin(call)] = code
+            && call.builtin == builtin_id::TOSTR
+            && let [arg] = call.arguments.as_slice()
+        {
+            f.instructions().local_get(0);
+            self.expr(arg, f)?;
+            f.instructions()
+                .i64_store(address(FORMATTED))
+                .i64_const(self.plan.text_results.len() as i64);
+            self.plan.builtins.push((self.current_step, call.builtin));
+            self.plan.text_results.push(TextResult::Integer);
+            return Some(());
+        }
         let mut parts = Vec::new();
         let mut depth = 0;
         for op in code {
@@ -106,7 +158,7 @@ impl Builder<'_> {
         }
         f.instructions()
             .i64_const(self.plan.text_results.len() as i64);
-        self.plan.text_results.push(parts);
+        self.plan.text_results.push(TextResult::Parts(parts));
         Some(())
     }
 }

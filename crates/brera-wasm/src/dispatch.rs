@@ -351,6 +351,7 @@ fn run(vm: &mut Vm, budget: u32) -> VmEvent {
         VmEvent::NeedInput { .. } | VmEvent::Halt { .. } | VmEvent::Fault { .. }
     ) {
         profile_log(&vm.take_profile());
+        profile_log(&vm.take_search_profile());
     }
     event
 }

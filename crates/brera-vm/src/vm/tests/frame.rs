@@ -153,6 +153,36 @@ fn cached_frame_initializers_survive_snapshot_restore() {
 }
 
 #[test]
+fn cached_frame_initializer_suspension_survives_restore() {
+    let mut program = vm("@SYSTEM_TITLE\nINPUT\nRETURN\n@WORK\nVARI CACHE, 4\nRETURN\n").program;
+    let plain = Vm::new(program.clone());
+    let function = plain.function_ids["WORK"];
+    let title = plain.function_ids["SYSTEM_TITLE"];
+    assert!(!plain.frame_has_suspending_initializer(function));
+
+    let local = program
+        .variables
+        .iter()
+        .position(|name| name.ends_with("_CACHE"))
+        .unwrap();
+    std::sync::Arc::make_mut(&mut program).variable_layouts[local].initial_values =
+        vec![smallvec::smallvec![brera_core::ExprOp::Builtin(Box::new(
+            brera_core::BuiltinExpr {
+                builtin: brera_core::builtin_id::GETTIME,
+                arguments: vec![],
+            }
+        ))]];
+    let runtime = Vm::new(program);
+    assert!(runtime.frame_has_suspending_initializer(function));
+    assert!(!runtime.frame_has_suspending_initializer(title));
+    assert!(!runtime.frame_has_suspending_initializer(u32::MAX));
+    let restored = Vm::restore(runtime.program.clone(), runtime.snapshot()).unwrap();
+    assert!(restored.frame_has_suspending_initializer(function));
+    assert!(!restored.frame_has_suspending_initializer(title));
+    assert!(!restored.frame_has_suspending_initializer(u32::MAX));
+}
+
+#[test]
 fn cached_frame_initializers_use_hot_reloaded_layouts() {
     let mut runtime = Vm::new(program_with_frame_initializers());
     run_to_input(&mut runtime);

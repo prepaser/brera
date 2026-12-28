@@ -634,7 +634,7 @@ impl Vm {
             dynamic_expressions: HashMap::new(),
             dynamic_forms: HashMap::new(),
             regex_cache: HashMap::new(),
-            array_find_cache: HashMap::new(),
+            array_find_cache: Default::default(),
             array_find_cache_entries: 0,
             array_find_cache_bytes: 0,
             approximations: snapshot.approximations,

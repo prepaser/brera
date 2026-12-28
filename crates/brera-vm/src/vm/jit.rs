@@ -1,9 +1,13 @@
 use super::*;
 mod builtins;
+mod cost;
 mod function;
-mod loops;
+#[cfg(feature = "vm-profile")]
+mod profile;
+mod rows;
 mod sites;
 use sites::Site;
+use variables::Slot;
 use wasm_bindgen::prelude::*;
 use wasm_encoder::{
     BlockType, CodeSection, EntityType, ExportKind, ExportSection, Function, FunctionSection,
@@ -31,7 +35,7 @@ extern "C" {
     fn now() -> f64;
 }
 
-const MAX_SLOTS: usize = 16;
+const MAX_STEPS: usize = 256;
 const MAX_KERNELS: usize = 128;
 const HOT: u8 = 128;
 const DISABLED: u8 = u8::MAX;
@@ -39,12 +43,15 @@ const DISABLED: u8 = u8::MAX;
 #[derive(Default)]
 pub(super) struct Cache {
     pub(super) enabled: bool,
-    loops: loops::Loops,
+    scratch: Vec<i64>,
     blocks: u64,
+    expressions: u64,
     pub(super) retired: u64,
     #[cfg(feature = "vm-profile")]
     decisions: Vec<String>,
-    pub(super) functions: sites::Sites,
+    #[cfg(feature = "vm-profile")]
+    timings: HashMap<Site, profile::Timings>,
+    pub(super) sites: sites::Sites,
     pub(super) fuel: u32,
     calls: u64,
     direct: u64,
@@ -54,33 +61,34 @@ pub(super) struct Cache {
 }
 
 impl Cache {
-    fn reject(&mut self, _pc: u32, _reason: &'static str) {
+    pub(super) fn report(&mut self, _program: &Program) {
         #[cfg(feature = "vm-profile")]
-        self.decisions.push(format!("pc={}\t{}", _pc, _reason));
-    }
-
-    pub(super) fn report(&mut self) {
-        #[cfg(feature = "vm-profile")]
-        if !self.decisions.is_empty() {
-            log(&format!("BRERA_JIT_PROFILE\n{}", self.decisions.join("\n")));
-            self.decisions.clear();
-        }
+        self.report_profile(_program);
         if self.calls != 0
             || self.iterations != 0
             || self.failures != 0
+            || self.expressions != 0
             || self.blocks != 0
             || self.retired != 0
         {
+            let (compile, outstanding) = self.sites.costs();
+            let stats = &self.sites.stats;
             log(&format!(
-                "BRERA_JIT compiled={} calls={} direct={} inlined={} iterations={} failures={} blocks={} retired={}",
-                self.loops.len() + self.functions.ready.len(),
+                "BRERA_JIT compiled={} calls={} direct={} inlined={} iterations={} failures={} blocks={} expressions={} retired={} compile_ms={compile:.2} unrecovered_ms={outstanding:.2} attempts_total={} compiled_total={} rejected_total={} misses_total={} retired_total={}",
+                self.sites.ready.len(),
                 self.calls,
                 self.direct,
                 self.inlined,
                 self.iterations,
                 self.failures,
                 self.blocks,
-                self.retired
+                self.expressions,
+                self.retired,
+                stats.attempts,
+                stats.compiled,
+                stats.failed,
+                stats.fallbacks,
+                stats.retired
             ));
             self.calls = 0;
             self.direct = 0;
@@ -88,54 +96,9 @@ impl Cache {
             self.iterations = 0;
             self.failures = 0;
             self.blocks = 0;
+            self.expressions = 0;
             self.retired = 0;
         }
-    }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-struct Slot {
-    id: VariableId,
-    index: Option<i64>,
-}
-
-impl Slot {
-    fn fixed(program: &Program, id: VariableId, indices: &[ExprCode], write: bool) -> Option<Self> {
-        Self::typed(program, id, indices, write, ValueType::Integer)
-    }
-
-    fn typed(
-        program: &Program,
-        id: VariableId,
-        indices: &[ExprCode],
-        write: bool,
-        kind: ValueType,
-    ) -> Option<Self> {
-        let layout = program.variable_layouts.get(id as usize)?;
-        if layout.character
-            || layout.reference
-            || layout.forbidden
-            || (write && layout.constant)
-            || layout.computed != brera_core::ComputedVariable::None
-            || layout.value_type != kind
-        {
-            return None;
-        }
-        let index = match (layout.dimensions.as_slice(), indices) {
-            ([], []) => None,
-            ([len], []) if *len > 0 => Some(0),
-            ([len], [code]) => {
-                let [ExprOp::Int(i)] = code.as_slice() else {
-                    return None;
-                };
-                if !(0..i64::from(*len)).contains(i) {
-                    return None;
-                }
-                Some(*i)
-            }
-            _ => return None,
-        };
-        Some(Self { id, index })
     }
 }
 
@@ -190,18 +153,6 @@ impl Vm {
                 enabled,
                 ..Cache::default()
             };
-        }
-    }
-
-    fn write_jit_slot(&mut self, slot: Slot, value: i64) {
-        if let Some(index) = slot.index
-            && self.data.dense_variables[slot.id as usize].is_some()
-        {
-            self.invalidate_array_find_cache(slot.id);
-            self.variable_store_mut()
-                .set_dense(slot.id, index as usize, Value::Int(value));
-        } else {
-            self.set_internal_resolved(slot.id, slot.index.as_slice().to_vec(), Value::Int(value));
         }
     }
 }
@@ -264,31 +215,31 @@ fn module(callees: &[Function], entry: &Function) -> Vec<u8> {
 
 struct Branches {
     targets: Vec<u32>,
-    reachable: u64,
+    reachable: Vec<bool>,
     first: u32,
 }
 
 impl Branches {
     // Static SELECTCASE dispatch bypasses the bytecode for linear case tests.
     fn scan(program: &Program, range: std::ops::Range<u32>, exit: Option<u32>) -> Option<Self> {
-        if range.len() > 64 {
+        if range.len() > MAX_STEPS {
             return None;
         }
-        let mut reachable = 0u64;
+        let mut reachable = vec![false; range.len()];
         let mut targets = Vec::new();
         let mut fallthrough = true;
         for pc in range.clone() {
-            let bit = 1u64 << (pc - range.start);
-            if !fallthrough && reachable & bit == 0 {
+            let index = (pc - range.start) as usize;
+            if !fallthrough && !reachable[index] {
                 continue;
             }
-            reachable |= bit;
+            reachable[index] = true;
             let mut push = |target: u32| {
                 if Some(target) != exit {
-                    if target <= pc || target >= exit.unwrap_or(range.end) {
+                    if target <= pc || target >= range.end {
                         return None;
                     }
-                    reachable |= 1u64 << (target - range.start);
+                    reachable[(target - range.start) as usize] = true;
                     targets.push(target);
                 }
                 Some(())
@@ -303,7 +254,7 @@ impl Branches {
                     true
                 }
                 Instruction::SelectDispatch(x) => {
-                    if x.integers.len() + x.strings.len() > 16 {
+                    if x.integers.len() + x.strings.len() > 64 {
                         return None;
                     }
                     for case in &x.integers {
@@ -339,7 +290,7 @@ impl Branches {
             self.targets.remove(0);
             f.instructions().end();
         }
-        self.reachable & (1u64 << (pc - self.first)) != 0
+        self.reachable[(pc - self.first) as usize]
     }
 
     fn depth(&self, pc: u32) -> Option<u32> {

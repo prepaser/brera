@@ -3,6 +3,19 @@ use super::*;
 pub(super) fn emit(id: u32, argc: usize, base: u32, f: &mut Function) -> Option<()> {
     let mut ops = f.instructions();
     match (id, argc) {
+        (builtin_id::GROUPMATCH, 2..=8) => {
+            for i in (0..argc as u32).rev() {
+                ops.local_set(base + i);
+            }
+            ops.i64_const(0);
+            for i in 1..argc as u32 {
+                ops.local_get(base)
+                    .local_get(base + i)
+                    .i64_eq()
+                    .i64_extend_i32_u()
+                    .i64_add();
+            }
+        }
         (builtin_id::ABS, 1) => {
             ops.local_tee(base)
                 .i64_const(i64::MIN)

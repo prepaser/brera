@@ -1,6 +1,5 @@
-use std::collections::{HashMap, HashSet};
-
 use brera_core::{ValueType, VariableId, VariableLayout};
+use foldhash::{HashMap, HashSet};
 use smallvec::SmallVec;
 
 use crate::Value;
@@ -71,7 +70,7 @@ impl VariablePages {
 
     fn get_or_insert(&mut self, id: VariableId) -> &mut SparseValues {
         if !self.contains_key(&id) {
-            self.insert(id, HashMap::new());
+            self.insert(id, HashMap::default());
         }
         self.get_mut(&id).expect("variable entry exists")
     }
@@ -389,7 +388,7 @@ impl SparseVariables {
 
     pub(crate) fn index_characters(&mut self, variable: VariableId) {
         self.first_indices.entry(variable).or_insert_with(|| {
-            let mut groups: HashMap<i64, HashSet<Vec<i64>>> = HashMap::new();
+            let mut groups: HashMap<i64, HashSet<Vec<i64>>> = HashMap::default();
             if let Some(values) = self.values.get(&variable) {
                 for indices in values.keys() {
                     if let Some(&first) = indices.first() {
@@ -913,7 +912,7 @@ mod tests {
         );
         values.index_characters(1_000_000);
         values.remove_character(1_000_000, 1);
-        values.replace_variable(256, HashMap::from([(vec![7], Value::Int(9))]));
+        values.replace_variable(256, [(vec![7], Value::Int(9))].into_iter().collect());
         values.retain_variables(|id| id != 1_048);
         let mut actual: Vec<_> = values.variable_ids().collect();
         actual.sort_unstable();
@@ -936,7 +935,7 @@ mod tests {
         values.remove(0, &[1, 0]);
         values.remove_region(0, &[1], &[2]);
         assert_eq!(values.character(0, 1).count(), 0);
-        values.replace_variable(0, HashMap::from([(vec![3, 0], Value::Int(6))]));
+        values.replace_variable(0, [(vec![3, 0], Value::Int(6))].into_iter().collect());
         assert_eq!(values.character(0, 2).count(), 0);
         values.index_characters(0);
         assert_eq!(values.character(0, 3).count(), 1);
@@ -1043,7 +1042,7 @@ mod tests {
         let mut dense_dirty = vec![None, Some(vec![false; 6]), None];
         let mut dense_dirty_indices = vec![None, Some(Vec::new()), None];
         let mut sparse = SparseVariables::new();
-        let mut sparse_variable_ids = HashSet::new();
+        let mut sparse_variable_ids = HashSet::default();
         let mut sparse_defaults = SparseDefaults::new();
 
         {
@@ -1063,7 +1062,7 @@ mod tests {
             store.set(2, vec![7], Value::String("sparse"));
         }
 
-        assert_eq!(sparse_variable_ids, HashSet::from([2]));
+        assert_eq!(sparse_variable_ids, [2].into_iter().collect::<HashSet<_>>());
         assert_eq!(dense_dirty_indices[1], Some(vec![5]));
 
         let store = VariableStore::new(&layouts, &scalars, &dense, &sparse, &sparse_defaults);
@@ -1086,7 +1085,7 @@ mod tests {
         let mut dense_dirty = vec![None];
         let mut dense_dirty_indices = vec![None];
         let mut sparse = SparseVariables::new();
-        let mut sparse_variable_ids = HashSet::new();
+        let mut sparse_variable_ids = HashSet::default();
         let mut sparse_defaults = SparseDefaults::new();
         let mut store = VariableStoreMut::new(
             &layouts,
@@ -1118,7 +1117,7 @@ mod tests {
         let mut dense_dirty = vec![None];
         let mut dense_dirty_indices = vec![None];
         let mut sparse = SparseVariables::new();
-        let mut sparse_variable_ids = HashSet::new();
+        let mut sparse_variable_ids = HashSet::default();
         let mut sparse_defaults = SparseDefaults::new();
         let mut store = VariableStoreMut::new(
             &layouts,

@@ -72,6 +72,8 @@ Run `BRERA_VM_PROFILE=1 go run ./cmd/brera-gen -src runtime -out brera-profile.h
 
 Each row shows function entries, time in the function itself and time including callees, in milliseconds. Times cover VM execution between prompts and exclude waits for input and host responses. Inclusive times overlap. Use a regular build for latency comparisons because timing each call adds overhead.
 
+`BRERA_SEARCH_PROFILE` groups array search requests, cache hits, inspected cells and invalidations by variable and caller. `BRERA_SEARCH_CAPACITY` separates evictions at the cache limit from global clears and reports oversized keys and peak usage. Both cover the interval since the previous report.
+
 ### Experimental Wasm JIT
 
 The player includes the JIT. Enable **Settings → Runtime → JIT compilation** to try it. It starts disabled and the player remembers the setting. The controller checks the current value before each run, including background tasks. The setting and compiled code stay out of saves and snapshots.
@@ -85,13 +87,19 @@ node tools/compare-jit.mjs
 
 The comparison checks output, yields and replay digests for loops, calls, character arrays, string arguments and returns, and mixed execution. It also reports a synthetic loop median. Measure gameplay separately.
 
-After 128 visits the VM considers a function, a counted loop or a block of up to 16 instructions. Supported patterns include integer arithmetic, selected string operations, conditional expressions, literal case dispatch, small indexed arrays and reads from a fixed character during a loop. Loops can include `BREAK`, `CONTINUE` and simple inline calls. Unsupported operations run in the interpreter, which can enter another compiled block later.
+After 128 visits the VM considers an expression function, a counted loop, a region of up to 64 instructions or an individual `RETURNF` expression. A region can follow forward branches and resume interpretation at the first unsupported instruction on the selected path. A return expression can compile even if the function body needs the interpreter. Each compilation can span up to 256 instruction sites across ten levels of calls.
 
-Generated code uses fixed offsets into temporary slots in the VM's memory. The VM commits executed writes and charges the actual instruction count after a successful call. A trap discards temporary results and disables the site. Short time slices and debugging use the interpreter. Disabling the JIT, restoring a snapshot or reloading a program clears compiled code.
+Supported operations include integer arithmetic, conditional expressions, integer `GROUPMATCH`, literal case dispatch and selected string operations. The compiler folds constants and reuses repeated terms within short, pure integer expressions. It can inline straight-line functions and compile argument calculations together with their callers. Calls can use literal defaults and forward string results.
 
-The VM samples interpreted and compiled function calls and retires sites with a clear slowdown, repeated input mismatches or consistently short loops. At debug level, `BRERA_JIT` shows the cache size and counts of calls, loop iterations, blocks, failures and retirements since the previous report.
+Generated code stages writes in a scratch buffer. Loops reuse invariant reads and process up to 512 consecutive integers or string emptiness flags at once. The VM checks dense integer slices before passing their addresses to the current invocation. Other reads use the scratch buffer. Loops with early exits adapt the batch size to recent scans. If only the leading conditions compile, the VM can skip iterations that continue and resume at the first instruction that needs the interpreter.
 
-To inspect eligibility, enable the setting in a [profiling build](#vm-profiling). The interpreter runs the game and reports function timings under `BRERA_PROFILE`. The separate `BRERA_JIT_PROFILE` log lists newly assessed functions and bytecode locations with their eligibility or rejection reason.
+After a successful run the VM commits executed writes and charges the actual instruction count. The interpreter handles unsupported operations, insufficient budgets, debugging and writes that could change a sparse array's storage layout. A trap discards temporary results and disables the site. Disabling the JIT, restoring a snapshot or reloading a program clears compiled code.
+
+The VM periodically compares interpreted and compiled time per instruction. It pairs loop samples by iteration count and exit path, sampling longer batches less often. It retires sites with a clear slowdown or 16 consecutive preparation misses. A site waiting for cache space can compile when a slot opens.
+
+At debug level, `BRERA_JIT` shows current occupancy (`compiled`), cumulative compile time including failed attempts and retired sites (`compile_ms`), and the estimated outstanding cost (`unrecovered_ms`). Counters ending in `_total` cover the cache lifetime. Other counts cover the interval since the previous report. `blocks` counts region executions and `expressions` counts separately compiled returns.
+
+Enable JIT in a [profiling build](#vm-profiling) to run compiled code and inspect individual sites. `BRERA_JIT_PROFILE` records eligibility or a rejection reason and bytecode position. `BRERA_JIT_SITES` counts visits to rejected sites and reports successful runs, instruction counts and total preparation, execution and writeback times per interval. `first_ms` retains the first successful run time, excluding compilation. Compiled calls share their enclosing VM frame in `BRERA_PROFILE`. Disable JIT to measure interpreter calls separately.
 
 ### Native Applications
 

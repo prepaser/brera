@@ -1,3 +1,4 @@
+use super::cost::{Cost, Sample};
 use super::function::{Builder, CallPlan};
 use super::*;
 
@@ -5,14 +6,30 @@ use super::*;
 pub(super) enum Site {
     Call(u32),
     Block(u32),
+    Expression(u32),
+    Loop(u32),
 }
 
 #[derive(Default)]
 pub(in crate::vm) struct Sites {
     calls: Vec<u8>,
     blocks: Vec<u8>,
-    pub(super) ready: HashMap<Site, Compiled>,
+    pub(super) ready: foldhash::HashMap<Site, Compiled>,
     pub(in crate::vm) probe: Option<Probe>,
+    pub(super) stats: Stats,
+    #[cfg(feature = "vm-profile")]
+    pub(super) rejected: HashMap<Site, u64>,
+}
+
+#[derive(Default)]
+pub(super) struct Stats {
+    pub attempts: u64,
+    pub compiled: u64,
+    pub failed: u64,
+    pub fallbacks: u64,
+    pub retired: u64,
+    pub compile_ms: f64,
+    unrecovered_ms: f64,
 }
 
 pub(super) struct Compiled {
@@ -20,44 +37,52 @@ pub(super) struct Compiled {
     pub run: JsValue,
     misses: u8,
     cost: Cost,
+    loop_sample: Option<LoopSample>,
+}
+
+struct LoopSample {
+    iterations: u32,
+    exited: bool,
+    elapsed: f64,
+    instructions: u32,
 }
 
 pub(in crate::vm) struct Probe {
     site: Site,
     depth: usize,
     start: f64,
-}
-
-pub(super) enum Sample {
-    Interpreter,
-    Timed(f64),
-    Untimed,
-}
-
-#[derive(Default)]
-struct Cost {
-    visits: u32,
-    vm: f64,
-    compiled: f64,
-    samples: u32,
-    done: bool,
+    budget: u32,
+    region: u64,
+    end: Option<u32>,
+    branch: Option<u32>,
+    loop_sample: Option<LoopSample>,
+    iterations: u32,
 }
 
 impl Sites {
     fn heat(&mut self, site: Site) -> (&mut Vec<u8>, usize) {
         match site {
             Site::Call(id) => (&mut self.calls, id as usize),
-            Site::Block(pc) => (&mut self.blocks, pc as usize),
+            Site::Block(pc) | Site::Expression(pc) | Site::Loop(pc) => {
+                (&mut self.blocks, pc as usize)
+            }
         }
     }
 
     pub(super) fn remove(&mut self, site: Site) {
         let (heat, id) = self.heat(site);
         heat[id] = DISABLED;
-        self.ready.remove(&site);
+        if let Some(entry) = self.ready.remove(&site) {
+            self.stats.retired += 1;
+            self.stats.unrecovered_ms += entry
+                .cost
+                .remaining_compile_cost()
+                .unwrap_or(entry.cost.compile_cost());
+        }
     }
 
     pub(super) fn miss(&mut self, site: Site) -> bool {
+        self.stats.fallbacks += 1;
         let entry = self.ready.get_mut(&site).unwrap();
         entry.misses += 1;
         if entry.misses < 16 {
@@ -67,58 +92,158 @@ impl Sites {
         true
     }
 
-    pub(super) fn sample(&mut self, site: Site, depth: usize, arity: usize, budget: u32) -> Sample {
+    pub(super) fn sample(
+        &mut self,
+        site: Site,
+        depth: usize,
+        budget: u32,
+        data: &VmDataState,
+    ) -> Sample {
         let entry = self.ready.get_mut(&site).unwrap();
-        if entry.plan.arity != arity || entry.plan.steps >= budget {
+        if entry.plan.steps >= budget || !entry.plan.can_commit(data) {
             return Sample::Interpreter;
         }
-        let cost = &mut entry.cost;
-        if cost.done || self.probe.is_some() {
-            return Sample::Untimed;
+        if matches!(site, Site::Loop(_)) && budget < entry.plan.steps.saturating_mul(3) {
+            return Sample::Interpreter;
         }
-        cost.visits += 1;
-        match cost.visits % 8 {
-            0 => {
-                self.probe = Some(Probe {
-                    site,
-                    depth,
-                    start: now(),
+        let sample = entry.cost.sample();
+        if matches!(sample, Sample::Interpreter) {
+            let loop_sample = if matches!(site, Site::Loop(_)) {
+                let Some(last) = entry.loop_sample.take() else {
+                    return Sample::Untimed;
+                };
+                entry.cost.space_loop_probes(last.iterations);
+                Some(last)
+            } else {
+                None
+            };
+            self.probe = Some(Probe {
+                site,
+                depth,
+                start: now(),
+                budget,
+                region: entry.plan.region,
+                end: entry.plan.end,
+                branch: entry.plan.branch,
+                loop_sample,
+                iterations: 0,
+            });
+        }
+        sample
+    }
+
+    pub(super) fn completed(
+        &mut self,
+        site: Site,
+        mut sample: Sample,
+        instructions: u32,
+        iterations: u32,
+        exited: bool,
+    ) {
+        let entry = self.ready.get_mut(&site).unwrap();
+        entry.misses = 0;
+        if let (Site::Loop(_), Sample::Timed(start)) = (site, sample) {
+            if (1..=512).contains(&iterations) {
+                entry.loop_sample = Some(LoopSample {
+                    iterations,
+                    exited,
+                    elapsed: now() - start,
+                    instructions,
                 });
-                Sample::Interpreter
             }
-            1 => Sample::Timed(now()),
-            _ => Sample::Untimed,
+            sample = Sample::Untimed;
         }
+        entry.cost.compiled(sample, instructions);
     }
 
-    pub(super) fn timed(&mut self, site: Site, start: f64) {
-        let elapsed = now() - start;
-        let cost = &mut self.ready.get_mut(&site).unwrap().cost;
-        cost.compiled += elapsed.min(0.25);
+    pub(super) fn costs(&self) -> (f64, f64) {
+        let remaining = self
+            .ready
+            .values()
+            .fold(self.stats.unrecovered_ms, |total, entry| {
+                total
+                    + entry
+                        .cost
+                        .remaining_compile_cost()
+                        .unwrap_or(entry.cost.compile_cost())
+            });
+        (self.stats.compile_ms, remaining)
     }
 
-    pub(in crate::vm) fn returned(&mut self, depth: usize) -> bool {
-        let Some(probe) = &self.probe else {
+    fn finish_probe(&mut self, remaining: u32) -> bool {
+        let Some(probe) = self.probe.take() else {
             return false;
         };
-        if probe.depth != depth {
+        let Some(instructions) = probe.budget.checked_sub(remaining) else {
+            return false;
+        };
+        if matches!(probe.site, Site::Loop(_)) && instructions < 3 {
             return false;
         }
-        let probe = self.probe.take().unwrap();
         let Some(entry) = self.ready.get_mut(&probe.site) else {
             return false;
         };
-        let cost = &mut entry.cost;
-        cost.vm += (now() - probe.start).min(0.25);
-        cost.samples += 1;
-        // Coarse browser clocks need many samples. Keep uncertain sites enabled.
-        if cost.samples < 512 || (cost.vm + cost.compiled < 4. && cost.samples < 2048) {
-            return false;
-        }
-        cost.done = true;
-        if cost.compiled > cost.vm * 1.25 && cost.compiled > 2. {
+        let paired = probe
+            .loop_sample
+            .map(|sample| (sample.elapsed, sample.instructions));
+        if entry.cost.interpreted(probe.start, instructions, paired) {
             self.remove(probe.site);
             return true;
+        }
+        false
+    }
+
+    pub(in crate::vm) fn returned(&mut self, depth: usize, remaining: u32) -> bool {
+        let Some(probe) = &self.probe else {
+            return false;
+        };
+        let returned = match probe.site {
+            Site::Call(_) => probe.depth == depth,
+            Site::Expression(_) => probe.depth == depth + 1,
+            _ => false,
+        };
+        if !returned {
+            return false;
+        }
+        if remaining == 0 {
+            self.probe = None;
+            return false;
+        }
+        self.finish_probe(remaining)
+    }
+
+    pub(in crate::vm) fn reached(&mut self, pc: u32, depth: usize, remaining: u32) -> bool {
+        let Some(probe) = &mut self.probe else {
+            return false;
+        };
+        if probe.depth != depth || matches!(probe.site, Site::Call(_) | Site::Expression(_)) {
+            return false;
+        }
+        if let Site::Block(start) = probe.site {
+            let offset = pc.wrapping_sub(start);
+            if offset == 0 || offset >= function::region::WIDTH || probe.region & (1 << offset) == 0
+            {
+                return self.finish_probe(remaining);
+            }
+            return false;
+        }
+        if let Some(target) = &probe.loop_sample {
+            let exited = probe.branch == Some(pc);
+            if !exited && probe.end != Some(pc) {
+                return false;
+            }
+            probe.iterations += 1;
+            if exited || probe.iterations == target.iterations {
+                if exited != target.exited || probe.iterations != target.iterations {
+                    self.probe = None;
+                    return false;
+                }
+                return self.finish_probe(remaining);
+            }
+            return false;
+        }
+        if probe.end == Some(pc) || probe.branch == Some(pc) {
+            return self.finish_probe(remaining);
         }
         false
     }
@@ -131,22 +256,30 @@ impl Cache {
         metadata: &RuntimeMetadata,
         site: Site,
     ) -> bool {
-        let (heat, id) = self.functions.heat(site);
+        let full = self.sites.ready.len() >= MAX_KERNELS;
+        let (heat, id) = self.sites.heat(site);
         if heat.is_empty() {
             heat.resize(
                 match site {
                     Site::Call(_) => program.functions.len(),
-                    Site::Block(_) => program.code.len(),
+                    Site::Expression(_) | Site::Block(_) | Site::Loop(_) => program.code.len(),
                 },
                 0,
             );
         }
         let hits = &mut heat[id];
         if *hits == DISABLED {
+            #[cfg(feature = "vm-profile")]
+            if let Some(visits) = self.sites.rejected.get_mut(&site) {
+                *visits += 1;
+            }
             return false;
         }
         if *hits == HOT {
             return true;
+        }
+        if full && *hits == HOT - 1 {
+            return false;
         }
         *hits += 1;
         if *hits < HOT {
@@ -160,53 +293,83 @@ impl Cache {
     fn compile_site(&mut self, program: &Program, metadata: &RuntimeMetadata, site: Site) -> bool {
         let pc = match site {
             Site::Call(id) => program.functions[id as usize].entry,
-            Site::Block(pc) => pc,
+            Site::Block(pc) | Site::Expression(pc) | Site::Loop(pc) => pc,
         };
-        if self.functions.ready.len() >= MAX_KERNELS {
-            self.reject(pc, "cache full");
-            return false;
-        }
+        self.sites.stats.attempts += 1;
+        let started = now();
         let mut builder = Builder::new(program, metadata);
         let bytes = match site {
             Site::Call(id) => builder.build(id),
-            Site::Block(start) => builder.block(start, start.saturating_add(16)).or_else(|| {
-                let end = builder.plan.end?;
-                builder = Builder::new(program, metadata);
-                builder.block(start, end)
+            Site::Expression(pc) => builder.expression(pc),
+            Site::Block(start) => builder
+                .block(start, start.saturating_add(function::region::WIDTH))
+                .or_else(|| {
+                    let end = builder.plan.end?;
+                    builder = Builder::new(program, metadata);
+                    builder.block(start, end)
+                }),
+            Site::Loop(pc) => builder.counted_loop(pc).or_else(|| {
+                let mut prefix = Builder::new(program, metadata);
+                let bytes = prefix.counted_prefix(pc)?;
+                builder = prefix;
+                Some(bytes)
             }),
         };
         #[cfg(feature = "vm-profile")]
         {
-            let label = match site {
-                Site::Call(id) => format!("fn={}", program.functions[id as usize].name),
-                Site::Block(pc) => format!("block={pc}"),
+            let label = site.label(program);
+            let reason = if bytes.is_some() {
+                "eligible"
+            } else {
+                builder.reason
             };
-            self.decisions.push(format!(
-                "{label}\t{}",
-                if bytes.is_some() {
-                    "eligible"
-                } else {
-                    builder.reason
-                }
-            ));
+            let location = if bytes.is_none() {
+                builder.failed_pc.unwrap_or(pc)
+            } else {
+                pc
+            };
+            self.decisions
+                .push(format!("{label}\t{reason}\tpc={location}"));
         }
-        let Some(bytes) = bytes else { return false };
-        if cfg!(feature = "vm-profile") {
-            return false;
-        }
-        let Ok(run) = compile(&bytes) else {
-            self.failures += 1;
+        let Some(run) =
+            bytes.and_then(|bytes| compile(&bytes).inspect_err(|_| self.failures += 1).ok())
+        else {
+            self.sites.stats.failed += 1;
+            #[cfg(feature = "vm-profile")]
+            self.sites.rejected.insert(site, 1);
+            let elapsed = now() - started;
+            self.sites.stats.compile_ms += elapsed;
+            self.sites.stats.unrecovered_ms += elapsed;
             return false;
         };
-        let (heat, id) = self.functions.heat(site);
+        // Cold paths through a larger compiled region should not compile all its suffixes.
+        let end = match site {
+            Site::Call(id) => program.functions[id as usize].end,
+            Site::Block(_) => builder.plan.end.unwrap(),
+            Site::Expression(pc) => pc + 1,
+            Site::Loop(_) => builder.plan.branch.unwrap(),
+        };
+        if let Some(region) = self.sites.blocks.get_mut(pc as usize..end as usize) {
+            for heat in region {
+                if *heat < HOT {
+                    *heat = 0;
+                }
+            }
+        }
+        let (heat, id) = self.sites.heat(site);
         heat[id] = HOT;
-        self.functions.ready.insert(
+        builder.plan.collect_sparse_writes(metadata);
+        let elapsed = now() - started;
+        self.sites.stats.compiled += 1;
+        self.sites.stats.compile_ms += elapsed;
+        self.sites.ready.insert(
             site,
             Compiled {
                 plan: builder.plan,
                 run,
                 misses: 0,
-                cost: Cost::default(),
+                cost: Cost::new(elapsed),
+                loop_sample: None,
             },
         );
         true

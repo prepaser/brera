@@ -60,7 +60,8 @@ pub(crate) fn copy_defaults(
 pub(crate) fn delete(layouts: &[VariableLayout], values: &mut SparseVariables, slots: &[u32]) {
     for variable in character_variables(layouts, values) {
         let entries = values.remove_variable(variable);
-        let mut retained = HashMap::with_capacity(entries.len());
+        let mut retained =
+            foldhash::HashMap::with_capacity_and_hasher(entries.len(), Default::default());
         for (mut indices, value) in entries {
             let Some(slot) = indices.first_mut() else {
                 continue;
@@ -134,7 +135,8 @@ pub(crate) fn retain(layouts: &[VariableLayout], values: &mut SparseVariables, s
         .collect::<HashMap<_, _>>();
     for variable in character_variables(layouts, values) {
         let entries = values.remove_variable(variable);
-        let mut retained = HashMap::with_capacity(entries.len());
+        let mut retained =
+            foldhash::HashMap::with_capacity_and_hasher(entries.len(), Default::default());
         for (mut indices, value) in entries {
             let Some(slot) = indices.first_mut() else {
                 continue;

@@ -16,6 +16,7 @@ wasm-bindgen.workspace = true
 brera-core.workspace = true
 brera-model.workspace = true
 fancy-regex.workspace = true
+foldhash.workspace = true
 indexmap.workspace = true
 icu_collator.workspace = true
 jiff.workspace = true

@@ -11,6 +11,16 @@ use super::{
 
 const MAX_FRAME_REPLACEMENT_VALUES: usize = 1_000_000;
 
+pub(super) fn initializer_suspends(code: &ExprCode) -> bool {
+    let mut suspends = false;
+    brera_core::visit_builtin_calls(code, &mut |builtin| {
+        suspends |= brera_core::BUILTINS
+            .get(builtin as usize)
+            .is_some_and(|spec| spec.suspension != brera_core::BuiltinSuspension::Never);
+    });
+    suspends
+}
+
 pub(super) struct FrameDenseSpares {
     common: smallvec::SmallVec<[(VariableId, Option<DenseVariableSpare>); 4]>,
     other: std::collections::HashMap<VariableId, DenseVariableSpare>,
@@ -170,7 +180,11 @@ impl Vm {
                 self.set_current_function(frame.function);
                 self.restore_frame_state(frame.frame_state);
                 #[cfg(target_arch = "wasm32")]
-                if self.jit.functions.returned(self.call_stack.len()) {
+                if self
+                    .jit
+                    .sites
+                    .returned(self.call_stack.len(), self.jit.fuel)
+                {
                     self.jit.retired += 1;
                 }
                 if self.current_function.is_none()
@@ -437,6 +451,9 @@ impl Vm {
     ) -> Result<Vec<FrameVariableState>, VmEvent> {
         self.validate_frame_replacements(function)?;
         let variable_count = self.frame_variable_ids(function).len();
+        if variable_count == 0 {
+            return Ok(Vec::new());
+        }
         let mut states = self.frame_state_spares.pop().unwrap_or_default();
         states.clear();
         states.reserve(variable_count);
@@ -797,12 +814,7 @@ impl Vm {
             self.program
                 .variable_layouts
                 .get(*variable as usize)
-                .is_some_and(|layout| {
-                    layout
-                        .initial_values
-                        .iter()
-                        .any(|code| self.initializer_suspends(code))
-                })
+                .is_some_and(|layout| layout.initial_values.iter().any(initializer_suspends))
         });
         for (index, variable) in variables.iter().copied().enumerate() {
             if Some(index) == first_suspending {
@@ -847,29 +859,12 @@ impl Vm {
     }
 
     pub(super) fn frame_has_suspending_initializer(&self, function: u32) -> bool {
-        self.frame_initializer_ids(Some(function))
-            .iter()
-            .any(|variable| {
-                self.program
-                    .variable_layouts
-                    .get(*variable as usize)
-                    .is_some_and(|layout| {
-                        layout
-                            .initial_values
-                            .iter()
-                            .any(|code| self.initializer_suspends(code))
-                    })
-            })
-    }
-
-    fn initializer_suspends(&self, code: &ExprCode) -> bool {
-        let mut suspends = false;
-        brera_core::visit_builtin_calls(code, &mut |builtin| {
-            suspends |= brera_core::BUILTINS
-                .get(builtin as usize)
-                .is_some_and(|spec| spec.suspension != brera_core::BuiltinSuspension::Never);
-        });
-        suspends
+        self.metadata
+            .frame_suspending_initializers
+            .get(function as usize)
+            .or_else(|| self.metadata.frame_suspending_initializers.last())
+            .copied()
+            .unwrap_or(false)
     }
 
     pub(super) fn frame_initializer_pending(&self) -> bool {
@@ -986,11 +981,7 @@ impl Vm {
                 next_index += 1;
                 continue;
             };
-            if layout
-                .initial_values
-                .iter()
-                .any(|code| self.initializer_suspends(code))
-            {
+            if layout.initial_values.iter().any(initializer_suspends) {
                 let continuation = ExpressionContinuation::FrameInitializer {
                     call,
                     variables,
@@ -1283,7 +1274,9 @@ impl Vm {
                     .insert(state.variable, indices, dimensions, value);
             }
         }
-        self.frame_state_spares.push(states);
+        if states.capacity() != 0 {
+            self.frame_state_spares.push(states);
+        }
         if prune {
             self.prune_reference_storages();
         }

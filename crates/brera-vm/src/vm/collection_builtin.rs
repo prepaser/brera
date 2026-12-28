@@ -8,7 +8,7 @@ use brera_core::EraString;
 
 const MAX_ARRAY_FIND_CACHE_ENTRIES: usize = 4_096;
 const MAX_ARRAY_FIND_CACHE_BYTES: usize = 4 * 1024 * 1024;
-const MAX_ARRAY_FIND_CACHE_KEY_BYTES: usize = 64 * 1024;
+pub(super) const MAX_ARRAY_FIND_CACHE_KEY_BYTES: usize = 64 * 1024;
 
 pub(super) fn collect_receiver_generations(
     sink: &ExpressionSink,
@@ -116,6 +116,83 @@ pub(in crate::vm) fn array_find_cache_key_bytes(key: &ArrayFindCacheKey) -> usiz
             ArrayFindComparison::Integer(_) => 0,
             ArrayFindComparison::String(value) => value.utf16_len().saturating_mul(4),
         })
+}
+
+impl ArrayFindCacheKey {
+    fn exact_scope(&self) -> Option<ExactSearchScope> {
+        let ArrayFindComparison::String(EraString::Utf8(pattern)) = &self.comparison else {
+            return None;
+        };
+        if !self.complete
+            || !self.prefix.is_empty()
+            || pattern
+                .chars()
+                .any(|ch| ch as u32 > 0xffff || regex_meta(ch))
+        {
+            return None;
+        }
+        Some(ExactSearchScope {
+            start: self.start,
+            end: self.end,
+            last: self.last,
+        })
+    }
+}
+
+impl ExactSearchScope {
+    pub(super) fn key(self, text: &str) -> ArrayFindCacheKey {
+        ArrayFindCacheKey {
+            prefix: Vec::new(),
+            start: self.start,
+            end: self.end,
+            last: self.last,
+            complete: true,
+            comparison: ArrayFindComparison::String(EraString::Utf8(text.to_owned())),
+        }
+    }
+}
+
+pub(super) fn array_find_cell_unchanged(
+    key: &ArrayFindCacheKey,
+    result: i64,
+    index: i64,
+    previous: &Value,
+    value: &Value,
+) -> bool {
+    if index < key.start || index >= key.end {
+        return true;
+    }
+    if result >= 0
+        && if key.last {
+            index < result
+        } else {
+            index > result
+        }
+    {
+        return true;
+    }
+    let (ArrayFindComparison::String(EraString::Utf8(pattern)), true) =
+        (&key.comparison, key.complete)
+    else {
+        return false;
+    };
+    if pattern.chars().any(|ch| ch as u32 > 0xffff) {
+        return false;
+    }
+    fn text(value: &Value) -> Option<&str> {
+        match value {
+            Value::Text(EraString::Utf8(text)) => Some(text.as_str()),
+            Value::Empty => Some(""),
+            _ => None,
+        }
+    }
+    let (Some(previous), Some(value)) = (text(previous), text(value)) else {
+        return false;
+    };
+    let Some(expected) = literal_regex(Cow::Borrowed(pattern)) else {
+        return false;
+    };
+    (previous == expected.as_ref()) == (value == expected.as_ref())
 }
 
 impl Vm {
@@ -314,22 +391,33 @@ impl Vm {
     ) {
         let entry_bytes = array_find_cache_key_bytes(&key).saturating_add(size_of::<i64>());
         if entry_bytes > MAX_ARRAY_FIND_CACHE_KEY_BYTES {
+            #[cfg(feature = "vm-profile")]
+            self.profile.search_oversized_key();
             return;
         }
         if self.array_find_cache_entries >= MAX_ARRAY_FIND_CACHE_ENTRIES
             || self.array_find_cache_bytes.saturating_add(entry_bytes) > MAX_ARRAY_FIND_CACHE_BYTES
         {
-            self.clear_array_find_cache();
+            #[cfg(feature = "vm-profile")]
+            self.profile
+                .search_capacity(self.array_find_cache_entries, self.array_find_cache_bytes);
+            self.reset_array_find_cache();
         }
-        let inserted = self
-            .array_find_cache
-            .entry(variable)
-            .or_default()
-            .insert(key, result)
-            .is_none();
+        let cache = self.array_find_cache.entry(variable).or_default();
+        let scope = key.exact_scope();
+        if cache.entries.is_empty() {
+            cache.exact_scope = scope;
+        } else if cache.exact_scope != scope {
+            cache.exact_scope = None;
+        }
+        let inserted = cache.entries.insert(key, result).is_none();
         if inserted {
+            cache.bytes = cache.bytes.saturating_add(entry_bytes);
             self.array_find_cache_entries += 1;
             self.array_find_cache_bytes = self.array_find_cache_bytes.saturating_add(entry_bytes);
+            #[cfg(feature = "vm-profile")]
+            self.profile
+                .search_occupancy(self.array_find_cache_entries, self.array_find_cache_bytes);
         }
     }
 
@@ -1642,13 +1730,11 @@ impl Vm {
         Ok(-1)
     }
 
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn start_array_find(
-        &mut self,
-        machine: &mut ExpressionMachine,
-        input: ArrayFindInput,
+    pub(super) fn array_find_request(
+        &self,
+        input: ArrayFindExpr,
         span: Span,
-    ) -> Result<(), VmEvent> {
+    ) -> Result<ArrayFindRequest, VmEvent> {
         let variable = self.resolve_reference_checked(input.target.variable, span)?;
         let Some(layout) = self.resolved_layout(variable) else {
             return Err(self.fault("E_VARIABLE_ID", "invalid variable id", span));
@@ -1673,7 +1759,7 @@ impl Vm {
                 span,
             ));
         }
-        let request = ArrayFindRequest {
+        Ok(ArrayFindRequest {
             target: input.target,
             variable,
             value_type: layout.value_type,
@@ -1685,13 +1771,78 @@ impl Vm {
             end: input.end,
             complete: input.complete,
             last: input.last,
-        };
+        })
+    }
+
+    pub(super) fn start_array_find(
+        &mut self,
+        machine: &mut ExpressionMachine,
+        input: ArrayFindExpr,
+        span: Span,
+    ) -> Result<(), VmEvent> {
+        let request = self.array_find_request(input, span)?;
+        if let Some(result) = self.simple_escaped_array_find(&request, span) {
+            machine
+                .push_value(Value::Int(result?))
+                .map_err(|message| self.fault("E_EXPR_STATE", message, span))?;
+            return Ok(());
+        }
         if let Some(start) = request.start.clone() {
             machine.push(start, ExpressionSink::ArrayFindStart { request });
         } else {
             self.continue_array_find_end(machine, request, 0, span)?;
         }
         Ok(())
+    }
+
+    pub(super) fn simple_escaped_array_find(
+        &mut self,
+        request: &ArrayFindRequest,
+        span: Span,
+    ) -> Option<Result<i64, VmEvent>> {
+        if request.character
+            || request.value_type != ValueType::String
+            || !request.target.indices.is_empty()
+        {
+            return None;
+        }
+        let bound = |value: &Option<ExprCode>, default| match value {
+            None => Some(default),
+            Some(value) => match value.as_slice() {
+                [ExprOp::Int(value)] => Some(*value),
+                _ => None,
+            },
+        };
+        let start = bound(&request.start, 0)?;
+        let end = bound(&request.end, request.length)?;
+        if start < 0 || start > request.length || end < 0 || end > request.length {
+            return None;
+        }
+        if bound(&request.complete, 0)? == 0 {
+            return None;
+        }
+        let [ExprOp::Builtin(escape)] = request.value.as_slice() else {
+            return None;
+        };
+        if escape.builtin != builtin_id::ESCAPE {
+            return None;
+        }
+        let [value] = escape.arguments.as_slice() else {
+            return None;
+        };
+        let value = self.single_value(value)?;
+        let comparison = match &value {
+            Value::Text(EraString::Utf8(text))
+                if text.chars().all(|ch| ch.is_alphanumeric() || ch == '_') =>
+            {
+                self.record_builtin(builtin_id::ESCAPE);
+                Ok(value)
+            }
+            _ => self.eval_builtin(builtin_id::ESCAPE, &[value], span),
+        };
+        Some(comparison.and_then(|comparison| {
+            self.finish_array_find(request, (start, end, true), Vec::new(), comparison, span)
+        }))
     }
 
     pub(super) fn continue_array_find_end(
@@ -1835,10 +1986,17 @@ impl Vm {
         if let Some(result) = self
             .array_find_cache
             .get(&request.variable)
-            .and_then(|cache| cache.get(&cache_key))
+            .and_then(|cache| cache.entries.get(&cache_key))
+            .copied()
         {
-            return Ok(*result);
+            #[cfg(feature = "vm-profile")]
+            self.profile
+                .search(request.variable, self.current_function, true);
+            return Ok(result);
         }
+        #[cfg(feature = "vm-profile")]
+        self.profile
+            .search(request.variable, self.current_function, false);
         let mut literal = None;
         let utf16_literal = OnceCell::new();
         let pattern = match &cache_key.comparison {
@@ -1902,10 +2060,19 @@ impl Vm {
         };
         let mut indices = prefix;
         indices.push(start);
+        #[cfg(feature = "vm-profile")]
+        let mut scanned = 0;
         if request.last {
             for index in (start..end).rev() {
                 *indices.last_mut().expect("array search index") = index;
+                #[cfg(feature = "vm-profile")]
+                {
+                    scanned += 1;
+                }
                 if matches(self.get(request.variable, &indices))? {
+                    #[cfg(feature = "vm-profile")]
+                    self.profile
+                        .search_cells(request.variable, self.current_function, scanned);
                     self.cache_array_find_result(request.variable, cache_key, index);
                     return Ok(index);
                 }
@@ -1913,12 +2080,22 @@ impl Vm {
         } else {
             for index in start..end {
                 *indices.last_mut().expect("array search index") = index;
+                #[cfg(feature = "vm-profile")]
+                {
+                    scanned += 1;
+                }
                 if matches(self.get(request.variable, &indices))? {
+                    #[cfg(feature = "vm-profile")]
+                    self.profile
+                        .search_cells(request.variable, self.current_function, scanned);
                     self.cache_array_find_result(request.variable, cache_key, index);
                     return Ok(index);
                 }
             }
         }
+        #[cfg(feature = "vm-profile")]
+        self.profile
+            .search_cells(request.variable, self.current_function, scanned);
         self.cache_array_find_result(request.variable, cache_key, -1);
         Ok(-1)
     }
@@ -2460,14 +2637,15 @@ impl Vm {
     }
 }
 
+fn regex_meta(value: char) -> bool {
+    matches!(
+        value,
+        '$' | '(' | ')' | '*' | '+' | '.' | '?' | '[' | '\\' | '^' | '{' | '|'
+    )
+}
+
 fn literal_regex(pattern: Cow<'_, str>) -> Option<Cow<'_, str>> {
-    let meta = |value: char| {
-        matches!(
-            value,
-            '$' | '(' | ')' | '*' | '+' | '.' | '?' | '[' | '\\' | '^' | '{' | '|'
-        )
-    };
-    if !pattern.chars().any(meta) {
+    if !pattern.chars().any(regex_meta) {
         return Some(pattern);
     }
     let mut output = String::with_capacity(pattern.len());
@@ -2484,7 +2662,7 @@ fn literal_regex(pattern: Cow<'_, str>) -> Option<Cow<'_, str>> {
                 | '|' => escaped,
                 _ => return None,
             });
-        } else if meta(value) {
+        } else if regex_meta(value) {
             return None;
         } else {
             output.push(value);
@@ -2543,6 +2721,92 @@ mod tests {
     use brera_core::{CompatibilityProfile, ProgramBundle, ProgramSource, compile_bundle};
 
     use super::*;
+
+    #[test]
+    fn exact_search_cache_probes_changed_values_and_bounds_mixed_scans() {
+        let mut vm = Vm::new(
+            compile_bundle(ProgramBundle {
+                profile: CompatibilityProfile::EmuEe,
+                sources: vec![ProgramSource {
+                    path: "arrays.erb".into(),
+                    text: "#DIMS NAMES, 8\n@SYSTEM_TITLE\nRETURN\n".into(),
+                    layer: 0,
+                }],
+                ..ProgramBundle::default()
+            })
+            .expect("compile fixture"),
+        );
+        let variable = vm.variable_ids["NAMES"];
+        vm.set_internal(variable, vec![0], Value::string("a"));
+        vm.set_internal(variable, vec![1], Value::string("b"));
+        let scope = ExactSearchScope {
+            start: 0,
+            end: 8,
+            last: false,
+        };
+        vm.cache_array_find_result(variable, scope.key("a"), 0);
+        vm.cache_array_find_result(variable, scope.key("b"), 1);
+        vm.cache_array_find_result(variable, scope.key("x"), -1);
+        vm.cache_array_find_result(variable, scope.key("한글"), -1);
+        assert_eq!(vm.array_find_cache[&variable].exact_scope, Some(scope));
+        vm.set_internal(variable, vec![4], Value::string("other"));
+        assert_eq!(vm.array_find_cache[&variable].entries.len(), 4);
+        vm.set_internal(variable, vec![0], Value::string("b"));
+        assert_eq!(vm.array_find_cache[&variable].entries[&scope.key("b")], 0);
+        vm.set_internal(variable, vec![2], Value::string("x"));
+        assert_eq!(vm.array_find_cache[&variable].entries[&scope.key("x")], 2);
+        let cache = &vm.array_find_cache[&variable];
+        assert_eq!(cache.bytes, vm.array_find_cache_bytes);
+        assert_eq!(cache.entries.len(), vm.array_find_cache_entries);
+
+        let reverse = ExactSearchScope {
+            last: true,
+            ..scope
+        };
+        vm.clear_array_find_cache();
+        vm.set_internal(variable, vec![0], Value::string("a"));
+        vm.set_internal(variable, vec![3], Value::string("a"));
+        vm.cache_array_find_result(variable, reverse.key("a"), 3);
+        vm.set_internal(variable, vec![0], Value::string("b"));
+        assert_eq!(vm.array_find_cache[&variable].entries.len(), 1);
+        vm.set_internal(variable, vec![3], Value::string("b"));
+        assert!(vm.array_find_cache.is_empty());
+        assert_eq!(vm.array_find_cache_bytes, 0);
+
+        vm.set_internal(
+            variable,
+            vec![0],
+            Value::Text(EraString::Utf16(vec![b'x' as u16])),
+        );
+        vm.cache_array_find_result(variable, scope.key("x"), 0);
+        vm.set_internal(variable, vec![0], Value::string("x"));
+        assert_eq!(vm.array_find_cache[&variable].entries.len(), 1);
+        vm.set_internal(
+            variable,
+            vec![0],
+            Value::Text(EraString::Utf16(vec![0xd800])),
+        );
+        assert!(vm.array_find_cache.is_empty());
+        vm.cache_array_find_result(variable, scope.key("x"), -1);
+        vm.set_internal(
+            variable,
+            vec![0],
+            Value::Text(EraString::Utf16(vec![0xd801])),
+        );
+        assert_eq!(vm.array_find_cache[&variable].entries.len(), 1);
+        vm.set_internal(variable, vec![0], Value::string("x"));
+        assert_eq!(vm.array_find_cache[&variable].entries[&scope.key("x")], 0);
+
+        for i in 0..65 {
+            vm.cache_array_find_result(variable, scope.key(&format!("key{i}")), -1);
+        }
+        vm.cache_array_find_result(variable, scope.key("^regex$"), -1);
+        assert_eq!(vm.array_find_cache[&variable].exact_scope, None);
+        vm.set_internal(variable, vec![0], Value::string("changed"));
+        assert!(vm.array_find_cache.is_empty());
+        assert_eq!(vm.array_find_cache_entries, 0);
+        assert_eq!(vm.array_find_cache_bytes, 0);
+    }
 
     #[test]
     fn literal_search_preserves_utf16_and_escaped_patterns() {
@@ -2846,7 +3110,7 @@ mod tests {
         let entries = vm
             .array_find_cache
             .values()
-            .map(HashMap::len)
+            .map(|cache| cache.entries.len())
             .sum::<usize>();
         assert!(entries <= MAX_ARRAY_FIND_CACHE_ENTRIES);
 
@@ -2865,7 +3129,7 @@ mod tests {
         assert_eq!(
             vm.array_find_cache
                 .values()
-                .map(HashMap::len)
+                .map(|cache| cache.entries.len())
                 .sum::<usize>(),
             entries
         );

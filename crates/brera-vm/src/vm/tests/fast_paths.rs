@@ -264,3 +264,45 @@ fn indexed_update_checks_the_first_read_before_a_failing_rhs() {
     assert_eq!(fault_code(slow), "E_INDEX_RANGE");
     assert_eq!(fault_code(valid), "E_DIV_ZERO");
 }
+
+#[test]
+fn character_transfers_preserve_overlap_budget_and_first_fault() {
+    let source = r"#DIM CHARADATA CELLS, 9
+@SYSTEM_TITLE
+ADDVOIDCHARA
+CELLS:0:0 = 7
+FOR LOCAL:1, 0, 8
+    CELLS:LOCAL:(1 + LOCAL:1) = CELLS:LOCAL:(LOCAL:1)
+NEXT
+FOR LOCAL:1, 7, 1, -2
+    CELLS:0:(LOCAL:1) = 0
+NEXT
+FOR LOCAL:1, 6, 11
+    CELLS:0:(LOCAL:1) = 12
+NEXT
+RETURN
+";
+    for budget in [7, 32, 500] {
+        let mut fast = vm(source);
+        let mut slow = vm(source);
+        assert_eq!(fast.metadata.row_transfers.len(), 3);
+        std::sync::Arc::get_mut(&mut slow.metadata)
+            .unwrap()
+            .row_transfers
+            .clear();
+        let mut faulted = false;
+        for _ in 0..100 {
+            let event = fast.run(budget);
+            assert_eq!(event, slow.run(budget));
+            assert_eq!(
+                rmp_serde::to_vec_named(&fast.snapshot_view()).unwrap(),
+                rmp_serde::to_vec_named(&slow.snapshot_view()).unwrap()
+            );
+            if matches!(event, VmEvent::Fault { .. }) {
+                faulted = true;
+                break;
+            }
+        }
+        assert!(faulted);
+    }
+}

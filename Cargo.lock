@@ -164,6 +164,7 @@ dependencies = [
  "brera-core",
  "brera-model",
  "fancy-regex",
+ "foldhash",
  "icu_collator",
  "indexmap",
  "jiff",
