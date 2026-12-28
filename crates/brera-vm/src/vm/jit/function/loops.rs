@@ -2,7 +2,7 @@ use super::*;
 use rows::RowKind;
 use std::cell::Cell;
 
-const WINDOW: usize = 512;
+pub(super) const WINDOW: usize = 512;
 const MAX_ROWS: usize = 16;
 const ROW_DATA: usize = ROWS + 2 * MAX_ROWS;
 
@@ -17,6 +17,8 @@ struct Row {
 
 pub(super) struct CountedLoop {
     pub(super) induction: Slot,
+    pub(super) header: usize,
+    pub(super) exit: u32,
     current: usize,
     end: usize,
     step: usize,
@@ -54,20 +56,24 @@ impl CountedLoop {
             })
     }
 
-    pub(super) fn prepare(&self, vm: &Vm, words: &mut Vec<i64>, budget: u32) -> Option<()> {
+    pub(super) fn finished(&self, words: &[i64]) -> bool {
         let current = words[self.current];
         let end = words[self.end];
         let step = words[self.step];
-        if step == 0 || (step > 0 && current >= end) || (step < 0 && current <= end) {
-            return None;
-        }
-        let mut limit = current
-            .abs_diff(end)
-            .div_ceil(step.unsigned_abs())
-            .min(u64::from(budget)) as usize;
-        if limit == 0 {
-            return None;
-        }
+        step == 0 || (step > 0 && current >= end) || (step < 0 && current <= end)
+    }
+
+    pub(super) fn iterations(&self, words: &[i64]) -> Option<u64> {
+        (!self.finished(words)).then(|| {
+            words[self.current]
+                .abs_diff(words[self.end])
+                .div_ceil(words[self.step].unsigned_abs())
+        })
+    }
+
+    pub(super) fn prepare(&self, vm: &Vm, words: &mut Vec<i64>, mut limit: usize) -> Option<()> {
+        let current = words[self.current];
+        let step = words[self.step];
         if !self.rows.is_empty() {
             limit = limit.min(if self.adaptive {
                 self.window.get().size
@@ -310,6 +316,8 @@ impl Builder<'_> {
         )?)?;
         self.plan.counted = Some(CountedLoop {
             induction,
+            header: self.plan.inputs.len(),
+            exit,
             current,
             end,
             step,

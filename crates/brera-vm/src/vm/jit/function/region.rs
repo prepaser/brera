@@ -85,10 +85,12 @@ impl Builder<'_> {
             f.instructions().block(BlockType::Empty);
         }
         let mut straight = true;
+        let mut arms: Option<guard::Arms> = None;
         let mut trace = super::trace::Trace::default();
         for (offset, op) in region.ops.into_iter().enumerate() {
             let Some(op) = op else { continue };
             let pc = start + offset as u32;
+            self.guard = arms.as_ref().and_then(|arm| arm.at(pc));
             if targets.first() == Some(&pc) {
                 trace.split();
                 f.instructions().end();
@@ -105,6 +107,9 @@ impl Builder<'_> {
                 Op::Assign(ins) => self.assignment(None, ins, counter, &mut f, straight)?,
                 Op::Test(_, target) | Op::Jump(target) => {
                     let conditional = if let Op::Test(code, _) = op {
+                        if straight {
+                            arms = self.arms(code, pc, target, end);
+                        }
                         self.expr(code, &mut f)?;
                         f.instructions().i64_eqz();
                         true

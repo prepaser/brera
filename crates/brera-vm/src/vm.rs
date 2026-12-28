@@ -85,6 +85,9 @@ mod input;
 mod inspection;
 #[cfg(target_arch = "wasm32")]
 mod jit;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "vm/jit/cost.rs"]
+mod jit_cost;
 mod persistence;
 #[cfg(feature = "vm-profile")]
 mod profile;

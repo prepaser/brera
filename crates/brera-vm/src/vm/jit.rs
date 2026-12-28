@@ -53,6 +53,9 @@ pub(super) struct Cache {
     #[cfg(feature = "vm-profile")]
     timings: HashMap<Site, profile::Timings>,
     pub(super) sites: sites::Sites,
+    reported_attempts: u64,
+    #[cfg(feature = "vm-profile")]
+    skips: profile::Skips,
     pub(super) fuel: u32,
     calls: u64,
     direct: u64,
@@ -71,11 +74,14 @@ impl Cache {
             || self.expressions != 0
             || self.blocks != 0
             || self.retired != 0
+            || self.reported_attempts != self.sites.stats.attempts
         {
-            let (compile, outstanding) = self.sites.costs();
+            let (outstanding, unmeasured) = self.sites.costs();
             let stats = &self.sites.stats;
+            let compile = stats.compile_ms;
+            self.reported_attempts = stats.attempts;
             log(&format!(
-                "BRERA_JIT compiled={} calls={} direct={} inlined={} iterations={} failures={} blocks={} expressions={} specialized={} retired={} compile_ms={compile:.2} unrecovered_ms={outstanding:.2} attempts_total={} compiled_total={} rejected_total={} misses_total={} retired_total={}",
+                "BRERA_JIT compiled={} calls={} direct={} inlined={} iterations={} failures={} blocks={} expressions={} specialized={} retired={} compile_ms={compile:.2} unrecovered_ms={outstanding:.2} attempts_total={} compiled_total={} rejected_total={} misses_total={} retired_total={} unmeasured_ms={unmeasured:.2} loop_pairs_total={}",
                 self.sites.ready.len(),
                 self.calls,
                 self.direct,
@@ -90,7 +96,8 @@ impl Cache {
                 stats.compiled,
                 stats.failed,
                 stats.fallbacks,
-                stats.retired
+                stats.retired,
+                stats.loop_pairs
             ));
             self.calls = 0;
             self.direct = 0;
@@ -318,11 +325,11 @@ fn numeric_op(
     op: &ExprOp,
     base: u32,
     f: &mut Function,
-    mut branch: impl FnMut(&ExprCode, &mut Function) -> Option<()>,
+    mut branch: impl FnMut(&ExprCode, &mut Function, Option<bool>) -> Option<()>,
 ) -> Option<()> {
     match op {
         ExprOp::BinaryRightFirst(x) => {
-            branch(&x.left, f)?;
+            branch(&x.left, f, None)?;
             f.instructions().local_set(base).local_set(base + 1);
             // Wasm remainder accepts MIN % -1, but the VM reports overflow.
             if x.operation == BinaryOp::Rem {
@@ -349,9 +356,9 @@ fn numeric_op(
             f.instructions()
                 .i64_eqz()
                 .if_(BlockType::Result(ValType::I64));
-            branch(&x.no, f)?;
+            branch(&x.no, f, Some(false))?;
             f.instructions().else_();
-            branch(&x.yes, f)?;
+            branch(&x.yes, f, Some(true))?;
             f.instructions().end();
         }
         ExprOp::LogicalAnd(right)
@@ -368,7 +375,7 @@ fn numeric_op(
                 .if_(BlockType::Result(ValType::I64))
                 .i64_const(i64::from(or ^ invert))
                 .else_();
-            branch(right, f)?;
+            branch(right, f, Some(!or))?;
             f.instructions().i64_eqz();
             if !invert {
                 f.instructions().i32_eqz();

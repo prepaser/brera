@@ -4,22 +4,29 @@ use variables::Slot;
 const LOOP_COST: u32 = 4;
 
 #[derive(Clone, Copy, Debug)]
-enum Owner {
+enum Scalar {
     Constant(i64),
     Cell(Slot),
 }
 
 #[derive(Clone, Copy, Debug)]
 struct Index {
-    owner: Owner,
+    owner: Scalar,
     offset: i64,
     length: u32,
 }
 
 #[derive(Clone, Copy, Debug)]
 enum Source {
-    Constant(i64),
+    Scalar(Scalar),
     Character { variable: VariableId, index: Index },
+}
+
+#[derive(Clone, Copy, Debug)]
+enum Operation {
+    Set,
+    Add,
+    Sub,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -30,6 +37,7 @@ pub(super) struct Plan {
     destination: VariableId,
     destination_index: Index,
     source: Source,
+    operation: Operation,
 }
 
 fn loaded_cell(program: &Program, op: &ExprOp) -> Option<Slot> {
@@ -39,6 +47,25 @@ fn loaded_cell(program: &Program, op: &ExprOp) -> Option<Slot> {
             Slot::fixed(program, indexed.variable, &indexed.indices, false)
         }
         _ => None,
+    }
+}
+
+impl Scalar {
+    fn parse(program: &Program, code: &[ExprOp], counter: Slot) -> Option<Self> {
+        match code {
+            [ExprOp::Int(value)] => Some(Self::Constant(*value)),
+            [op] => loaded_cell(program, op)
+                .filter(|&slot| slot != counter)
+                .map(Self::Cell),
+            _ => None,
+        }
+    }
+
+    fn read(self, vm: &Vm) -> Option<i64> {
+        match self {
+            Self::Constant(value) => Some(value),
+            Self::Cell(cell) => vm.fixed_integer(cell),
+        }
     }
 }
 
@@ -74,19 +101,8 @@ fn character_index(
         return None;
     }
     let [owner, index] = indices else { return None };
-    let owner = match owner.as_slice() {
-        [ExprOp::Int(value)] => Owner::Constant(*value),
-        [op] => {
-            let owner = loaded_cell(program, op)?;
-            if owner == counter {
-                return None;
-            }
-            Owner::Cell(owner)
-        }
-        _ => return None,
-    };
     Some(Index {
-        owner,
+        owner: Scalar::parse(program, owner, counter)?,
         offset: index_offset(program, index, counter)?,
         length: layout.dimensions[0],
     })
@@ -113,8 +129,18 @@ pub(super) fn plan(program: &Program, pc: u32) -> Option<Plan> {
     if counter == end || counter == step {
         return None;
     }
-    let Instruction::Set(assignment) = program.code.get(pc as usize + 1)? else {
-        return None;
+    let (target, value, operation) = match program.code.get(pc as usize + 1)? {
+        Instruction::Set(assignment) => (&assignment.target, &assignment.value, Operation::Set),
+        Instruction::Add(assignment) => (&assignment.target, &assignment.value, Operation::Add),
+        Instruction::Update(assignment) => {
+            let operation = match assignment.operation {
+                BinaryOp::Add => Operation::Add,
+                BinaryOp::Sub => Operation::Sub,
+                _ => return None,
+            };
+            (&assignment.target, &assignment.value, operation)
+        }
+        _ => return None,
     };
     let Instruction::Add(increment) = program.code.get(pc as usize + 2)? else {
         return None;
@@ -125,40 +151,57 @@ pub(super) fn plan(program: &Program, pc: u32) -> Option<Plan> {
     {
         return None;
     }
-    let destination_index = character_index(
-        program,
-        assignment.target.variable,
-        &assignment.target.indices,
-        counter,
-        true,
-    )?;
-    let source = match assignment.value.as_slice() {
-        [ExprOp::Int(value)] => Source::Constant(*value),
-        [ExprOp::LoadIndexed(indexed)] => Source::Character {
-            variable: indexed.variable,
-            index: character_index(program, indexed.variable, &indexed.indices, counter, false)?,
-        },
-        _ => return None,
+    let destination_index =
+        character_index(program, target.variable, &target.indices, counter, true)?;
+    let source = if let [ExprOp::LoadIndexed(x)] = value.as_slice()
+        && let Some(index) = character_index(program, x.variable, &x.indices, counter, false)
+    {
+        Source::Character {
+            variable: x.variable,
+            index,
+        }
+    } else {
+        Source::Scalar(Scalar::parse(program, value, counter)?)
     };
     Some(Plan {
         counter,
         end,
         step,
-        destination: assignment.target.variable,
+        destination: target.variable,
         destination_index,
         source,
+        operation,
     })
 }
 
 impl Vm {
-    fn row_owner(&self, owner: Owner) -> Option<i64> {
-        let value = match owner {
-            Owner::Constant(value) => value,
-            Owner::Cell(cell) => self.fixed_integer(cell)?,
-        };
+    fn row_owner(&self, owner: Scalar) -> Option<i64> {
+        let value = owner.read(self)?;
         (0..i64::from(self.data.character_count))
             .contains(&value)
             .then_some(value)
+    }
+
+    fn row_integer(&self, variable: VariableId, indices: &[i64; 2]) -> Option<i64> {
+        let value = if self.data.dense_variables[variable as usize].is_none() {
+            self.data
+                .indexed_variables
+                .get(variable, indices)
+                .or_else(|| self.data.sparse_defaults.get(variable, true, indices))
+                .or_else(|| {
+                    self.data
+                        .variables
+                        .get(variable as usize)
+                        .filter(|value| matches!(value, Value::Int(_)))
+                })
+                .unwrap_or(&Value::Int(0))
+        } else {
+            self.get_resolved(variable, indices)
+        };
+        match value {
+            Value::Int(value) => Some(*value),
+            _ => None,
+        }
     }
 
     pub(super) fn run_row_transfer(&mut self, plan: &Plan, pc: u32, remaining: &mut u32) -> bool {
@@ -188,15 +231,11 @@ impl Vm {
         if step == 0 {
             return false;
         }
-        let source_owner = match plan.source {
-            Source::Constant(_) => 0,
-            Source::Character { index, .. } => {
-                let Some(owner) = self.row_owner(index.owner) else {
-                    return false;
-                };
-                owner
-            }
+        let source = match plan.source {
+            Source::Scalar(value) => value.read(self),
+            Source::Character { index, .. } => self.row_owner(index.owner),
         };
+        let Some(source) = source else { return false };
         let sparse_destination = self.data.dense_variables[plan.destination as usize].is_none()
             && self.data.frame_dense_lengths[plan.destination as usize].is_none();
         let coalesce_counter = plan.counter.index.is_none()
@@ -213,34 +252,34 @@ impl Vm {
             if !(0..i64::from(plan.destination_index.length)).contains(&destination_index) {
                 break;
             }
-            let value = match plan.source {
-                Source::Constant(value) => value,
+            let current = match plan.operation {
+                Operation::Set => 0,
+                Operation::Add | Operation::Sub => {
+                    let Some(value) =
+                        self.row_integer(plan.destination, &[destination_owner, destination_index])
+                    else {
+                        break;
+                    };
+                    value
+                }
+            };
+            let right = match plan.source {
+                Source::Scalar(_) => source,
                 Source::Character { variable, index } => {
                     let source_index = counter.wrapping_add(index.offset);
                     if !(0..i64::from(index.length)).contains(&source_index) {
                         break;
                     }
-                    let indices = [source_owner, source_index];
-                    let value = if self.data.dense_variables[variable as usize].is_none() {
-                        self.data
-                            .indexed_variables
-                            .get(variable, &indices)
-                            .or_else(|| self.data.sparse_defaults.get(variable, true, &indices))
-                            .or_else(|| {
-                                self.data
-                                    .variables
-                                    .get(variable as usize)
-                                    .filter(|value| matches!(value, Value::Int(_)))
-                            })
-                            .unwrap_or(&Value::Int(0))
-                    } else {
-                        self.get_resolved(variable, &indices)
-                    };
-                    let Value::Int(value) = value else {
+                    let Some(value) = self.row_integer(variable, &[source, source_index]) else {
                         break;
                     };
-                    *value
+                    value
                 }
+            };
+            let value = match plan.operation {
+                Operation::Set => right,
+                Operation::Add => current.wrapping_add(right),
+                Operation::Sub => current.wrapping_sub(right),
             };
             let indices = vec![destination_owner, destination_index];
             if sparse_destination {

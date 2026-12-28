@@ -32,6 +32,10 @@ pub(super) struct Stats {
     pub fallbacks: u64,
     pub retired: u64,
     pub compile_ms: f64,
+    unmeasured_ms: f64,
+    pub loop_pairs: u64,
+    #[cfg(feature = "vm-profile")]
+    pub sparse_skips: u64,
     unrecovered_ms: f64,
 }
 
@@ -77,10 +81,10 @@ impl Sites {
         *self.heat(site) = DISABLED;
         if let Some(entry) = self.ready.remove(&site) {
             self.stats.retired += 1;
-            self.stats.unrecovered_ms += entry
-                .cost
-                .remaining_compile_cost()
-                .unwrap_or(entry.cost.compile_cost());
+            entry.cost.add_cost(
+                &mut self.stats.unrecovered_ms,
+                &mut self.stats.unmeasured_ms,
+            );
         }
     }
 
@@ -103,13 +107,18 @@ impl Sites {
         data: &VmDataState,
     ) -> Sample {
         let entry = self.ready.get_mut(&site).unwrap();
-        if entry.plan.steps >= budget || !entry.plan.can_commit(data) {
+        let is_loop = matches!(site, Site::Loop(_));
+        if entry.plan.steps >= budget || is_loop && budget < entry.plan.steps * 3 {
             return Sample::Interpreter;
         }
-        if matches!(site, Site::Loop(_)) && budget < entry.plan.steps.saturating_mul(3) {
+        if !entry.plan.can_commit(data) {
+            #[cfg(feature = "vm-profile")]
+            {
+                self.stats.sparse_skips += 1;
+            }
             return Sample::Interpreter;
         }
-        let sample = entry.cost.sample();
+        let sample = entry.cost.sample(is_loop);
         if matches!(sample, Sample::Interpreter) {
             let loop_sample = if matches!(site, Site::Loop(_)) {
                 let Some(last) = entry.loop_sample.take() else {
@@ -146,31 +155,24 @@ impl Sites {
         let entry = self.ready.get_mut(&site).unwrap();
         entry.misses = 0;
         if let (Site::Loop(_), Sample::Timed(start)) = (site, sample) {
-            if (1..=512).contains(&iterations) {
-                entry.loop_sample = Some(LoopSample {
-                    iterations,
-                    exited,
-                    elapsed: now() - start,
-                    instructions,
-                });
-            }
+            entry.loop_sample = Some(LoopSample {
+                iterations,
+                exited,
+                elapsed: now() - start,
+                instructions,
+            });
             sample = Sample::Untimed;
         }
         entry.cost.compiled(sample, instructions);
     }
 
     pub(super) fn costs(&self) -> (f64, f64) {
-        let remaining = self
-            .ready
-            .values()
-            .fold(self.stats.unrecovered_ms, |total, entry| {
-                total
-                    + entry
-                        .cost
-                        .remaining_compile_cost()
-                        .unwrap_or(entry.cost.compile_cost())
-            });
-        (self.stats.compile_ms, remaining)
+        let mut outstanding = self.stats.unrecovered_ms;
+        let mut unmeasured = self.stats.unmeasured_ms;
+        for entry in self.ready.values() {
+            entry.cost.add_cost(&mut outstanding, &mut unmeasured);
+        }
+        (outstanding, unmeasured)
     }
 
     fn finish_probe(&mut self, remaining: u32) -> bool {
@@ -189,7 +191,12 @@ impl Sites {
         let paired = probe
             .loop_sample
             .map(|sample| (sample.elapsed, sample.instructions));
-        if entry.cost.interpreted(probe.start, instructions, paired) {
+        let before = entry.cost.pairs();
+        let retire = entry.cost.interpreted(probe.start, instructions, paired);
+        if paired.is_some() && entry.cost.pairs() > before {
+            self.stats.loop_pairs += 1;
+        }
+        if retire {
             self.remove(probe.site);
             return true;
         }

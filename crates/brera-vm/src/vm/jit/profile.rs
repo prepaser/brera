@@ -2,6 +2,12 @@ use super::*;
 use std::fmt::Write;
 
 #[derive(Default)]
+pub(super) struct Skips {
+    pub defaults: u64,
+    pub rows: u64,
+}
+
+#[derive(Default)]
 pub(super) struct Timings {
     runs: u64,
     instructions: u64,
@@ -25,6 +31,13 @@ impl Timings {
 
 impl Cache {
     pub(super) fn report_profile(&mut self, program: &Program) {
+        let Skips { defaults, rows } = std::mem::take(&mut self.skips);
+        let sparse = std::mem::take(&mut self.sites.stats.sparse_skips);
+        if defaults + rows + sparse > 0 {
+            log(&format!(
+                "BRERA_JIT_SKIPS defaults={defaults} sparse={sparse} rows={rows}"
+            ));
+        }
         if !self.decisions.is_empty() {
             log(&format!("BRERA_JIT_PROFILE\n{}", self.decisions.join("\n")));
             self.decisions.clear();

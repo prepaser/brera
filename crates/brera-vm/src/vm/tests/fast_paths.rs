@@ -277,15 +277,24 @@ NEXT
 FOR LOCAL:1, 7, 1, -2
     CELLS:0:(LOCAL:1) = 0
 NEXT
+FOR LOCAL:1, 8, 0, -1
+    CELLS:0:(LOCAL:1) += CELLS:0:(LOCAL:1)
+NEXT
+FOR LOCAL:1, 0, 8
+    CELLS:0:(LOCAL:1) -= CELLS:0:(LOCAL:1 + 1)
+NEXT
+FOR LOCAL:1, 0, 9
+    CELLS:0:(LOCAL:1) += 2
+NEXT
 FOR LOCAL:1, 6, 11
-    CELLS:0:(LOCAL:1) = 12
+    CELLS:0:(LOCAL:1) -= CELLS:0:(LOCAL:1)
 NEXT
 RETURN
 ";
     for budget in [7, 32, 500] {
         let mut fast = vm(source);
         let mut slow = vm(source);
-        assert_eq!(fast.metadata.row_transfers.len(), 3);
+        assert_eq!(fast.metadata.row_transfers.len(), 6);
         std::sync::Arc::get_mut(&mut slow.metadata)
             .unwrap()
             .row_transfers

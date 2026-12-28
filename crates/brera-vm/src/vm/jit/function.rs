@@ -1,5 +1,6 @@
 use super::*;
 use cost::Sample;
+mod guard;
 mod integer;
 mod loops;
 pub(super) mod region;
@@ -88,6 +89,7 @@ pub(super) struct CallPlan {
     sparse_writes: Vec<VariableId>,
     builtins: Vec<(usize, u32)>,
     inputs: Vec<Input>,
+    guarded: Vec<(usize, guard::Guard)>,
     text_params: Vec<(usize, Slot, Text)>,
     text_results: Vec<TextResult>,
     text_temps: Vec<(usize, Slot, Text)>,
@@ -130,8 +132,28 @@ impl CallPlan {
         vm: &Vm,
         args: &[Option<PreparedCallArgument>],
         words: &mut [i64],
+        mut first: usize,
     ) -> Option<()> {
-        for (dest, input) in words[FIRST..].iter_mut().zip(&self.inputs) {
+        for &(index, guard) in &self.guarded {
+            if !guard.active(vm, args)? {
+                self.prepare_range(vm, args, words, first..index)?;
+                first = index + 1;
+            }
+        }
+        self.prepare_range(vm, args, words, first..self.inputs.len())
+    }
+
+    fn prepare_range(
+        &self,
+        vm: &Vm,
+        args: &[Option<PreparedCallArgument>],
+        words: &mut [i64],
+        range: std::ops::Range<usize>,
+    ) -> Option<()> {
+        for (dest, input) in words[FIRST + range.start..]
+            .iter_mut()
+            .zip(&self.inputs[range])
+        {
             *dest = match *input {
                 Input::Param(_, i) => argument(args, i)?,
                 Input::Dispatch(text, pc) => {
@@ -194,6 +216,7 @@ pub(super) struct Builder<'a> {
     path: Vec<u32>,
     ops_left: usize,
     current_step: usize,
+    guard: Option<guard::Guard>,
     indices: Vec<(Slot, Index)>,
     text_reads: Vec<Slot>,
     pub(super) failed_pc: Option<u32>,
@@ -252,6 +275,7 @@ impl<'a> Builder<'a> {
             text_reads: Vec::new(),
             ops_left: MAX_EXPR_OPS,
             current_step: 0,
+            guard: None,
         }
     }
 
@@ -314,10 +338,17 @@ impl<'a> Builder<'a> {
     }
 
     fn add_input(&mut self, input: Input) -> Option<usize> {
-        if !matches!(input, Input::Cell(_) | Input::Param(_, _))
-            && let Some(i) = self.plan.inputs.iter().position(|other| *other == input)
-        {
-            return Some(FIRST + i);
+        if !matches!(input, Input::Cell(_) | Input::Param(_, _)) {
+            if let Some(i) = self.plan.inputs.iter().position(|other| *other == input) {
+                // A read shared across paths must be available on either path.
+                self.plan
+                    .guarded
+                    .retain(|&(index, guard)| index != i || Some(guard) == self.guard);
+                return Some(FIRST + i);
+            }
+            if let Some(guard) = self.guard {
+                self.plan.guarded.push((self.plan.inputs.len(), guard));
+            }
         }
         let word = FIRST + self.plan.inputs.len();
         if word >= CHANGED {
@@ -504,7 +535,7 @@ impl<'a> Builder<'a> {
         if (3..=integer::LOCALS as usize).contains(&code.len()) && self.integer_terms(code, f)? {
             return Some(());
         }
-        for op in code {
+        for (i, op) in code.iter().enumerate() {
             match op {
                 ExprOp::Load(id) => {
                     let slot = self.slot(*id, &[])?;
@@ -544,9 +575,16 @@ impl<'a> Builder<'a> {
                     self.plan.builtins.push((self.current_step, b.builtin));
                 }
                 _ => {
-                    if numeric_op(op, 1, f, |arm, f| {
+                    if numeric_op(op, 1, f, |arm, f, expected| {
                         let before = self.plan.builtins.len();
+                        let enclosing = self.guard;
+                        if enclosing.is_none()
+                            && let Some(expected) = expected
+                        {
+                            self.guard = self.input_guard(&code[..i], expected);
+                        }
                         self.expr(arm, f)?;
+                        self.guard = enclosing;
                         (self.plan.builtins.len() == before).then_some(())
                     })
                     .is_none()
@@ -794,8 +832,11 @@ impl<'a> Builder<'a> {
         let mut unconditional = true;
         let mut select = None;
 
+        let enclosing_guard = self.guard;
+        let mut arms: Option<guard::Arms> = None;
         let mut trace = trace::Trace::default();
         for pc in fun.entry..fun.end {
+            self.guard = enclosing_guard.or_else(|| arms.as_ref()?.at(pc));
             if branches.targets.first() == Some(&pc) {
                 trace.split();
             }
@@ -895,6 +936,9 @@ impl<'a> Builder<'a> {
                 Instruction::JumpIfFalse {
                     condition, target, ..
                 } => {
+                    if unconditional && enclosing_guard.is_none() {
+                        arms = self.arms(condition, pc, *target, fun.end);
+                    }
                     self.expr(condition, f)?;
                     f.instructions().i64_eqz().br_if(branches.depth(*target)?);
                     unconditional = false;
@@ -937,6 +981,7 @@ impl<'a> Builder<'a> {
         if !matches!(kind, Entry::Inline) {
             f.instructions().unreachable().end();
         }
+        self.guard = enclosing_guard;
         self.path.pop();
         Some(())
     }
@@ -975,6 +1020,26 @@ impl Vm {
         if self.jit.fuel < 2 {
             return None;
         }
+        let mut filled;
+        let args = if args.iter().any(Option::is_none) {
+            let fun = self.program.function(id)?;
+            filled = args.clone();
+            for (param, value) in fun.parameters.iter().zip(&mut filled) {
+                if value.is_none() {
+                    let Some(code) = literal_default(param) else {
+                        #[cfg(feature = "vm-profile")]
+                        {
+                            self.jit.skips.defaults += 1;
+                        }
+                        return None;
+                    };
+                    *value = Some(PreparedCallArgument::Value(self.single_value(code)?));
+                }
+            }
+            &filled
+        } else {
+            args
+        };
         let site = if let Some(&index) = self.jit.sites.selectors.get(&id) {
             let selected = Text::Param(index).utf8(self, args)?;
             let pc = self.program.function(id)?.entry + 1;
@@ -1038,45 +1103,8 @@ impl Vm {
         {
             return None;
         }
-        let mut filled;
-        let args = if let Site::Call(id) | Site::Case { function: id, .. } = site {
-            let fun = self.program.function(id)?;
-            if args.len() != fun.parameters.len() {
-                return None;
-            }
-            if args.iter().any(Option::is_none) {
-                filled = args.iter().cloned().collect::<PreparedCallArguments>();
-                for (param, value) in fun.parameters.iter().zip(&mut filled) {
-                    if value.is_none() {
-                        let code = literal_default(param)?;
-                        *value = Some(PreparedCallArgument::Value(self.single_value(code)?));
-                    }
-                }
-                filled.as_slice()
-            } else {
-                args
-            }
-        } else {
-            args
-        };
-        let sample = self
-            .jit
-            .sites
-            .sample(site, self.call_stack.len(), budget, &self.data);
-        if matches!(sample, Sample::Interpreter) {
-            return None;
-        }
         let mut words = std::mem::take(&mut self.jit.scratch);
         let outcome = self.invoke_site(site, args, budget, &mut words);
-        if let Some((_, spent)) = outcome {
-            let (iterations, exited) = match site {
-                Site::Loop(pc) => (words[TRACE] as u32, self.pc != pc),
-                _ => (0, false),
-            };
-            self.jit
-                .sites
-                .completed(site, sample, spent, iterations, exited);
-        }
         self.jit.scratch = words;
         outcome
     }
@@ -1090,6 +1118,25 @@ impl Vm {
     ) -> Option<(Value, u32)> {
         #[cfg(feature = "vm-profile")]
         let started = now();
+        if words.len() < ROWS {
+            words.resize(ROWS, 0);
+        }
+        // A completed batch revisits the header just to exit. Never sample that visit.
+        let (first, iterations) = if matches!(site, Site::Loop(_)) {
+            let plan = &self.jit.sites.ready[&site].plan;
+            let counted = plan.counted.as_ref()?;
+            plan.prepare_range(self, args, words, 0..counted.header)?;
+            (counted.header, counted.iterations(words)?)
+        } else {
+            (0, 0)
+        };
+        let sample = self
+            .jit
+            .sites
+            .sample(site, self.call_stack.len(), budget, &self.data);
+        if matches!(sample, Sample::Interpreter) {
+            return None;
+        }
         let compiled = &self.jit.sites.ready[&site];
         let plan = &compiled.plan;
         if !plan.entries.is_empty() {
@@ -1105,23 +1152,29 @@ impl Vm {
         {
             return None;
         }
-        let end = TRACE + plan.weights.len();
-        if words.len() < end {
-            words.resize(end, 0);
-        }
         words[RESULT] = 0;
         for &(word, _) in &plan.tracked {
             words[CHANGED + word] = 0;
         }
+        let end = TRACE + plan.weights.len();
         words[TRACE..end].fill(0);
-        if plan.prepare(self, args, words).is_none() {
+        if plan.prepare(self, args, words, first).is_none() {
             if self.jit.sites.miss(site) {
                 self.jit.retired += 1;
             }
             return None;
         }
         if let Some(counted) = &plan.counted {
-            counted.prepare(self, words, budget / plan.steps)?;
+            let mut limit = iterations.min(u64::from(budget / plan.steps)) as usize;
+            if matches!(sample, Sample::Timed(_)) {
+                limit = limit.min(loops::WINDOW);
+            }
+            let prepared = counted.prepare(self, words, limit);
+            #[cfg(feature = "vm-profile")]
+            if prepared.is_none() {
+                self.jit.skips.rows += 1;
+            }
+            prepared?;
         }
         #[cfg(feature = "vm-profile")]
         let prepared = now();
@@ -1151,6 +1204,7 @@ impl Vm {
                 texts.push((slot, text.get(self, args)?.into_owned()));
             }
         }
+        let mut charged = spent;
         if let Some(end) = plan.end {
             self.pc = if plan.region != 0 {
                 words[RESULT] as u32
@@ -1160,6 +1214,11 @@ impl Vm {
                 end
             };
             if let Some(counted) = &plan.counted {
+                // Charge the final header test only when this slice can execute it.
+                if self.pc == end && spent < budget && counted.finished(words) {
+                    self.pc = counted.exit;
+                    charged += 1;
+                }
                 counted.committed(words);
                 self.jit.iterations += words[TRACE] as u64;
             } else {
@@ -1211,6 +1270,14 @@ impl Vm {
             .entry(site)
             .or_default()
             .record(started, prepared, ran, spent);
-        Some((result, spent))
+        // Probe boundaries end before the header test, unless the body branched out.
+        let (iterations, exited) = match site {
+            Site::Loop(_) => (words[TRACE] as u32, words[RESULT] == 0),
+            _ => (0, false),
+        };
+        self.jit
+            .sites
+            .completed(site, sample, spent, iterations, exited);
+        Some((result, charged))
     }
 }

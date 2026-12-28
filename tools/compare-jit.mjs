@@ -364,6 +364,37 @@ SELECTCASE ARGS
 ENDSELECT
 `;
 
+const defaults = `#DIM I
+#DIM N
+#DIM ITEM_VALUES, 128
+#DIMS NOTE
+@SYSTEM_TITLE
+ITEM_VALUES:1 = 7
+FOR I, 0, 1100
+    N = I % 128
+    SIF I >= 400 && I < 480
+        N = -1
+    NOTE = {READ_ITEM(N)}
+    SIF I == 401 || I == 513
+        PRINTSL NOTE
+NEXT
+PRINTSL NOTE
+PRINTSL ARGS@READ_ITEM
+INPUT
+RETURN
+@READ_ITEM(ARG, ARGS="GET")
+#FUNCTION
+SELECTCASE ARGS
+    CASE "GET"
+        SIF ARG < 0
+            RETURNF -1
+        RETURNF ITEM_VALUES:ARG + 1
+    CASEELSE
+        N++
+        RETURNF 0
+ENDSELECT
+`;
+
 const regions = `#DIM I
 #DIM ACC
 #DIM N
@@ -417,7 +448,7 @@ INPUT
 RETURN
 `;
 
-const long = { text: source(300_000), stepBudget: 50_000, timed: true, counters: ["iterations"] };
+const long = { text: source(300_000), stepBudget: 50_000, timed: true, counters: ["iterations", "loop_pairs_total"] };
 const cases = [
   { text: source(1800), stepBudget: 53, counters: ["calls", "direct", "inlined", "iterations"] },
   { text: source(1800), stepBudget: 100_000, counters: ["iterations"] },
@@ -431,6 +462,7 @@ const cases = [
   { text: partialLoop, stepBudget: 59, counters: ["iterations"] },
   { text: stringCalls, stepBudget: 127, counters: ["calls", "direct"] },
   { text: commands, stepBudget: 89, counters: ["iterations", "calls", "specialized"] },
+  { text: defaults, stepBudget: 50_000, counters: ["specialized"], noMisses: true },
   { text: regions, stepBudget: 71, counters: ["blocks", "expressions", "inlined"] },
   { text: dense, stepBudget: 30_000, counters: ["iterations"] },
   long, long, long,
@@ -491,6 +523,7 @@ try {
   assert.equal(jit.reports.length, jit.results.length, jit.reports.join("\n"));
   for (const [index, report] of jit.reports.entries()) {
     assert.match(report, /failures=0/);
+    if (cases[index].noMisses) assert.match(report, /misses_total=0\b/);
     for (const counter of cases[index].counters) {
       assert.match(report, new RegExp(`\\b${counter}=[1-9]`));
     }

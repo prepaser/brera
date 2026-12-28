@@ -7,6 +7,19 @@ pub(super) enum Sample {
     Untimed,
 }
 
+#[cfg(not(test))]
+use super::now as clock;
+
+#[cfg(test)]
+thread_local! {
+    static CLOCK: std::cell::Cell<f64> = const { std::cell::Cell::new(0.0) };
+}
+
+#[cfg(test)]
+fn clock() -> f64 {
+    CLOCK.get()
+}
+
 #[derive(Default)]
 struct Measurements {
     elapsed: f64,
@@ -32,7 +45,7 @@ impl Measurements {
 #[derive(Default)]
 pub(super) struct Cost {
     compile: f64,
-    visits: u64,
+    visits: u8,
     compiled_instructions: u64,
     interpreter: Measurements,
     compiled: Measurements,
@@ -54,16 +67,25 @@ impl Cost {
         self.cooldown = iterations.saturating_sub(16);
     }
 
-    pub(super) fn sample(&mut self) -> Sample {
+    pub(super) fn sample(&mut self, is_loop: bool) -> Sample {
         if self.cooldown != 0 {
             self.cooldown -= 1;
             return Sample::Untimed;
         }
-        self.visits = self.visits.saturating_add(1);
-        match self.visits % 16 {
-            0 => Sample::Interpreter,
-            1 => Sample::Timed(super::now()),
-            _ => Sample::Untimed,
+        // Rotate both samples through every input phase. Loop probes need a prior timed batch.
+        let position = self.visits % 16;
+        let phase = if is_loop {
+            0
+        } else {
+            (self.visits / 16 * 5) % 16
+        };
+        self.visits = self.visits.wrapping_add(1);
+        if position == phase {
+            Sample::Timed(clock())
+        } else if position == 15 - phase {
+            Sample::Interpreter
+        } else {
+            Sample::Untimed
         }
     }
 
@@ -72,7 +94,7 @@ impl Cost {
             .compiled_instructions
             .saturating_add(u64::from(instructions));
         if let Sample::Timed(start) = sample {
-            let elapsed = super::now() - start;
+            let elapsed = clock() - start;
             self.compiled_timing(elapsed, instructions);
         }
     }
@@ -88,7 +110,7 @@ impl Cost {
         instructions: u32,
         paired: Option<(f64, u32)>,
     ) -> bool {
-        let elapsed = super::now() - start;
+        let elapsed = clock() - start;
         if !Measurements::valid(elapsed, instructions)
             || paired.is_some_and(|(time, steps)| !Measurements::valid(time, steps))
         {
@@ -120,21 +142,79 @@ impl Cost {
         retire
     }
 
-    pub(super) fn compile_cost(&self) -> f64 {
-        self.compile
+    pub(super) fn pairs(&self) -> u32 {
+        self.interpreter_total
+            .samples
+            .min(self.compiled_total.samples)
     }
 
-    // None means there is no measurable saving yet.
-    pub(super) fn remaining_compile_cost(&self) -> Option<f64> {
+    pub(super) fn add_cost(&self, outstanding: &mut f64, unmeasured: &mut f64) {
         let vm = &self.interpreter_total;
         let jit = &self.compiled_total;
-        if vm.instructions == 0 || jit.instructions == 0 {
-            return None;
+        if self.pairs() == 0 {
+            *unmeasured += self.compile;
+            return;
         }
         let saving = vm.elapsed / vm.instructions as f64 - jit.elapsed / jit.instructions as f64;
-        if saving <= 0.0 {
-            return None;
+        *outstanding +=
+            (self.compile - saving.max(0.0) * self.compiled_instructions as f64).max(0.0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn periodic_branches_keep_fast_sites_and_retire_slow_ones() {
+        for slow in [false, true] {
+            for phase in 0..16 {
+                let mut cost = Cost::new(1.0);
+                let mut retired = false;
+                for visit in 0..40_000 {
+                    let (steps, vm, jit) = if visit % 16 == phase {
+                        (20, 0.030, 0.022)
+                    } else {
+                        (4, 0.002, 0.001)
+                    };
+                    match cost.sample(false) {
+                        sample @ Sample::Timed(start) => {
+                            CLOCK.set(start + if slow { vm * 2.0 } else { jit });
+                            cost.compiled(sample, steps);
+                        }
+                        Sample::Interpreter => {
+                            let start = clock();
+                            CLOCK.set(start + vm);
+                            if cost.interpreted(start, steps, None) {
+                                retired = true;
+                                break;
+                            }
+                        }
+                        Sample::Untimed => {}
+                    }
+                }
+                assert!(cost.pairs() > 0);
+                assert_eq!(retired, slow);
+                let (mut outstanding, mut unmeasured) = (0.0, 0.0);
+                cost.add_cost(&mut outstanding, &mut unmeasured);
+                assert_eq!(unmeasured, 0.0);
+                assert_eq!(outstanding, if slow { 1.0 } else { 0.0 });
+            }
         }
-        Some((self.compile - saving * self.compiled_instructions as f64).max(0.0))
+    }
+
+    #[test]
+    fn loop_samples_wait_for_the_next_pair_after_a_large_batch() {
+        let mut cost = Cost::new(1.0);
+        assert!(matches!(cost.sample(true), Sample::Timed(_)));
+        for _ in 0..14 {
+            assert!(matches!(cost.sample(true), Sample::Untimed));
+        }
+        assert!(matches!(cost.sample(true), Sample::Interpreter));
+        cost.space_loop_probes(512);
+        for _ in 0..496 {
+            assert!(matches!(cost.sample(true), Sample::Untimed));
+        }
+        assert!(matches!(cost.sample(true), Sample::Timed(_)));
     }
 }
