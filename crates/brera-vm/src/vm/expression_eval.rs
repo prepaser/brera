@@ -291,17 +291,49 @@ impl Vm {
         })
     }
 
+    pub(super) fn prepare_expression_call(
+        &mut self,
+        machine: &mut ExpressionMachine,
+        call: &FunctionExpr,
+        span: Span,
+    ) -> Result<Option<ExpressionProgress>, VmEvent> {
+        let function = call.function;
+        self.validate_expression_call_target(function, span)?;
+        let (values, mut jobs) =
+            self.prepare_scheduled_arguments(function, &call.arguments, span)?;
+        if let Some(code) = jobs.first_mut().and_then(|job| job.code.take()) {
+            machine.push(
+                code,
+                ExpressionSink::FunctionArgument {
+                    function,
+                    jobs,
+                    next: 1,
+                    values,
+                },
+            );
+            Ok(None)
+        } else {
+            Ok(Some(ExpressionProgress::Call { function, values }))
+        }
+    }
+
     pub(super) fn drive_expression(
         &mut self,
         machine: &mut ExpressionMachine,
         span: Span,
     ) -> Result<ExpressionProgress, VmEvent> {
         machine.refresh_xml_retained_bytes();
-        self.begin_active_receiver_context();
+        self.active_receivers.push(None);
         let result = self.drive_expression_inner(machine, span);
-        self.refresh_active_row_capture_context(result.as_ref().ok().map(|_| &*machine));
+        if !self.data_table_row_captures.is_empty() {
+            if result.is_ok() {
+                self.refresh_active_receiver_context(machine);
+            } else {
+                *self.active_receivers.last_mut().unwrap() = None;
+            }
+        }
         self.prune_data_table_row_captures();
-        self.end_active_receiver_context();
+        self.active_receivers.pop();
         result
     }
 
@@ -310,8 +342,12 @@ impl Vm {
         machine: &mut ExpressionMachine,
         span: Span,
     ) -> Result<ExpressionProgress, VmEvent> {
+        let mut active_depth = 0;
         loop {
-            self.refresh_active_receiver_context(machine);
+            if active_depth != machine.frames.len() {
+                self.refresh_active_receiver_context(machine);
+                active_depth = machine.frames.len();
+            }
             let completed = {
                 let Some(frame) = machine.frames.last() else {
                     return Err(self.fault(
@@ -323,6 +359,8 @@ impl Vm {
                 if frame.pc < frame.code.len() {
                     None
                 } else if frame.stack.len() == 1 {
+                    // Completing a sink can push a different frame at the same depth.
+                    active_depth = 0;
                     let mut frame = machine.frames.pop().expect("checked expression frame");
                     Some((frame.stack.pop().unwrap_or_default(), frame.sink))
                 } else {
@@ -3988,25 +4026,10 @@ impl Vm {
                     }
                 }
                 ExprOp::Function(expression) => {
-                    let FunctionExpr {
-                        function,
-                        arguments,
-                    } = *expression;
-                    self.validate_expression_call_target(function, span)?;
-                    let (values, mut jobs) =
-                        self.prepare_scheduled_arguments(function, &arguments, span)?;
-                    if let Some(code) = jobs.first_mut().and_then(|job| job.code.take()) {
-                        machine.push(
-                            code,
-                            ExpressionSink::FunctionArgument {
-                                function,
-                                jobs,
-                                next: 1,
-                                values,
-                            },
-                        );
-                    } else {
-                        return Ok(ExpressionProgress::Call { function, values });
+                    if let Some(progress) =
+                        self.prepare_expression_call(machine, &expression, span)?
+                    {
+                        return Ok(progress);
                     }
                 }
                 ExprOp::GetNum(expression) => {

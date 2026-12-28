@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use smallvec::SmallVec;
 
 use super::{
     AudioCommand, BackgroundImageCommand, BinaryOp, BitOperation, CharacterOperation, ExprCode,
@@ -557,6 +558,24 @@ pub struct ExpressionMachine {
     pub(super) call: Option<ExpressionCall>,
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn inline_and_spilled_stacks_preserve_snapshot_encoding() {
+        let mut machine = ExpressionMachine::new(smallvec::smallvec![super::super::ExprOp::Int(0)]);
+        for value in [Value::Int(1), Value::Int(2), Value::Int(3)] {
+            let stack = &mut machine.frames[0].stack;
+            stack.push(value);
+            let encoded = rmp_serde::to_vec_named(stack).unwrap();
+            assert_eq!(encoded, rmp_serde::to_vec_named(&stack.to_vec()).unwrap());
+            let restored: Vec<Value> = rmp_serde::from_slice(&encoded).unwrap();
+            assert_eq!(restored, stack.as_slice());
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct ExpressionTranslation {
@@ -580,7 +599,7 @@ pub(super) struct ExpressionCall {
 pub(super) struct ExpressionFrame {
     pub(super) code: ExprCode,
     pub(super) pc: usize,
-    pub(super) stack: Vec<Value>,
+    pub(super) stack: SmallVec<[Value; 2]>,
     pub(super) sink: ExpressionSink,
     #[serde(default)]
     pub(super) translation: ExpressionTranslation,
@@ -614,17 +633,27 @@ impl ExpressionMachine {
     }
 
     pub(super) fn new_with_translation(code: ExprCode, translation: ExpressionTranslation) -> Self {
-        Self {
-            frames: vec![ExpressionFrame {
-                code,
-                pc: 0,
-                stack: Vec::new(),
-                sink: ExpressionSink::Root,
-                translation,
-                xml_retained_bytes: CachedXmlBytes(Some(0)),
-            }],
-            call: None,
+        Self::new_with_frames(code, translation, Vec::new())
+    }
+
+    pub(super) fn new_with_frames(
+        code: ExprCode,
+        translation: ExpressionTranslation,
+        mut frames: Vec<ExpressionFrame>,
+    ) -> Self {
+        debug_assert!(frames.is_empty());
+        if frames.capacity() == 0 {
+            frames.reserve_exact(1);
         }
+        frames.push(ExpressionFrame {
+            code,
+            pc: 0,
+            stack: SmallVec::new(),
+            sink: ExpressionSink::Root,
+            translation,
+            xml_retained_bytes: CachedXmlBytes(Some(0)),
+        });
+        Self { frames, call: None }
     }
 
     pub(super) fn push(&mut self, code: ExprCode, sink: ExpressionSink) {
@@ -647,7 +676,7 @@ impl ExpressionMachine {
         self.frames.push(ExpressionFrame {
             code,
             pc: 0,
-            stack: Vec::new(),
+            stack: SmallVec::new(),
             sink,
             translation,
             xml_retained_bytes,

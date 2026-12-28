@@ -327,6 +327,43 @@ ${Array.from({ length: 12 }, (_, i) => `    CASE "K${i}"
 ENDSELECT
 `;
 
+const commands = `#DIM I
+#DIM ACC
+#DIM CHANGES
+#DIMS KEY
+@SYSTEM_TITLE
+FOR I, 0, 650
+    ACC += DISPATCH_VALUE("GET", I)
+NEXT
+PRINTVL ACC
+FOR I, 0, 1100
+    KEY = GET
+    SIF I % 5 == 1
+        KEY = ALIAS
+    SIF I % 7 == 3
+        KEY = ADD
+    SIF I % 9 == 2
+        KEY = UNKNOWN
+    ACC += DISPATCH_VALUE(KEY, I)
+NEXT
+PRINTVL CHANGES
+PRINTVL ACC
+PRINTSL ARGS@DISPATCH_VALUE
+INPUT
+RETURN
+@DISPATCH_VALUE(ARGS, ARG)
+#FUNCTION
+SELECTCASE ARGS
+    CASE "GET", "ALIAS"
+        RETURNF ARG * 3
+    CASE "ADD"
+        CHANGES++
+        RETURNF CHANGES
+    CASEELSE
+        RETURNF -1
+ENDSELECT
+`;
+
 const regions = `#DIM I
 #DIM ACC
 #DIM N
@@ -393,6 +430,7 @@ const cases = [
   { text: lazyWrites, stepBudget: 100_000, counters: ["iterations", "inlined"] },
   { text: partialLoop, stepBudget: 59, counters: ["iterations"] },
   { text: stringCalls, stepBudget: 127, counters: ["calls", "direct"] },
+  { text: commands, stepBudget: 89, counters: ["iterations", "calls", "specialized"] },
   { text: regions, stepBudget: 71, counters: ["blocks", "expressions", "inlined"] },
   { text: dense, stepBudget: 30_000, counters: ["iterations"] },
   long, long, long,

@@ -85,15 +85,22 @@ impl Builder<'_> {
             f.instructions().block(BlockType::Empty);
         }
         let mut straight = true;
+        let mut trace = super::trace::Trace::default();
         for (offset, op) in region.ops.into_iter().enumerate() {
             let Some(op) = op else { continue };
             let pc = start + offset as u32;
             if targets.first() == Some(&pc) {
+                trace.split();
                 f.instructions().end();
                 targets = &targets[1..];
                 self.indices.clear();
             }
-            let counter = self.step(pc, &mut f)?;
+            let counter = trace.step(
+                self,
+                pc,
+                &mut f,
+                matches!(&op, Op::Assign(_) | Op::Fallthrough),
+            )?;
             match op {
                 Op::Assign(ins) => self.assignment(None, ins, counter, &mut f, straight)?,
                 Op::Test(_, target) | Op::Jump(target) => {

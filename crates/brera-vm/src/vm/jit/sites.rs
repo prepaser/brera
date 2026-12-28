@@ -5,6 +5,7 @@ use super::*;
 #[derive(Clone, Copy, Hash, PartialEq, Eq)]
 pub(super) enum Site {
     Call(u32),
+    Case { function: u32, target: u32 },
     Block(u32),
     Expression(u32),
     Loop(u32),
@@ -13,6 +14,8 @@ pub(super) enum Site {
 #[derive(Default)]
 pub(in crate::vm) struct Sites {
     calls: Vec<u8>,
+    cases: foldhash::HashMap<Site, u8>,
+    pub(super) selectors: foldhash::HashMap<u32, usize>,
     blocks: Vec<u8>,
     pub(super) ready: foldhash::HashMap<Site, Compiled>,
     pub(in crate::vm) probe: Option<Probe>,
@@ -60,18 +63,18 @@ pub(in crate::vm) struct Probe {
 }
 
 impl Sites {
-    fn heat(&mut self, site: Site) -> (&mut Vec<u8>, usize) {
+    fn heat(&mut self, site: Site) -> &mut u8 {
         match site {
-            Site::Call(id) => (&mut self.calls, id as usize),
+            Site::Case { .. } => self.cases.entry(site).or_default(),
+            Site::Call(id) => &mut self.calls[id as usize],
             Site::Block(pc) | Site::Expression(pc) | Site::Loop(pc) => {
-                (&mut self.blocks, pc as usize)
+                &mut self.blocks[pc as usize]
             }
         }
     }
 
     pub(super) fn remove(&mut self, site: Site) {
-        let (heat, id) = self.heat(site);
-        heat[id] = DISABLED;
+        *self.heat(site) = DISABLED;
         if let Some(entry) = self.ready.remove(&site) {
             self.stats.retired += 1;
             self.stats.unrecovered_ms += entry
@@ -198,7 +201,7 @@ impl Sites {
             return false;
         };
         let returned = match probe.site {
-            Site::Call(_) => probe.depth == depth,
+            Site::Call(_) | Site::Case { .. } => probe.depth == depth,
             Site::Expression(_) => probe.depth == depth + 1,
             _ => false,
         };
@@ -216,7 +219,12 @@ impl Sites {
         let Some(probe) = &mut self.probe else {
             return false;
         };
-        if probe.depth != depth || matches!(probe.site, Site::Call(_) | Site::Expression(_)) {
+        if probe.depth != depth
+            || matches!(
+                probe.site,
+                Site::Call(_) | Site::Case { .. } | Site::Expression(_)
+            )
+        {
             return false;
         }
         if let Site::Block(start) = probe.site {
@@ -257,17 +265,18 @@ impl Cache {
         site: Site,
     ) -> bool {
         let full = self.sites.ready.len() >= MAX_KERNELS;
-        let (heat, id) = self.sites.heat(site);
-        if heat.is_empty() {
-            heat.resize(
-                match site {
-                    Site::Call(_) => program.functions.len(),
-                    Site::Expression(_) | Site::Block(_) | Site::Loop(_) => program.code.len(),
-                },
-                0,
-            );
+        match site {
+            Site::Call(_) if self.sites.calls.is_empty() => {
+                self.sites.calls.resize(program.functions.len(), 0)
+            }
+            Site::Block(_) | Site::Expression(_) | Site::Loop(_)
+                if self.sites.blocks.is_empty() =>
+            {
+                self.sites.blocks.resize(program.code.len(), 0)
+            }
+            _ => {}
         }
-        let hits = &mut heat[id];
+        let hits = self.sites.heat(site);
         if *hits == DISABLED {
             #[cfg(feature = "vm-profile")]
             if let Some(visits) = self.sites.rejected.get_mut(&site) {
@@ -292,7 +301,9 @@ impl Cache {
     #[cold]
     fn compile_site(&mut self, program: &Program, metadata: &RuntimeMetadata, site: Site) -> bool {
         let pc = match site {
-            Site::Call(id) => program.functions[id as usize].entry,
+            Site::Call(id) | Site::Case { function: id, .. } => {
+                program.functions[id as usize].entry
+            }
             Site::Block(pc) | Site::Expression(pc) | Site::Loop(pc) => pc,
         };
         self.sites.stats.attempts += 1;
@@ -300,6 +311,10 @@ impl Cache {
         let mut builder = Builder::new(program, metadata);
         let bytes = match site {
             Site::Call(id) => builder.build(id),
+            Site::Case { function, target } => {
+                builder.selected = Some(target);
+                builder.build(function)
+            }
             Site::Expression(pc) => builder.expression(pc),
             Site::Block(start) => builder
                 .block(start, start.saturating_add(function::region::WIDTH))
@@ -334,6 +349,11 @@ impl Cache {
         let Some(run) =
             bytes.and_then(|bytes| compile(&bytes).inspect_err(|_| self.failures += 1).ok())
         else {
+            if let Site::Call(id) = site
+                && let Some(index) = builder.selector
+            {
+                self.sites.selectors.insert(id, index);
+            }
             self.sites.stats.failed += 1;
             #[cfg(feature = "vm-profile")]
             self.sites.rejected.insert(site, 1);
@@ -345,6 +365,7 @@ impl Cache {
         // Cold paths through a larger compiled region should not compile all its suffixes.
         let end = match site {
             Site::Call(id) => program.functions[id as usize].end,
+            Site::Case { .. } => pc,
             Site::Block(_) => builder.plan.end.unwrap(),
             Site::Expression(pc) => pc + 1,
             Site::Loop(_) => builder.plan.branch.unwrap(),
@@ -356,8 +377,7 @@ impl Cache {
                 }
             }
         }
-        let (heat, id) = self.sites.heat(site);
-        heat[id] = HOT;
+        *self.sites.heat(site) = HOT;
         builder.plan.collect_sparse_writes(metadata);
         let elapsed = now() - started;
         self.sites.stats.compiled += 1;

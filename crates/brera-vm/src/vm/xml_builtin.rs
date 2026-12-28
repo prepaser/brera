@@ -431,10 +431,9 @@ impl Vm {
         if let Some(target) = target {
             if let Some(index) = target.indices.first().cloned() {
                 let popped = self
-                    .active_xml_arena_bytes
+                    .active_receivers
                     .last()
-                    .copied()
-                    .flatten()
+                    .and_then(|slot| slot.as_ref().map_or(Some(0), |active| active.xml_bytes))
                     .and_then(|bytes| bytes.checked_sub(machine.xml_retained_bytes()?));
                 let consumed = match popped {
                     Some(0) => 0,

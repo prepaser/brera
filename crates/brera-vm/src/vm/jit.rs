@@ -46,6 +46,7 @@ pub(super) struct Cache {
     scratch: Vec<i64>,
     blocks: u64,
     expressions: u64,
+    specialized: u64,
     pub(super) retired: u64,
     #[cfg(feature = "vm-profile")]
     decisions: Vec<String>,
@@ -74,7 +75,7 @@ impl Cache {
             let (compile, outstanding) = self.sites.costs();
             let stats = &self.sites.stats;
             log(&format!(
-                "BRERA_JIT compiled={} calls={} direct={} inlined={} iterations={} failures={} blocks={} expressions={} retired={} compile_ms={compile:.2} unrecovered_ms={outstanding:.2} attempts_total={} compiled_total={} rejected_total={} misses_total={} retired_total={}",
+                "BRERA_JIT compiled={} calls={} direct={} inlined={} iterations={} failures={} blocks={} expressions={} specialized={} retired={} compile_ms={compile:.2} unrecovered_ms={outstanding:.2} attempts_total={} compiled_total={} rejected_total={} misses_total={} retired_total={}",
                 self.sites.ready.len(),
                 self.calls,
                 self.direct,
@@ -83,6 +84,7 @@ impl Cache {
                 self.failures,
                 self.blocks,
                 self.expressions,
+                self.specialized,
                 self.retired,
                 stats.attempts,
                 stats.compiled,
@@ -97,6 +99,7 @@ impl Cache {
             self.failures = 0;
             self.blocks = 0;
             self.expressions = 0;
+            self.specialized = 0;
             self.retired = 0;
         }
     }
@@ -222,7 +225,16 @@ struct Branches {
 impl Branches {
     // Static SELECTCASE dispatch bypasses the bytecode for linear case tests.
     fn scan(program: &Program, range: std::ops::Range<u32>, exit: Option<u32>) -> Option<Self> {
-        if range.len() > MAX_STEPS {
+        Self::scan_selected(program, range, exit, None)
+    }
+
+    fn scan_selected(
+        program: &Program,
+        range: std::ops::Range<u32>,
+        exit: Option<u32>,
+        selected: Option<(u32, u32)>,
+    ) -> Option<Self> {
+        if range.len() > MAX_STEPS && (selected.is_none() || range.len() > 4096) {
             return None;
         }
         let mut reachable = vec![false; range.len()];
@@ -252,6 +264,10 @@ impl Branches {
                 Instruction::JumpIfFalse { target, .. } => {
                     push(*target)?;
                     true
+                }
+                Instruction::SelectDispatch(_) if selected.is_some_and(|(at, _)| at == pc) => {
+                    push(selected?.1)?;
+                    false
                 }
                 Instruction::SelectDispatch(x) => {
                     if x.integers.len() + x.strings.len() > 64 {

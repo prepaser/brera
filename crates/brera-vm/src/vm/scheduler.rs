@@ -53,6 +53,39 @@ impl Vm {
         Some(Ok(value))
     }
 
+    fn borrowed_call(
+        &mut self,
+        call: &FunctionExpr,
+        span: Span,
+        pending: impl FnOnce(ExpressionMachine) -> PendingExpression,
+    ) -> Option<VmEvent> {
+        // Suspended frames serialize the consumed opcode as Int(0).
+        let mut machine =
+            self.expression_machine(ExprCode::from_buf([ExprOp::Int(0)]), span, false);
+        machine.frames[0].pc = 1;
+        let progress = match self.prepare_expression_call(&mut machine, call, span) {
+            Err(event) => return Some(event),
+            Ok(None) => return self.continue_expression(pending(machine)),
+            Ok(Some(progress)) => progress,
+        };
+        #[cfg(target_arch = "wasm32")]
+        if self.jit.enabled
+            && let ExpressionProgress::Call {
+                function,
+                ref values,
+            } = progress
+            && let Some(result) = self.compiled_call(function, values)
+        {
+            self.function_result = result.clone();
+            machine.frames.pop();
+            return self.finish_expression_progress(
+                pending(machine),
+                Ok(ExpressionProgress::Complete(result)),
+            );
+        }
+        self.finish_expression_progress(pending(machine), Ok(progress))
+    }
+
     fn can_start_save_game(&self) -> bool {
         if !self.system_phase.can_save() || self.save_game.is_some() {
             return false;
@@ -450,7 +483,13 @@ impl Vm {
                     span,
                 ),
                 Instruction::Set(value) => {
-                    if value.target.indices.is_empty()
+                    if let [ExprOp::Function(call)] = value.value.as_slice() {
+                        self.borrowed_call(call, value.span, |machine| PendingExpression::Set {
+                            machine,
+                            target: value.target.clone(),
+                            span: value.span,
+                        })
+                    } else if value.target.indices.is_empty()
                         && self
                             .program
                             .variable_layouts
@@ -1227,9 +1266,22 @@ impl Vm {
                             }
                             Err(event) => Some(event),
                         }
+                    } else if let Some([ExprOp::Function(call)]) =
+                        values.first().map(|code| code.as_slice())
+                    {
+                        self.borrowed_call(call, span, |machine| PendingExpression::Return {
+                            machine,
+                            expressions: values.clone(),
+                            next: 1,
+                            values: Vec::new(),
+                            function_value,
+                            return_depth,
+                            span,
+                        })
                     } else if let Some(first) = values.first().cloned() {
+                        let machine = self.expression_machine(first, span, false);
                         self.continue_expression(PendingExpression::Return {
-                            machine: self.expression_machine(first, span, false),
+                            machine,
                             expressions: values,
                             next: 1,
                             values: Vec::new(),

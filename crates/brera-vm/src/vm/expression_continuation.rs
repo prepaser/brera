@@ -814,8 +814,9 @@ impl Vm {
                     expressions
                 };
                 let first = expressions[0].clone();
+                let machine = self.expression_machine(first, span, false);
                 self.continue_expression(PendingExpression::Return {
-                    machine: self.expression_machine(first, span, false),
+                    machine,
                     expressions: expressions.into(),
                     next: 1,
                     values: Vec::new(),

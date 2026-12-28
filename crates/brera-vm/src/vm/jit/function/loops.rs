@@ -101,27 +101,24 @@ impl CountedLoop {
                 Some(index) => Some(index.resolve(vm, &[])?),
                 None => None,
             };
-            let (first, len) = match row.length {
-                Some(length) => (0, length),
-                None if step == 1 => (current.wrapping_add(row.offset), limit),
-                None if step == -1 => (
-                    current
-                        .wrapping_add(row.offset)
-                        .wrapping_sub((limit - 1) as i64),
-                    limit,
-                ),
-                None => return None,
-            };
-            let reverse = row.length.is_none() && step == -1;
+            if let Some(len) = row.length {
+                rows::gather(vm, row.id, owner, 0, &mut words[base..base + len], row.kind)?;
+                continue;
+            }
+            let reverse = step == -1;
+            let mut first = current.wrapping_add(row.offset);
+            if reverse {
+                first = first.wrapping_sub((limit - 1) as i64);
+            }
             let direct = if row.kind == RowKind::Integer {
-                rows::direct(vm, row.id, owner, first, len, reverse)
+                rows::direct(vm, row.id, owner, first, limit, reverse)
             } else {
                 None
             };
             let (address, stride) = if let Some(direct) = direct {
                 direct
             } else {
-                let output = &mut words[base..base + len];
+                let output = &mut words[base..base + limit];
                 rows::gather(vm, row.id, owner, first, output, row.kind)?;
                 if reverse {
                     output.reverse();
@@ -252,16 +249,22 @@ impl Builder<'_> {
                 rows.len() - 1
             }
         };
+        if length.is_some() {
+            f.instructions()
+                .local_get(0)
+                .local_get(1)
+                .i32_wrap_i64()
+                .i32_const(3)
+                .i32_shl()
+                .i32_add()
+                .i64_load(address(ROW_DATA + i * WINDOW));
+            return Some(());
+        }
         load(f, ROWS + 2 * i);
         f.instructions().i32_wrap_i64();
-        if length.is_some() {
-            f.instructions().local_get(1);
-        } else {
-            // The header counter is incremented before the body and bounded by LIMIT.
-            load(f, TRACE);
-            f.instructions().i64_const(1).i64_sub();
-        }
-        f.instructions().i32_wrap_i64();
+        // The header counter is incremented before the body and bounded by LIMIT.
+        load(f, TRACE);
+        f.instructions().i64_const(1).i64_sub().i32_wrap_i64();
         load(f, ROWS + 2 * i + 1);
         f.instructions()
             .i32_wrap_i64()
@@ -375,10 +378,9 @@ impl Builder<'_> {
         load(f, plan.current);
         load(f, plan.step);
         f.instructions().i64_add();
-        store(f, plan.current, true);
-        self.plan
-            .writes
-            .push((counter, plan.current, plan.induction));
+        let current = plan.current;
+        self.plan.writes.push((counter, current, plan.induction));
+        self.store_word(f, current);
         Some(())
     }
 
@@ -419,11 +421,20 @@ impl Builder<'_> {
         f.instructions().loop_(BlockType::Empty);
         self.step(pc, &mut f)?;
         branches.open(&mut f);
+        let mut trace = super::trace::Trace::default();
         for index in pc + 1..=advance {
+            if branches.targets.first() == Some(&index) {
+                trace.split();
+            }
             if !branches.enter(index, &mut f) {
                 continue;
             }
-            let counter = self.step(index, &mut f)?;
+            let op = self.program.code.get(index as usize)?;
+            let straight = matches!(
+                op,
+                Instruction::Set(_) | Instruction::Add(_) | Instruction::Update(_)
+            );
+            let counter = trace.step(self, index, &mut f, straight)?;
             if advances(index) {
                 if index != advance
                     && !matches!(self.program.code.get(index as usize+1)?, Instruction::Jump{target,..} if *target==exit)
@@ -433,7 +444,6 @@ impl Builder<'_> {
                 self.advance(counter, &mut f)?;
                 continue;
             }
-            let op = self.program.code.get(index as usize)?;
             match op {
                 Instruction::JumpIfFalse {
                     condition, target, ..

@@ -1,3 +1,4 @@
+use super::super::ActiveReceivers;
 use super::*;
 use std::collections::HashSet;
 
@@ -903,9 +904,10 @@ fn data_table_cache_keeps_distinct_generations_separate() {
     first.add_row(&[("old".into(), DataValue::Int(1))]).unwrap();
     runtime.replace_data_table(name.clone(), first);
     let old = runtime.capture_data_table_generation(&name).unwrap();
-    runtime
-        .active_receiver_generations
-        .push((HashSet::new(), HashSet::from([old])));
+    runtime.active_receivers.push(Some(ActiveReceivers {
+        tables: HashSet::from([old]),
+        ..Default::default()
+    }));
 
     let mut second = DataTable::new();
     assert!(second.add_column("new".into(), DataKind::Int64, true));
@@ -1030,7 +1032,7 @@ fn data_table_cache_keeps_distinct_generations_separate() {
     assert!(runtime.data.retired_data_tables.contains_key(&old));
     assert!(has_generation(&runtime, old) && has_generation(&runtime, current));
 
-    runtime.active_receiver_generations.clear();
+    runtime.active_receivers.clear();
     runtime.prune_retired_receivers();
     assert!(!runtime.data.retired_data_tables.contains_key(&old));
     assert!(!has_generation(&runtime, old) && has_generation(&runtime, current));

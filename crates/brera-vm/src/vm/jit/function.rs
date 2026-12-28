@@ -4,6 +4,7 @@ mod integer;
 mod loops;
 pub(super) mod region;
 mod text;
+mod trace;
 use loops::CountedLoop;
 use text::{Text, TextResult};
 
@@ -91,8 +92,11 @@ pub(super) struct CallPlan {
     text_results: Vec<TextResult>,
     text_temps: Vec<(usize, Slot, Text)>,
     temp_owner: Option<u32>,
+    specialized: bool,
     writes: Vec<(usize, usize, Slot)>,
     pub(super) steps: u32,
+    weights: Vec<u32>,
+    tracked: Vec<(usize, Slot)>,
     entries: Vec<(usize, u32, Entry)>,
     pub(super) end: Option<u32>,
     pub(super) region: u64,
@@ -193,6 +197,8 @@ pub(super) struct Builder<'a> {
     indices: Vec<(Slot, Index)>,
     text_reads: Vec<Slot>,
     pub(super) failed_pc: Option<u32>,
+    pub(super) selected: Option<u32>,
+    pub(super) selector: Option<usize>,
     pub(super) reason: &'static str,
 }
 
@@ -233,6 +239,8 @@ fn increment(f: &mut Function, word: usize) {
 impl<'a> Builder<'a> {
     pub(super) fn new(program: &'a Program, metadata: &'a RuntimeMetadata) -> Self {
         Self {
+            selected: None,
+            selector: None,
             reason: "variable or operand",
             failed_pc: None,
             program,
@@ -629,14 +637,10 @@ impl<'a> Builder<'a> {
             self.reason = "return type";
             return None;
         }
-        if fun.end.checked_sub(fun.entry)? as usize > MAX_STEPS {
-            self.reason = "size";
-            return None;
-        }
         if fun.parameters.len() > 8 {
             return None;
         }
-        let entry = TRACE + self.plan.steps as usize;
+        let entry = TRACE + self.plan.weights.len();
         let mut words = SmallVec::<[usize; 8]>::new();
         for (i, param) in fun.parameters.iter().enumerate() {
             if self.program.variable_layouts[param.target.variable as usize].value_type
@@ -667,30 +671,44 @@ impl<'a> Builder<'a> {
         Some(())
     }
 
-    fn store_word(&self, f: &mut Function, word: usize) {
-        let track = self.plan.counted.is_some()
-            || self
-                .plan
-                .writes
-                .iter()
-                .filter(|(_, w, _)| *w == word)
-                .nth(1)
-                .is_some();
+    fn store_word(&mut self, f: &mut Function, word: usize) {
+        let mut writes = self.plan.writes.iter().filter(|(_, w, _)| *w == word);
+        let slot = writes.next().unwrap().2;
+        let track = slot.index.is_some()
+            && self.metadata.frame_dense_lengths[slot.id as usize].is_some()
+            && (self.plan.counted.is_some() || writes.next().is_some());
+        if track && !self.plan.tracked.iter().any(|&(w, _)| w == word) {
+            self.plan.tracked.push((word, slot));
+        }
         store(f, word, track);
     }
 
     fn step(&mut self, pc: u32, f: &mut Function) -> Option<usize> {
+        self.step_group(pc, f, None)
+    }
+
+    fn step_group(&mut self, pc: u32, f: &mut Function, group: Option<usize>) -> Option<usize> {
         self.failed_pc = Some(pc);
         if self.plan.steps as usize >= MAX_STEPS {
             return None;
         }
-        let counter = TRACE + self.plan.steps as usize;
+        let counter = if let Some(counter) = group {
+            self.plan.weights[counter - TRACE] += 1;
+            counter
+        } else {
+            let counter = TRACE + self.plan.weights.len();
+            self.plan.weights.push(1);
+            counter
+        };
         self.current_step = counter;
         self.plan.steps += 1;
         if let Some(builtin) = self.metadata.instruction_builtins[pc as usize] {
             self.plan
                 .builtins
                 .push((counter, u32::from(builtin.get() - 1)));
+        }
+        if group.is_some() {
+            return Some(counter);
         }
         if self.plan.counted.is_some() {
             increment(f, counter);
@@ -745,7 +763,6 @@ impl<'a> Builder<'a> {
             || fun.event
             || self.path.contains(&id)
             || self.path.len() >= MAX_DEPTH
-            || (!fun.temporary_variables.is_empty() && !matches!(kind, Entry::Root))
             || fun.local_variables.iter().any(|&v| {
                 let l = &self.program.variable_layouts[v as usize];
                 (l.dynamic && !fun.temporary_variables.contains(&v)) || l.reference
@@ -755,29 +772,58 @@ impl<'a> Builder<'a> {
             return None;
         }
         self.path.push(id);
+        let selected = self.selected_dispatch(fun, kind);
+        if !fun.temporary_variables.is_empty() && !matches!(kind, Entry::Root) && selected.is_none()
+        {
+            self.reason = "nested temporaries";
+            return None;
+        }
+        self.plan.specialized |= selected.is_some();
         let mut branches =
-            Branches::scan(self.program, fun.entry..fun.end, None).or_else(|| {
-                self.reason = "branch targets";
-                None
-            })?;
+            Branches::scan_selected(self.program, fun.entry..fun.end, None, selected).or_else(
+                || {
+                    self.reason = if fun.end - fun.entry > MAX_STEPS as u32 && selected.is_none() {
+                        "size"
+                    } else {
+                        "branch targets"
+                    };
+                    None
+                },
+            )?;
         branches.open(f);
         let mut unconditional = true;
         let mut select = None;
 
+        let mut trace = trace::Trace::default();
         for pc in fun.entry..fun.end {
+            if branches.targets.first() == Some(&pc) {
+                trace.split();
+            }
             if !branches.enter(pc, f) {
                 continue;
             }
-            let counter = self.step(pc, f)?;
+            let instruction = self.program.code.get(pc as usize)?;
+            let counter = trace.step(
+                self,
+                pc,
+                f,
+                matches!(
+                    instruction,
+                    Instruction::Set(_) | Instruction::Add(_) | Instruction::Update(_)
+                ),
+            )?;
             if pc == fun.entry {
                 self.plan.entries.push((counter, id, kind));
             }
-            match self.program.code.get(pc as usize)? {
+            match instruction {
                 Instruction::SetInternal {
                     variable, value, ..
                 } if fun.temporary_variables.contains(variable) => {
                     if !matches!(self.program.code.get(pc as usize+1)?,Instruction::SelectDispatch(x) if x.variable==*variable)
                     {
+                        return None;
+                    }
+                    if self.plan.temp_owner.is_some_and(|owner| owner != id) {
                         return None;
                     }
                     self.plan.temp_owner = Some(id);
@@ -801,7 +847,14 @@ impl<'a> Builder<'a> {
                     });
                 }
                 Instruction::SelectDispatch(x) => {
-                    match select.take()? {
+                    let selector = select.take()?;
+                    if let Some((at, target)) = selected
+                        && at == pc
+                    {
+                        f.instructions().br(branches.depth(target)?);
+                        continue;
+                    }
+                    match selector {
                         Selector::Integer(word) => {
                             for case in &x.integers {
                                 load(f, word);
@@ -914,11 +967,31 @@ impl Vm {
         }
     }
 
-    fn compiled_call(&mut self, id: u32, args: &PreparedCallArguments) -> Option<Value> {
+    pub(in crate::vm) fn compiled_call(
+        &mut self,
+        id: u32,
+        args: &PreparedCallArguments,
+    ) -> Option<Value> {
         if self.jit.fuel < 2 {
             return None;
         }
-        let (result, spent) = self.execute_site(Site::Call(id), args, self.jit.fuel)?;
+        let site = if let Some(&index) = self.jit.sites.selectors.get(&id) {
+            let selected = Text::Param(index).utf8(self, args)?;
+            let pc = self.program.function(id)?.entry + 1;
+            let Instruction::SelectDispatch(dispatch) = self.program.code.get(pc as usize)? else {
+                return None;
+            };
+            let target = self
+                .string_case(dispatch, selected)
+                .unwrap_or(dispatch.fallback);
+            Site::Case {
+                function: id,
+                target,
+            }
+        } else {
+            Site::Call(id)
+        };
+        let (result, spent) = self.execute_site(site, args, self.jit.fuel)?;
         self.jit.fuel -= spent;
         Some(result)
     }
@@ -966,7 +1039,7 @@ impl Vm {
             return None;
         }
         let mut filled;
-        let args = if let Site::Call(id) = site {
+        let args = if let Site::Call(id) | Site::Case { function: id, .. } = site {
             let fun = self.program.function(id)?;
             if args.len() != fun.parameters.len() {
                 return None;
@@ -1032,12 +1105,14 @@ impl Vm {
         {
             return None;
         }
-        let end = TRACE + plan.steps as usize;
+        let end = TRACE + plan.weights.len();
         if words.len() < end {
             words.resize(end, 0);
         }
         words[RESULT] = 0;
-        words[CHANGED + FIRST..CHANGED + FIRST + plan.inputs.len()].fill(0);
+        for &(word, _) in &plan.tracked {
+            words[CHANGED + word] = 0;
+        }
         words[TRACE..end].fill(0);
         if plan.prepare(self, args, words).is_none() {
             if self.jit.sites.miss(site) {
@@ -1057,17 +1132,19 @@ impl Vm {
         }
         #[cfg(feature = "vm-profile")]
         let ran = now();
-        if plan.writes.iter().any(|&(_, word, s)| {
+        if plan.tracked.iter().any(|&(word, s)| {
             words[CHANGED + word] != 0
-                && s.index.is_some()
-                && self.data.frame_dense_lengths[s.id as usize].is_some()
                 && self.data.dense_variables[s.id as usize].is_none()
                 && self.plain_integer_at(s.id, s.index.as_slice()) == Some(words[word])
         }) {
             return None;
         }
         let result = plan.result(self, args, words)?;
-        let spent = words[TRACE..end].iter().sum::<i64>() as u32;
+        let spent = words[TRACE..end]
+            .iter()
+            .zip(&plan.weights)
+            .map(|(&n, &weight)| n as u32 * weight)
+            .sum::<u32>();
         let mut texts = SmallVec::<[_; 4]>::new();
         for &(counter, slot, text) in plan.text_params.iter().chain(&plan.text_temps) {
             if words[counter] != 0 {
@@ -1095,6 +1172,9 @@ impl Vm {
             {
                 self.function_result = Value::Int(words[LAST_CALL]);
             }
+        }
+        if plan.specialized {
+            self.jit.specialized += 1;
         }
         for &(counter, function, kind) in &plan.entries {
             if words[counter] != 0 {

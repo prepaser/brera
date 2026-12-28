@@ -162,3 +162,49 @@ impl Builder<'_> {
         Some(())
     }
 }
+
+impl Builder<'_> {
+    pub(super) fn selected_dispatch(
+        &mut self,
+        fun: &brera_core::Function,
+        kind: Entry,
+    ) -> Option<(u32, u32)> {
+        let pc = fun.entry + 1;
+        let Instruction::SetInternal {
+            variable, value, ..
+        } = self.program.code.get(fun.entry as usize)?
+        else {
+            return None;
+        };
+        let Instruction::SelectDispatch(dispatch) = self.program.code.get(pc as usize)? else {
+            return None;
+        };
+        if *variable != dispatch.variable || dispatch.strings.is_empty() {
+            return None;
+        }
+        let slot = match value.as_slice() {
+            [ExprOp::Load(id)] => self.text_slot(*id, &[], false)?,
+            [ExprOp::LoadIndexed(x)] => self.text_slot(x.variable, &x.indices, false)?,
+            _ => return None,
+        };
+        let &(_, _, source) = self.plan.text_params.iter().find(|(_, s, _)| *s == slot)?;
+        let target = match source {
+            Text::Literal(id) => {
+                let selected = self.program.strings.get(id as usize)?;
+                dispatch
+                    .strings
+                    .binary_search_by(|case| {
+                        self.program.strings[case.value as usize].cmp(selected)
+                    })
+                    .ok()
+                    .map_or(dispatch.fallback, |i| dispatch.strings[i].target)
+            }
+            Text::Param(index) if matches!(kind, Entry::Root) => {
+                self.selector = Some(index);
+                self.selected?
+            }
+            _ => return None,
+        };
+        Some((pc, target))
+    }
+}

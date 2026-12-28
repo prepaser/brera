@@ -71,6 +71,10 @@ impl Cache {
 impl Site {
     pub(super) fn label(self, program: &Program) -> String {
         match self {
+            Site::Case { function, target } => format!(
+                "fn={} case={target}",
+                program.functions[function as usize].name
+            ),
             Site::Call(id) => format!("fn={}", program.functions[id as usize].name),
             Site::Expression(pc) => format!("expression={pc}"),
             Site::Block(pc) => format!("block={pc}"),

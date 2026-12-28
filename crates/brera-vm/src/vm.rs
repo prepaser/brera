@@ -1989,6 +1989,15 @@ struct VmDataState {
     rng: Sfmt19937,
 }
 
+#[derive(Default)]
+struct ActiveReceivers {
+    maps: HashSet<u64>,
+    tables: HashSet<u64>,
+    sprites: HashSet<u64>,
+    rows: HashSet<u64>,
+    xml_bytes: Option<usize>,
+}
+
 pub struct Vm {
     #[cfg(target_arch = "wasm32")]
     jit: jit::Cache,
@@ -2019,6 +2028,7 @@ pub struct Vm {
     data: VmDataState,
     frame_dense_spares: frame::FrameDenseSpares,
     frame_state_spares: Vec<Vec<FrameVariableState>>,
+    expression_frame_spare: Vec<expression_machine::ExpressionFrame>,
     pc: u32,
     current_function: Option<u32>,
     call_stack: Vec<CallFrame>,
@@ -2029,10 +2039,7 @@ pub struct Vm {
     pending_event: Option<VmEvent>,
     pending_begin: Option<PendingBegin>,
     pending_expressions: Vec<PendingExpression>,
-    active_receiver_generations: Vec<(HashSet<u64>, HashSet<u64>)>,
-    active_sprite_generations: Vec<HashSet<u64>>,
-    active_xml_arena_bytes: Vec<Option<usize>>,
-    active_data_table_row_captures: Vec<HashSet<u64>>,
+    active_receivers: Vec<Option<ActiveReceivers>>,
     data_table_row_captures: BTreeMap<u64, DataTableRowCapture>,
     next_data_table_row_capture: u64,
 
@@ -2332,6 +2339,7 @@ impl Vm {
             },
             frame_dense_spares: frame::FrameDenseSpares::new(&metadata.frame_global_variables),
             frame_state_spares: Vec::new(),
+            expression_frame_spare: Vec::new(),
             pc: entry,
             current_function,
             call_stack: Vec::new(),
@@ -2342,10 +2350,7 @@ impl Vm {
             pending_event: None,
             pending_begin: None,
             pending_expressions: Vec::new(),
-            active_receiver_generations: Vec::new(),
-            active_sprite_generations: Vec::new(),
-            active_xml_arena_bytes: Vec::new(),
-            active_data_table_row_captures: Vec::new(),
+            active_receivers: Vec::new(),
             data_table_row_captures: BTreeMap::new(),
             next_data_table_row_capture: 0,
 
@@ -2704,7 +2709,7 @@ impl Vm {
     }
 
     pub(super) fn expression_machine(
-        &self,
+        &mut self,
         code: ExprCode,
         span: Span,
         try_translate: bool,
@@ -2713,7 +2718,8 @@ impl Vm {
             .program
             .translations
             .source_context(span.source, span.line);
-        ExpressionMachine::new_with_translation(
+        let frames = std::mem::take(&mut self.expression_frame_spare);
+        ExpressionMachine::new_with_frames(
             code,
             ExpressionTranslation {
                 table: brera_core::TranslationTable::from_context(packed),
@@ -2723,6 +2729,7 @@ impl Vm {
                 ),
                 all_reads: false,
             },
+            frames,
         )
     }
 
@@ -2756,8 +2763,9 @@ impl Vm {
         options: PrintOptions,
         span: Span,
     ) -> Option<VmEvent> {
+        let machine = self.expression_machine(code, span, true);
         self.continue_expression(PendingExpression::Print {
-            machine: self.expression_machine(code, span, true),
+            machine,
             debug: false,
             plain: options.plain,
             newline: options.newline,
@@ -2774,8 +2782,9 @@ impl Vm {
         newline: bool,
         span: Span,
     ) -> Option<VmEvent> {
+        let machine = self.expression_machine(code, span, false);
         self.continue_expression(PendingExpression::Print {
-            machine: self.expression_machine(code, span, false),
+            machine,
             debug: true,
             plain: false,
             newline,
@@ -2792,11 +2801,17 @@ impl Vm {
         continuation: ExpressionContinuation,
         span: Span,
     ) -> Option<VmEvent> {
-        let Some(first) = expressions.first().cloned() else {
+        let Some(first) = expressions.first() else {
             return self.finish_values_expression(Vec::new(), continuation, span);
         };
         let try_translate = self.continuation_try_translates(&continuation, span);
-        let mut machine = self.expression_machine(first, span, try_translate);
+        if !try_translate
+            && expressions.len() == 1
+            && let Some(value) = self.plain_argument(first, span)
+        {
+            return self.finish_values_expression(vec![value], continuation, span);
+        }
+        let mut machine = self.expression_machine(first.clone(), span, try_translate);
         if matches!(&continuation, ExpressionContinuation::StringLength { .. }) {
             let translation = &mut machine.frames[0].translation;
             translation.table = brera_core::TranslationTable::All;
@@ -2818,8 +2833,9 @@ impl Vm {
         target: VariableTarget,
         span: Span,
     ) -> Option<VmEvent> {
+        let machine = self.expression_machine(code, span, false);
         self.continue_expression(PendingExpression::Set {
-            machine: self.expression_machine(code, span, false),
+            machine,
             target,
             span,
         })
@@ -2831,8 +2847,9 @@ impl Vm {
         target: VariableTarget,
         span: Span,
     ) -> Option<VmEvent> {
+        let machine = self.expression_machine(code, span, false);
         self.continue_expression(PendingExpression::Add {
-            machine: self.expression_machine(code, span, false),
+            machine,
             target,
             span,
         })
@@ -2846,8 +2863,9 @@ impl Vm {
         operation: BinaryOp,
         span: Span,
     ) -> Option<VmEvent> {
+        let machine = self.expression_machine(code, span, false);
         self.continue_expression(PendingExpression::Update {
-            machine: self.expression_machine(code, span, false),
+            machine,
             variable,
             indices,
             operation,
@@ -2861,8 +2879,9 @@ impl Vm {
         target: u32,
         span: Span,
     ) -> Option<VmEvent> {
+        let machine = self.expression_machine(code, span, false);
         self.continue_expression(PendingExpression::JumpIfFalse {
-            machine: self.expression_machine(code, span, false),
+            machine,
             target,
             span,
         })
@@ -2988,15 +3007,8 @@ impl Vm {
     }
 
     fn continue_expression(&mut self, mut pending: PendingExpression) -> Option<VmEvent> {
-        let (machine, span) = match &mut pending {
-            PendingExpression::Print { machine, span, .. }
-            | PendingExpression::Set { machine, span, .. }
-            | PendingExpression::Add { machine, span, .. }
-            | PendingExpression::Update { machine, span, .. }
-            | PendingExpression::JumpIfFalse { machine, span, .. }
-            | PendingExpression::Return { machine, span, .. }
-            | PendingExpression::Values { machine, span, .. } => (machine, *span),
-        };
+        let span = pending.span();
+        let machine = pending.machine_mut();
         #[cfg(target_arch = "wasm32")]
         let progress = if self.jit.enabled {
             self.drive_compiled_calls(machine, span)
@@ -3005,8 +3017,24 @@ impl Vm {
         };
         #[cfg(not(target_arch = "wasm32"))]
         let progress = self.drive_expression(machine, span);
+        self.finish_expression_progress(pending, progress)
+    }
+
+    fn finish_expression_progress(
+        &mut self,
+        mut pending: PendingExpression,
+        progress: Result<ExpressionProgress, VmEvent>,
+    ) -> Option<VmEvent> {
+        let span = pending.span();
+        let machine = pending.machine_mut();
         match progress {
             Ok(ExpressionProgress::Complete(value)) => {
+                if machine.frames.capacity() <= 8 {
+                    let spare = &mut self.expression_frame_spare;
+                    if machine.frames.capacity() > spare.capacity() {
+                        *spare = std::mem::take(&mut machine.frames);
+                    }
+                }
                 self.prune_xml_retired_documents();
                 self.prune_retired_receivers();
                 match pending {
@@ -3095,8 +3123,9 @@ impl Vm {
                     } => {
                         values.push(value);
                         if let Some(code) = expressions.get(next).cloned() {
+                            let machine = self.expression_machine(code, span, false);
                             self.continue_expression(PendingExpression::Return {
-                                machine: self.expression_machine(code, span, false),
+                                machine,
                                 expressions,
                                 next: next + 1,
                                 values,
@@ -3119,12 +3148,13 @@ impl Vm {
                     } => {
                         values.push(value);
                         if let Some(code) = expressions.get(next).cloned() {
+                            let machine = self.expression_machine(
+                                code,
+                                span,
+                                self.continuation_try_translates(&continuation, span),
+                            );
                             self.continue_expression(PendingExpression::Values {
-                                machine: self.expression_machine(
-                                    code,
-                                    span,
-                                    self.continuation_try_translates(&continuation, span),
-                                ),
+                                machine,
                                 expressions,
                                 next: next + 1,
                                 values,

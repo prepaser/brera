@@ -196,61 +196,34 @@ pub(super) fn array_find_cell_unchanged(
 }
 
 impl Vm {
-    pub(super) fn begin_active_receiver_context(&mut self) {
-        self.active_receiver_generations
-            .push((HashSet::new(), HashSet::new()));
-        self.active_sprite_generations.push(HashSet::new());
-        self.active_xml_arena_bytes.push(Some(0));
-        self.active_data_table_row_captures.push(HashSet::new());
-    }
-
     pub(super) fn refresh_active_receiver_context(&mut self, machine: &ExpressionMachine) {
-        let Some((maps, tables)) = self.active_receiver_generations.last_mut() else {
+        let slot = self.active_receivers.last_mut().expect("active expression");
+        if machine.frames.is_empty()
+            || machine.frames.len() == 1 && matches!(machine.frames[0].sink, ExpressionSink::Root)
+        {
+            *slot = None;
             return;
-        };
-        maps.clear();
-        tables.clear();
+        }
+        let active = slot.get_or_insert_with(ActiveReceivers::default);
+        active.maps.clear();
+        active.tables.clear();
+        active.sprites.clear();
+        active.rows.clear();
         for frame in &machine.frames {
-            collect_receiver_generations(&frame.sink, maps, tables);
+            collect_receiver_generations(&frame.sink, &mut active.maps, &mut active.tables);
+            collect_sprite_generations(&frame.sink, &mut active.sprites);
+            collect_data_table_row_captures(&frame.sink, &mut active.rows);
         }
-        if let Some(generations) = self.active_sprite_generations.last_mut() {
-            generations.clear();
-            for frame in &machine.frames {
-                collect_sprite_generations(&frame.sink, generations);
-            }
-        }
-        if let Some(bytes) = self.active_xml_arena_bytes.last_mut() {
-            *bytes = machine.xml_retained_bytes();
-        }
-        self.refresh_active_row_capture_context(Some(machine));
-    }
-
-    pub(super) fn end_active_receiver_context(&mut self) {
-        self.active_receiver_generations.pop();
-        self.active_sprite_generations.pop();
-        self.active_xml_arena_bytes.pop();
-        self.active_data_table_row_captures.pop();
+        active.xml_bytes = machine.xml_retained_bytes();
     }
 
     pub(super) fn live_active_xml_arena_bytes(&self) -> Option<usize> {
-        self.active_xml_arena_bytes
+        self.active_receivers
             .iter()
-            .try_fold(0_usize, |total, bytes| total.checked_add((*bytes)?))
-    }
-
-    pub(super) fn refresh_active_row_capture_context(
-        &mut self,
-        machine: Option<&ExpressionMachine>,
-    ) {
-        let Some(captures) = self.active_data_table_row_captures.last_mut() else {
-            return;
-        };
-        captures.clear();
-        if let Some(machine) = machine {
-            for frame in &machine.frames {
-                collect_data_table_row_captures(&frame.sink, captures);
-            }
-        }
+            .flatten()
+            .try_fold(0_usize, |total, active| {
+                total.checked_add(active.xml_bytes?)
+            })
     }
 
     pub(super) fn prune_data_table_row_captures(&mut self) {
@@ -266,8 +239,8 @@ impl Vm {
         {
             collect_data_table_row_captures(&frame.sink, &mut referenced);
         }
-        for captures in &self.active_data_table_row_captures {
-            referenced.extend(captures);
+        for active in self.active_receivers.iter().flatten() {
+            referenced.extend(&active.rows);
         }
         let count = self.data_table_row_captures.len();
         self.data_table_row_captures
@@ -287,8 +260,8 @@ impl Vm {
                 collect_sprite_generations(&frame.sink, &mut generations);
             }
         }
-        for active in &self.active_sprite_generations {
-            generations.extend(active);
+        for active in self.active_receivers.iter().flatten() {
+            generations.extend(&active.sprites);
         }
         generations.extend(self.pending_sprite_generation);
         if let Some(HostRequest::Graphics {
@@ -330,9 +303,9 @@ impl Vm {
         {
             tables.insert(*generation);
         }
-        for (active_maps, active_tables) in &self.active_receiver_generations {
-            maps.extend(active_maps.iter().copied());
-            tables.extend(active_tables.iter().copied());
+        for active in self.active_receivers.iter().flatten() {
+            maps.extend(&active.maps);
+            tables.extend(&active.tables);
         }
         (maps, tables)
     }
