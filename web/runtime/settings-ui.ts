@@ -335,7 +335,7 @@ export function createSettingsController(
       memoryOnly: elements.memoryOnly?.checked ?? false,
       launchTimings: elements.launchTimings?.checked ?? false,
       debugMode: elements.debugMode?.checked ?? false,
-      jitEnabled: elements.jitEnabled?.checked ?? false,
+      jitEnabled: elements.jitEnabled?.checked ?? true,
       maxConsoleLines: callbacks.consoleLimit(),
       rollingReplay: elements.rollingReplay?.checked ?? false,
       hotReload: elements.hotReloadSetting?.checked ?? false,

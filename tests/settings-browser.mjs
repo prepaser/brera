@@ -1047,12 +1047,12 @@ try {
     true,
   );
   assert.equal(await page.locator("#setting-show-console-size").isChecked(), false);
-  assert.equal(await page.locator("#setting-jit-enabled").isChecked(), false);
+  assert.equal(await page.locator("#setting-jit-enabled").isChecked(), true);
 
   await page.locator("#setting-quick-save-mode").selectOption("browser");
   await page.locator("#setting-memory-only-writes").check();
   await page.locator("#setting-debug-mode").check();
-  await page.locator("#setting-jit-enabled").check();
+  await page.locator("#setting-jit-enabled").uncheck();
   await page.locator("#setting-hot-reload").check();
   await page.locator("#setting-hot-reload-poll").fill("7");
   await page.locator("#setting-local-resource-poll").fill("37");
@@ -1074,7 +1074,7 @@ try {
   assert.equal(await page.locator("#setting-quick-save-mode").inputValue(), "browser");
   assert.equal(await page.locator("#setting-memory-only-writes").isChecked(), true);
   assert.equal(await page.locator("#setting-debug-mode").isChecked(), true);
-  assert.equal(await page.locator("#setting-jit-enabled").isChecked(), true);
+  assert.equal(await page.locator("#setting-jit-enabled").isChecked(), false);
   assert.equal(await page.locator("#setting-hot-reload").isChecked(), true);
   assert.equal(await page.locator("#setting-hot-reload-poll").inputValue(), "7");
   assert.equal(await page.locator("#setting-local-resource-poll").inputValue(), "37");
@@ -1085,11 +1085,11 @@ try {
     false,
   );
   assert.equal(await page.locator("#setting-show-console-size").isChecked(), true);
-  await page.locator("#setting-jit-enabled").uncheck();
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem("brera.settings") ?? "{}").jitEnabled === false);
+  await page.locator("#setting-jit-enabled").check();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("brera.settings") ?? "{}").jitEnabled === true);
   await page.reload();
   await page.locator("#open-settings").click();
-  assert.equal(await page.locator("#setting-jit-enabled").isChecked(), false);
+  assert.equal(await page.locator("#setting-jit-enabled").isChecked(), true);
 } finally {
   await browser.close();
 }

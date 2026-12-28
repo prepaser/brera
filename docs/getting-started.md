@@ -121,7 +121,7 @@ Under **Input**, **Click blank space to submit an empty string** is on by defaul
 |---|---|
 | Hot Reload | Watch for changes using **Hot reload poll** for sources and **Local resource poll** for local resources. |
 | Debug mode | Enable `[IF_DEBUG]` blocks and debug output when compiling the project. Restart to recompile. |
-| JIT compilation | Compile frequently used code during play. This experimental option is off by default. Changes take effect on the next execution slice. Turning it off clears compiled code and keeps the current game state. |
+| JIT compilation | Compile frequently used code during play. Enabled by default. The player remembers your choice. Changes take effect on the next execution slice. Turning it off clears compiled code and keeps the current game state. |
 | Rolling replay diagnostics | Keep recent inputs available for [replay export](replay.md#rolling-replay). |
 | VM yield interval | Lower the interval to keep input responsive during heavy loops. The default is 8 ms. |
 | Console line limit | Keep up to the selected number of lines. Select `0` to use the safety limits alone. |

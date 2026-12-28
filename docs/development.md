@@ -74,9 +74,9 @@ Each row shows function entries, time in the function itself and time including 
 
 `BRERA_SEARCH_PROFILE` groups array search requests, cache hits, inspected cells and invalidations by variable and caller. `BRERA_SEARCH_CAPACITY` separates evictions at the cache limit from global clears and reports oversized keys and peak usage. Both cover the interval since the previous report.
 
-### Experimental Wasm JIT
+### Wasm JIT
 
-The player includes the JIT. Enable **Settings → Runtime → JIT compilation** to try it. It starts disabled and the player remembers the setting. The controller checks the current value before each run, including background tasks. The setting and compiled code stay out of saves and snapshots.
+The player enables the JIT by default and respects saved preferences. To use the interpreter, turn off **Settings → Runtime → JIT compilation**. The controller checks the current value before each run, including background tasks. The setting and compiled code stay out of saves and snapshots.
 
 Compare both modes in the same HTML file with these commands.
 
