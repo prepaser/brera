@@ -278,13 +278,14 @@ button.toggle-off {
   min-width: 0;
 }
 
-.toolbar h1 {
+.toolbar h1,
+.editor-header h2 {
   margin: 0;
   font-size: 18px;
   line-height: 1.2;
 }
 
-#home-status, #status {
+#home-status, #status, #editor-status {
   margin: 1px 0 0;
   font-size: 13px;
   line-height: 1.2;
@@ -466,6 +467,10 @@ button.toolbar-select {
   grid-row: 1 / -1;
 }
 
+.app.editor-open .toolbar > div:first-child {
+  min-width: 18ch;
+}
+
 @media (max-width: 760px) {
   .app.editor-open > :not(.editor-panel) {
     visibility: hidden;
@@ -502,15 +507,11 @@ button.settings-open.active {
   color: var(--accent);
 }
 
-.toolbar h1,
-.settings-head h2 {
-  color: var(--text);
-  letter-spacing: 0;
-}
-
 .brand-uri {
   display: inline-flex;
   align-items: baseline;
+  color: var(--text);
+  letter-spacing: 0;
 }
 
 .brand-name {
@@ -528,7 +529,7 @@ button.settings-open.active {
   font-weight: 700;
 }
 
-#home-status::before, #status::before {
+#home-status::before, #status::before, #editor-status::before {
   content: "> ";
   color: var(--accent-2);
 }
@@ -573,11 +574,6 @@ button.settings-open.active {
   padding: 10px 14px;
   border-bottom: 1px solid var(--line);
   background: var(--panel);
-}
-
-.editor-header h2 {
-  margin: 0;
-  font-size: 16px;
 }
 
 .editor-status,
